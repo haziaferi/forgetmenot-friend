@@ -1,0 +1,43 @@
+name: privacy
+
+# No personal details in the tree, the new commits' lines and messages, or their identities.
+# The personal patterns come from the PRIVACY_DENY repository secret; a hit is reported by
+# place and pattern number only, so this public log never repeats what it caught.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tracked files
+        env:
+          PRIVACY_DENY: ${{ secrets.PRIVACY_DENY }}
+        run: python3 tools/privacy_check.py
+      - name: New commits
+        env:
+          PRIVACY_DENY: ${{ secrets.PRIVACY_DENY }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "No base commit to compare against; the tree check above still ran."
+          else
+            python3 tools/privacy_check.py --range "$BASE..$HEAD_SHA"
+          fi
+      - name: PR title and body
+        if: github.event_name == 'pull_request'
+        # Through env, never ${{ }} inside the script: the text is untrusted input.
+        env:
+          PRIVACY_DENY: ${{ secrets.PRIVACY_DENY }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | python3 tools/privacy_check.py --text "PR text"

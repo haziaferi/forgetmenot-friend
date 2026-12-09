@@ -25,6 +25,15 @@ The debug APK lands in `android/app/build/outputs/apk/debug/`. A release build n
 signing key in `android/keystore.properties`; section 8 of [SPEC.md](SPEC.md) explains how to
 make one.
 
+Before your first push, turn on the repository's hooks:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The pre-push hook runs `tools/privacy_check.py`, which stops a push that carries keys, tokens,
+local user paths, personal email addresses or a non-noreply commit identity.
+
 ## Documentation
 
 [SPEC.md](SPEC.md) is the specification: the data model and sync-folder layout, conflict
