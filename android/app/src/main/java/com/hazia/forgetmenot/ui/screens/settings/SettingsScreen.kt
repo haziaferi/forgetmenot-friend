@@ -1,6 +1,5 @@
 package com.hazia.forgetmenot.ui.screens.settings
 
-import android.Manifest
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
@@ -33,7 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -121,6 +120,14 @@ fun SettingsDestination(onBack: () -> Unit, onGoHome: () -> Unit) {
 
 private enum class SettingsSheet { THEME, RECENT, ARCHIVED, TAGS, CONFLICTS }
 
+// What the two system screens are for, said before the app hands over to them (SPEC §4).
+const val EXACT_TITLE = "Turn on exact reminders?"
+const val EXACT_BODY = "Without it, Android may deliver a nudge hours late. On the next screen, switch on " +
+    "“Allow setting alarms and reminders” for forgetmenot, then come back."
+const val BATTERY_TITLE = "Let reminders through on time?"
+const val BATTERY_BODY = "Battery optimisation can hold nudges back. Android will ask whether forgetmenot may " +
+    "run in the background; it only wakes to deliver reminders."
+
 @Composable
 fun SettingsScreen(deps: SettingsDeps, onBack: () -> Unit, onGoHome: () -> Unit) {
     val records = deps.records
@@ -131,8 +138,8 @@ fun SettingsScreen(deps: SettingsDeps, onBack: () -> Unit, onGoHome: () -> Unit)
     val settings = remember(rev) { records.getSettings() }
     val tagCount = remember(rev) { records.listTags().size }
     val archivedCount = remember(rev) { records.archivedFriends().size }
-    val recent by RecentChanges.changes.collectAsState()
-    val conflicts by deps.session.pendingConflicts.collectAsState()
+    val recent by RecentChanges.changes.collectAsStateWithLifecycle()
+    val conflicts by deps.session.pendingConflicts.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
 
     // System state changes behind the app's back (a grant made in system Settings lands when the
@@ -145,7 +152,7 @@ fun SettingsScreen(deps: SettingsDeps, onBack: () -> Unit, onGoHome: () -> Unit)
     var folder by remember { mutableStateOf<FolderStatus?>(null) }
     LaunchedEffect(rev, resumes) { folder = runCatching { records.store.fsStatus() }.getOrElse { FolderStatus(false, null) } }
 
-    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val askNotifications = rememberNotificationAsk(deps.platform) { granted ->
         resumes++
         if (granted) { Toaster.show("Notifications on"); records.rescheduleReminders() }
         else Toaster.show("Notifications blocked in system settings")
@@ -185,16 +192,25 @@ fun SettingsScreen(deps: SettingsDeps, onBack: () -> Unit, onGoHome: () -> Unit)
                     val notifOff = notif != com.hazia.forgetmenot.ui.screens.settings.NotifStatus.ON
                     ValueRow("Notifications", if (notifOff) "${notif.label} — tap to fix" else notif.label, warn = notifOff) {
                         when {
-                            deps.platform.canAskNotifications() -> notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            deps.platform.canAskNotifications() -> askNotifications()
                             notif == com.hazia.forgetmenot.ui.screens.settings.NotifStatus.ON -> { Toaster.show("Notifications on"); records.rescheduleReminders() }
                             else -> { Toaster.show("Notifications blocked in system settings"); deps.platform.openNotificationSettings() }
                         }
                     }
                     Divider()
-                    ValueRow("Exact reminders", if (exact) "On" else "Not enabled — tap to fix", warn = !exact) { deps.platform.openExactAlarmSettings() }
+                    // Each fix leaves the app for a system screen, so a sheet first says what to switch and why.
+                    ValueRow("Exact reminders", if (exact) "On" else "Not enabled — tap to fix", warn = !exact) {
+                        scope.launch {
+                            if (exact || ask.confirm(EXACT_TITLE, EXACT_BODY, "Open settings")) deps.platform.openExactAlarmSettings()
+                        }
+                    }
                     Divider()
-                    // Optimised means the system may hold reminders back; the list it opens is where to exempt the app.
-                    ValueRow("Battery limits", if (battery) "None" else "May delay — tap to fix", warn = !battery) { deps.platform.openBatterySettings() }
+                    // Optimised means the system may hold reminders back; Android's own dialog exempts the app.
+                    ValueRow("Battery limits", if (battery) "None" else "May delay — tap to fix", warn = !battery) {
+                        scope.launch {
+                            if (battery || ask.confirm(BATTERY_TITLE, BATTERY_BODY, "Continue")) deps.platform.openBatterySettings()
+                        }
+                    }
                     Divider()
                     NavRow("Tag check-in defaults", plural(tagCount, " tag", " tags")) { sheet = SettingsSheet.TAGS }
                 }

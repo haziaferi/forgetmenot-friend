@@ -1,7 +1,7 @@
 package com.hazia.forgetmenot.ui.screens.groups
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavBackStackEntry
@@ -21,7 +21,7 @@ private const val TOAST_KEY = "groups.toast"
 @Composable
 fun GroupsDestination(navController: NavHostController, entry: NavBackStackEntry) {
     val records = AppContainer.from(LocalContext.current).records
-    val message by entry.savedStateHandle.getStateFlow<String?>(TOAST_KEY, null).collectAsState()
+    val message by entry.savedStateHandle.getStateFlow<String?>(TOAST_KEY, null).collectAsStateWithLifecycle()
     GroupsScreen(
         records = records,
         onBack = { navController.popBackStack() },

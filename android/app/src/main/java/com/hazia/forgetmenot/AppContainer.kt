@@ -4,6 +4,7 @@ import android.content.Context
 import com.hazia.forgetmenot.data.Backup
 import com.hazia.forgetmenot.data.CachedStore
 import com.hazia.forgetmenot.data.Conflicts
+import com.hazia.forgetmenot.data.InstallTag
 import com.hazia.forgetmenot.data.Records
 import com.hazia.forgetmenot.data.SafFolder
 import com.hazia.forgetmenot.data.StartResult
@@ -39,7 +40,7 @@ class AppContainer private constructor(val appContext: Context) {
     /** The widget summary and theme (SPEC §5); same shape as [reminders]. */
     val widgets: WidgetPusher by lazy { WidgetPusher(appContext, { records }, appScope) }
     val conflicts: Conflicts by lazy { Conflicts(store, records) }
-    val backup: Backup by lazy { Backup(store, records) }
+    val backup: Backup by lazy { Backup(store, records) { InstallTag.of(appContext) } }
     val session: SyncSession by lazy { SyncSession(store, records, conflicts) }
 
     /**

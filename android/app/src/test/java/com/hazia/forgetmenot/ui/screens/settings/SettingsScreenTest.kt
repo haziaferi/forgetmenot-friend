@@ -222,8 +222,40 @@ class SettingsScreenTest {
         row("Blocked — tap to fix").performClick()
         assertEquals("Notifications blocked in system settings", toastText())
         row("Exact reminders").performClick()
+        compose.onNodeWithText(EXACT_TITLE).assertExists()
+        compose.onNodeWithText("Open settings").performClick()
+        compose.settle()
         row("Battery limits").performClick()
+        compose.onNodeWithText(BATTERY_TITLE).assertExists()
+        compose.onNodeWithText("Continue").performClick()
+        compose.settle()
         assertEquals(listOf("notifications", "exact", "battery"), platform.opened)
+    }
+
+    // PERM-032: a fix that leaves for a system screen says first what to switch; backing out opens nothing.
+    @Test fun aSystemScreenIsExplainedFirstAndCancelOpensNothing() {
+        show()
+        row("Exact reminders").performClick()
+        compose.onNodeWithText(EXACT_BODY).assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.settle()
+        row("Battery limits").performClick()
+        compose.onNodeWithText(BATTERY_BODY).assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.settle()
+        assertEquals(emptyList<String>(), platform.opened)
+    }
+
+    @Test fun aGrantedStatusOpensItsScreenWithoutAsking() {
+        platform.exact = true
+        platform.battery = true
+        show()
+        row("Exact reminders").performClick()
+        compose.settle()
+        row("Battery limits").performClick()
+        compose.settle()
+        compose.onNodeWithText(EXACT_TITLE).assertDoesNotExist()
+        assertEquals(listOf("exact", "battery"), platform.opened)
     }
 
     @Test fun grantedNotificationsReschedule() {
@@ -238,7 +270,7 @@ class SettingsScreenTest {
         show()
         row("Export backup").performClick()
         compose.waitUntil(5000) { toastText() != null }
-        assertEquals("Backup saved to test/backups/forgetmenot-backup-${LocalDate.now()}.json", toastText())
+        assertEquals("Backup saved to test/backups/forgetmenot-backup-${LocalDate.now()}-test.json", toastText())
         runBlocking { env.store.flushWrites() }
         assertTrue(env.fs.disk.keys.any { it.startsWith("backups/forgetmenot-backup-") })
     }

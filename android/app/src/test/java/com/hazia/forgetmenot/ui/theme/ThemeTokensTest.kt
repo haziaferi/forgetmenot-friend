@@ -45,9 +45,18 @@ class ThemeTokensTest {
         }
     }
 
-    @Test fun mutedClears45OnBgAndSurface() = eachPalette { id, _, p ->
-        assertPair("$id textMuted/bg", p.textMuted, p.bg, 4.5)
-        assertPair("$id textMuted/surface", p.textMuted, p.surface, 4.5)
+    // Muted copy is small text too, so it owes AAA like the rest (raised from 4.5 on 2026-11-26).
+    @Test fun mutedClears7OnBgAndSurface() = eachPalette { id, _, p ->
+        assertPair("$id textMuted/bg", p.textMuted, p.bg, 7.0)
+        assertPair("$id textMuted/surface", p.textMuted, p.surface, 7.0)
+    }
+
+    // OLED body text stays under about 15:1: above it, light text halates on near-black.
+    @Test fun oledTextStaysUnder15() = eachPalette { id, mode, p ->
+        if (mode == Mode.DARK) for (g in listOf(p.bg, p.surface)) {
+            val r = contrastRatio(p.text, g)
+            assertTrue("$id text %.2f:1".format(r), r < 15.0)
+        }
     }
 
     // A label on a fill is read like text, so the fills owe AAA too.
@@ -105,14 +114,14 @@ class ThemeTokensTest {
         val w = ThemeTokens.widget(p)
         assertEquals(p.bg, w.background)
         assertPair("$id widget text", w.text, w.background, 7.0)
-        assertPair("$id widget muted", w.muted, w.background, 4.5)
+        assertPair("$id widget muted", w.muted, w.background, 7.0)
         assertPair("$id widget accent", w.accent, w.background, 7.0)
     }
 
     // P6 replaces DEFAULT_WIDGET_THEME in widget/WidgetData.kt with this.
     @Test fun defaultWidgetIsCyanotypeLight() {
         val w = ThemeTokens.widget(ThemeTokens.DEFAULT)
-        assertEquals(listOf(0xFFE9F1F7, 0xFF142F44, 0xFF526A7C, 0xFF0A5188).map { it.toInt() },
+        assertEquals(listOf(0xFFE9F1F7, 0xFF0B1A26, 0xFF3B5364, 0xFF0A5188).map { it.toInt() },
             listOf(w.background, w.text, w.muted, w.accent))
     }
 

@@ -114,11 +114,11 @@ under `android/app/src/main/java/com/hazia/forgetmenot/`, split by what may depe
   sheet, toasts and undo, icons, the avatar ring, and the conflict sheet (`ConflictsSheet.kt`,
   not to be confused with `data/Conflicts.kt`).
 
-Wiring is manual dependency injection. `AppContainer` (`AppContainer.kt:22-30`) is one
+Wiring is manual dependency injection. `AppContainer` (`AppContainer.kt:23-31`) is one
 instance per process holding the store, records, reminder scheduler, widget pusher, conflicts,
 backup and sync session as lazy members, reached through `AppContainer.from()`
-(`AppContainer.kt:64-67`) rather than a custom Application class, so broadcast receivers and
-widgets that run without the activity get the same objects. Its `started` (`AppContainer.kt:52-59`)
+(`AppContainer.kt:65-68`) rather than a custom Application class, so broadcast receivers and
+widgets that run without the activity get the same objects. Its `started` (`AppContainer.kt:53-60`)
 is the cold-start load, run once per process; the conflict scan follows it in the background.
 
 `MainActivity` (`MainActivity.kt:38`) is a plain `ComponentActivity` and the only activity. It
@@ -196,15 +196,15 @@ opens them (`GroupSheets.kt:61-64`).
 
 **No network, at the OS level.** `android/app/src/main/AndroidManifest.xml` declares no
 `android.permission.INTERNET`, and says so where the permission would be
-(`android/app/src/main/AndroidManifest.xml:26-30`); `BuildHygieneTest` fails the build if one
+(`android/app/src/main/AndroidManifest.xml:32-36`); `BuildHygieneTest` fails the build if one
 appears. Without it the app is physically incapable of opening a connection, and the network
 security config blocks cleartext anyway (`network_security_config.xml:8`). Fonts are bundled
 in `res/font` (`Fredoka`, `Type.kt:20`, and `NunitoSans`, `Type.kt:25-28`) with no
 downloadable-fonts provider, and every icon is a vector path built in code (`AppIcon`,
 `Icons.kt:22`). The `wa.me` / `t.me` / `signal.me` URLs from `channelUrl()`
 (`MessageLinks.kt:11-20`) are handed to another app with an intent; this app never fetches
-them. `android:allowBackup="false"` keeps the data out of Google Drive and `adb backup` too
-(`android/app/src/main/AndroidManifest.xml:58-64`).
+them. `android:allowBackup="false"` keeps the data out of Google Drive and `adb backup` too, and
+`data_extraction_rules.xml` out of a device-to-device transfer (section 6, "Manifest surface").
 
 **The user owns the data, in a folder they choose.** There is no app-private database. Every
 write updates an in-memory cache at once and is queued to a file in a Storage Access Framework
@@ -249,16 +249,16 @@ was (`deleteTag()`, `Records.kt:164-178`); undoing it puts the tag back on each 
 (`deleteTagUndoably()`, `ListSheets.kt:51-68`).
 
 The two permission asks are queued behind the home screen, not in front of it: home starts the
-onboarding queue once per process, after it is first up (`HomeScreen.kt:230-238`), and each
+onboarding queue once per process, after it is first up (`HomeScreen.kt:228-236`), and each
 step — sync folder, then notifications (`OnboardingStep`, `Onboarding.kt:27-40`) — checks its
 own current status, skips itself if already satisfied (`onboardingQueue()`,
 `Onboarding.kt:43-54`), and is marked seen however it is dismissed, so it is asked once per
 install. Settings keeps a tap-to-fix row for each, and is the only place exact alarms are asked
-for (`SettingsScreen.kt:194`; section 4): with one nudge per step, a few hours of drift does not
+for (`SettingsScreen.kt:202`; section 4): with one nudge per step, a few hours of drift does not
 earn a third prompt in a row.
 
 Until a folder is chosen nothing is saved, so home shows a banner saying so, which opens the
-picker (`HomeScreen.kt:289-293`). It checks on each render and resume until it has seen a
+picker (`HomeScreen.kt:287-291`). It checks on each render and resume until it has seen a
 folder, then stops asking for the rest of the process (`folderSeen`, `HomeModel.kt:114-115`).
 
 ---
@@ -371,7 +371,7 @@ is dropped when the index is loaded (`CachedStore.kt:230`).
 
 `Keys` (`Config.kt:6-17`) is the whole key namespace: `fm_friend_index`, `fm_tag_index`,
 `fm_group_index`, `fm_settings`, and the per-record builders `fm_friend:<id>`, `fm_tag:<id>`,
-`fm_group:<id>`. The `fm_` prefix is what backup import filters on (`Backup.kt:83`).
+`fm_group:<id>`. The `fm_` prefix is what backup import filters on (`Backup.kt:86`).
 
 The keys are only names: there is no database and no key-value store behind them. The only store
 is the cache in `CachedStore`, a `LinkedHashMap` of key to the record's JSON as the file holds it
@@ -415,7 +415,7 @@ to the folder, failing with the codes in `FolderError` (`FolderFs.kt:11`). Every
 `CachedStore` wraps each in `withContext(io)` (`CachedStore.kt:121-134`).
 
 - **The SAF folder (the app).** `AppContainer` builds one `SafFolder` per process and hands it to
-  the store (`AppContainer.kt:34-35`). Files go into the Storage Access Framework tree the user
+  the store (`AppContainer.kt:35-36`). Files go into the Storage Access Framework tree the user
   picked, replaced atomically through a `.tmp` and a `.bak` sibling (`replaceAtomically()`,
   `SafFolder.kt:189`); section 6 covers the grant and the provider details. Until a folder is
   chosen — the first onboarding step — every folder call fails with `NO_FOLDER_SELECTED`: the
@@ -434,7 +434,7 @@ to the folder, failing with the codes in `FolderError` (`FolderFs.kt:11`). Every
 ### Loading, and what counts as absent
 
 `load()` (`CachedStore.kt:218`) runs once per process in `start()` (`SyncSession.kt:59`), which
-`AppContainer.started` launches (`AppContainer.kt:52-59`) and the first render awaits, behind the
+`AppContainer.started` launches (`AppContainer.kt:53-60`) and the first render awaits, behind the
 splash on API 31+ (`MainActivity.kt:53-55`). It runs again on pull-to-refresh, after
 `flushWrites()` (`refreshFromDisk()`, `SyncSession.kt:73-76`), and when a picked folder already
 holds data. It reads the three index files and settings, then reads every record by exact name
@@ -464,7 +464,7 @@ else that writes or rebuilds from the cache stands down with it:
 
 - seeding (`Records.kt:214`), and `start()` returns before the widget push and the reminder pass
   (`SyncSession.kt:66`);
-- the conflict scan: it is not launched (`AppContainer.kt:56`), finds nothing if called
+- the conflict scan: it is not launched (`AppContainer.kt:57`), finds nothing if called
   (`check()`, `Conflicts.kt:100-101`), and a resolution writes nothing (`Conflicts.kt:206`);
 - pull-to-refresh, which returns `Skipped` without reading (`SyncSession.kt:74`);
 - the widget push and the reminder scheduler, gated both in `Records` (`Records.kt:52-53`) and on
@@ -474,21 +474,21 @@ else that writes or rebuilds from the cache stands down with it:
   did not load;
 - a widget tick and a notification action, which are refused rather than logged into the cache
   (`LogReachOutAction.kt:66`; `perform()`, `ReminderActions.kt:32-41`);
-- backup export and import (below), and onboarding (`HomeScreen.kt:231-232`).
+- backup export and import (below), and onboarding (`HomeScreen.kt:229-230`).
 
 The user sees "Couldn’t read your sync folder — changes won’t be saved until the app restarts"
 once per process (`ReadOnlyNotice`, `MainActivity.kt:134-137`, shown at `MainActivity.kt:67-69`),
 not once per fresh activity: Android usually brings the app back by restoring the task after its
 process died, and that is a new load. Home shows "Couldn’t read your sync folder — nothing is
 saved until the app restarts. Tap to choose it again." in place of the choose-a-folder banner
-(`HomeScreen.kt:289-290`). The session stays read-only until the process ends or a folder that
+(`HomeScreen.kt:287-288`). The session stays read-only until the process ends or a folder that
 already holds data is picked and loads cleanly: `adoptPickedFolder()` clears the cache, lifts the
 block and loads, and puts the block back if that load fails (`Records.kt:240-243`). Picking an
 empty folder from a read-only session is refused, since copying a partial cache would seed it with
 gaps (`Records.kt:235-236`); the grant goes back to the previous folder and the toast reads
 "Couldn’t read your data — changes won’t be saved until the app restarts" (`SettingsActions.kt:83`).
 A pull-to-refresh whose load fails is different: it toasts "Couldn’t read the sync folder — try
-again in a moment" (`HomeScreen.kt:272-273`) and does not make the session read-only.
+again in a moment" (`HomeScreen.kt:270-271`) and does not make the session read-only.
 
 An index id whose record file is missing (deleted elsewhere, not synced yet) leaves no key in
 the cache rather than a `null` (`putRecord()`, `CachedStore.kt:261`): a stored `null` was
@@ -564,7 +564,7 @@ by `resolveDirs()` (`SafFolder.kt:220-226`).
 ├── avatars/
 │   └── m4k2p1abc9de.b64       raw base64, no data: prefix; JPEG for every avatar this app produces, but a PNG accepted on import is stored verbatim
 └── backups/
-    └── forgetmenot-backup-2026-09-02.json
+    └── forgetmenot-backup-2026-09-02-k3f9.json
 ```
 
 Files are compact JSON, as the web build wrote them. Syncthing conflict copies, and the
@@ -575,24 +575,29 @@ in progress or one interrupted by a crash, recovered on the next listing of that
 
 ### Backup export and import
 
-`export()` (`Backup.kt:57-74`) serialises the cache into a flat object mapping storage key to the
+`export()` (`Backup.kt:60-77`) serialises the cache into a flat object mapping storage key to the
 *stringified* record — a JSON file of JSON strings, pretty-printed with a two-space indent
-(`Backup.kt:47`) — and writes it to `backups/forgetmenot-backup-<local YYYY-MM-DD>.json` in the
-sync folder, refusing if no folder is granted. One key is not a record: `version`, from
+(`Backup.kt:47`) — and writes it to `backups/forgetmenot-backup-<local YYYY-MM-DD>-<tag>.json` in
+the sync folder, refusing if no folder is granted. The tag is this install's `InstallTag`
+(`InstallTag.kt:13`): four random characters made once and kept in the device's own preferences,
+so a second export the same day replaces that device's own file, while two devices exporting the
+same day write two files rather than a Syncthing conflict copy in `backups/`, which the conflict
+scan does not cover. A new install, or a new phone (which `data_extraction_rules.xml` keeps from
+inheriting the preferences), gets a new tag. One key is not a record: `version`, from
 `BACKUP_VERSION` (`Config.kt:39`, currently 1). It lacks the `fm_` prefix, which keeps it out of
 the import's record list, and it lets a build that changes the record shape bump it so an older
-build refuses the file rather than half-reading it (`parse()`, `Backup.kt:80-82`). A backup with
+build refuses the file rather than half-reading it (`parse()`, `Backup.kt:83-85`). A backup with
 no `version` is read as 1. Because it dumps the cache rather than the files, avatars are inline
 data URIs and a backup is self-contained. A read-only session (above) neither exports nor imports,
 and says "Your sync folder couldn’t be read — restart the app, then try again"
 (`READ_ONLY_BACKUP`, `SettingsActions.kt:15`): its cache may be half-loaded, an export would
-replace that day's good backup with it, and an import would reach only the cache and be lost on
-restart. Export checks the grant first (`Backup.kt:64-66`), so when the folder itself is gone it
+replace this device's good backup from that day with it, and an import would reach only the cache and be lost on
+restart. Export checks the grant first (`Backup.kt:67-69`), so when the folder itself is gone it
 says "Choose a sync folder first (in Settings), then try exporting again" instead. Import checks
 read-only before asking to replace anything (`importText()`, `SettingsActions.kt:55-64`), and
-`apply()` refuses on its own too (`Backup.kt:104`).
+`apply()` refuses on its own too (`Backup.kt:107`).
 
-`parse()` (`Backup.kt:77-94`) keeps only keys beginning with `fm_`, refuses a value that is an
+`parse()` (`Backup.kt:80-97`) keeps only keys beginning with `fm_`, refuses a value that is an
 object or a list rather than a string, and hands the rest to `validateBackupData()`
 (`Validate.kt:30`) before touching anything. One failure rejects the whole file, and nothing is
 imported, if:
@@ -619,7 +624,7 @@ would fall back to the whole of blue/light anyway, `resolveKeys()`, `ThemeTokens
 
 Import is a replace, not a merge. It confirms with the user ("Replace this device’s data?"),
 writes every parsed key, *then* removes every key the backup did not contain (`apply()`,
-`Backup.kt:102-106` — which deletes those files and sidecars), and re-pushes the widgets and
+`Backup.kt:105-109` — which deletes those files and sidecars), and re-pushes the widgets and
 reminders, since neither recomputes on its own; the theme follows the new settings by itself.
 Write first, prune second: the other order has a moment with nothing on disk, and a process
 killed there would leave the device empty with the backup as the only copy.
@@ -631,14 +636,14 @@ killed there would leave the device empty with the backup as the only copy.
 ### The app does not sync; it writes files where a sync app can find them
 
 forgetmenot has no sync engine and no way to reach one (no INTERNET permission,
-`android/app/src/main/AndroidManifest.xml:26-30`). It writes plain JSON files into a folder the user
+`android/app/src/main/AndroidManifest.xml:32-36`). It writes plain JSON files into a folder the user
 picks and leaves moving them between devices to a separate app — in practice a Syncthing fork
 watching that folder. Its only obligation is to write files that survive being copied around by a
 third party. That shapes section 2: one file per record rather than one blob, avatars split into
 sibling files so a base64 string never sits in a document two devices might both edit, and no
 directory listing deciding what exists on the normal read path. The Settings screen tells the user
 as much under the folder row: "Point Syncthing-fork at this same folder to sync across devices"
-(`SettingsScreen.kt:217`).
+(`SettingsScreen.kt:233`).
 
 ### The SAF grant
 
@@ -647,7 +652,7 @@ user picked, with named-file read, write, delete and list scoped to it, behind t
 interface (`FolderFs.kt:38`). The picker is `pickContract()` (`SafFolder.kt:42`), which is
 `ActivityResultContracts.OpenDocumentTree()` — the system's `ACTION_OPEN_DOCUMENT_TREE`. Home and
 Settings each register it with `rememberLauncherForActivityResult` and launch it with `null`
-(`HomeScreen.kt:218`, `SettingsScreen.kt:153`); the Activity Result API re-registers the launcher
+(`HomeScreen.kt:216`, `SettingsScreen.kt:160`); the Activity Result API re-registers the launcher
 when the activity is recreated, so a pick survives a rotation or a process trip while the picker is
 open. The returned URI goes to `takeGrant()` (`SafFolder.kt:79`), which takes a persistable read and
 write grant with `takePersistableUriPermission` and stores the tree URI as `tree_uri` in the
@@ -679,13 +684,13 @@ Four things about that grant matter for maintenance:
   and the store absorbs that: queued writes and deletes are logged (`persistKey()`,
   `CachedStore.kt:144-163`), `readFileJson()` (`CachedStore.kt:177`) reads as null, the conflict
   scan's `scanDir()` (`Conflicts.kt:88`) returns an empty list, and the Settings row reads "Not set
-  — tap to choose" the next time it is shown (`SettingsScreen.kt:204-205`). The app keeps working
+  — tap to choose" the next time it is shown (`SettingsScreen.kt:220-221`). The app keeps working
   from the in-memory cache for the session while nothing reaches disk. A grant that is still held
   but whose folder is gone (moved, deleted, storage unmounted) or no longer writable is not "no
   folder": `currentRoot()` throws `FOLDER_UNAVAILABLE` (`SafFolder.kt:61-62`), because read as
   absent it loaded as empty and the first edit wrote a partial index over the real one; a load that
-  meets it makes the session read-only (I6, section 2). `Backup.export()` (`Backup.kt:57`) is the
-  one path that checks the folder first and refuses up front (`Backup.kt:64-65`).
+  meets it makes the session read-only (I6, section 2). `Backup.export()` (`Backup.kt:60`) is the
+  one path that checks the folder first and refuses up front (`Backup.kt:67-68`).
 
 The picker's result is reported in one place, `SettingsActions.adoptPick()`
 (`SettingsActions.kt:78`), which toasts "No folder chosen" for a refused or cancelled pick
@@ -790,8 +795,8 @@ re-pushes the widgets and the reminders, a group only the reminders, a tag neith
 ### Resolving a record conflict
 
 `SyncSession.pendingConflicts` (`SyncSession.kt:47`) drives three surfaces: the home banner ("N
-sync conflicts found — tap to resolve", `HomeScreen.kt:294-296`), the Settings row
-(`SettingsScreen.kt:208-213`) and the resolution sheet, `SyncConflictsSheet()`
+sync conflicts found — tap to resolve", `HomeScreen.kt:292-294`), the Settings row
+(`SettingsScreen.kt:224-229`) and the resolution sheet, `SyncConflictsSheet()`
 (`ConflictsSheet.kt:71`). Each card offers "Keep this version" and "Keep the synced-in version",
 each labelled by `conflictSummary()` (`ConflictsSheet.kt:57`) with how long ago it was edited and
 what it holds (check-ins logged, members), so the two sides differ by content, not only by time.
@@ -819,16 +824,16 @@ the user's last choice or by a rescan (`ConflictsSheet.kt:127-131`).
 
 `runScan()` exists so every caller reports identically: it publishes the pending list and the
 outcome (`lastScan`, which home turns into the auto-resolved toast once per scan,
-`HomeScreen.kt:209-214`) and applies the touched kinds. It runs at cold start, in the background
+`HomeScreen.kt:207-212`) and applies the touched kinds. It runs at cold start, in the background
 after the load so the first frame does not wait for its directory listings, and not at all when the
-load left the session read-only (`started`, `AppContainer.kt:52-58`); from `refreshFromDisk()`
+load left the session read-only (`started`, `AppContainer.kt:53-59`); from `refreshFromDisk()`
 (`SyncSession.kt:73`); and after a stale resolution. It deliberately does **not** run on resume: a
 folder scan plus re-reading every record is real I/O, paid for a scenario — another device having
 synced changes in while this one was backgrounded — that is often not even true.
 `MainActivity.onResume()` (`MainActivity.kt:114-123`) does only the cheap work (reminders and
-widgets), and home's own resume handler only re-reads the clock (`HomeScreen.kt:171-174`). The
+widgets), and home's own resume handler only re-reads the clock (`HomeScreen.kt:169-172`). The
 expensive path sits behind a deliberate gesture: pull-to-refresh on the home list
-(`HomeScreen.kt:267-282`) runs `refreshFromDisk()`, which waits for in-flight writes, reloads,
+(`HomeScreen.kt:265-280`) runs `refreshFromDisk()`, which waits for in-flight writes, reloads,
 re-pushes widgets and reminders, then scans; it stands down in a read-only session, and a failed
 reload toasts "Couldn't read the sync folder — try again in a moment". Section 7 covers the
 gesture.
@@ -885,7 +890,7 @@ search typed, home shows one section, "Maybe today": the first three of "Been a 
 between", in the order above (`SMALL_HOME_COUNT`, `HomeModel.kt:36`), or a line saying nobody is
 due. Below it, "Show everyone (N)" opens the full list until the app restarts or Smaller home is
 toggled (`HomeSession.showAll`, `HomeModel.kt:111`) and moves focus to its first row
-(`HomeScreen.kt:258-263`). A search always looks through everyone. The detail screen reads the
+(`HomeScreen.kt:256-261`). A search always looks through everyone. The detail screen reads the
 cadence back as the day of the next nudge, "Next nudge around …", from the same `nextCheckIn()`
 the scheduler uses (`DetailScreen.kt:428-429`).
 
@@ -1105,20 +1110,29 @@ default theme's primary (Cyanotype light, `#0A5188`), both set on every notifica
 
 Reminders need two separate grants, and they behave nothing alike.
 
-`POST_NOTIFICATIONS` has a normal runtime dialog. The onboarding queue and the Notifications row in
-Settings ask for it while it can still be asked (`canAskNotifications()`, `SettingsPlatform.kt:44`),
-and reschedule on success with a "Notifications on" toast (`SettingsScreen.kt:148-152`); once it is
-blocked the row opens the app's notification settings instead.
+`POST_NOTIFICATIONS` has a normal runtime dialog. The onboarding queue, the reminders-off banner and
+the Notifications row in Settings ask for it while it is not granted (`canAskNotifications()`,
+`SettingsPlatform.kt:44`), all through one `rememberNotificationAsk()` (`NotificationAsk.kt:28`),
+and reschedule on success with a "Notifications on" toast. Once it is blocked for good, Android
+answers that ask at once without showing its dialog, and `canAskNotifications()` cannot tell,
+since it only knows "not granted". So the ask reads `shouldShowRequestPermissionRationale()` before
+and after: a refusal with no rationale on either side came without a dialog
+(`refusedWithoutDialog()`, `NotificationAsk.kt:18`), and opens the app's notification settings,
+the only place the toggle still lives. A refusal the user just gave in the dialog leaves a
+rationale on one side, and only toasts. Below Android 13 there is no dialog, and the row opens the
+notification settings directly.
 
 `SCHEDULE_EXACT_ALARM` has none. `ExactAlarms.granted()` (`ExactAlarms.kt:17-19`) is the one check,
 `SDK_INT < S || canScheduleExactAlarms()`, read by both the scheduler and the Settings row, so they
 never disagree and no caller branches on API level. Because the app targets SDK 36, Android 14+
 **denies this permission by default on fresh installs**, even though `AndroidManifest.xml:16`
 declares it — declaring makes it requestable, not granted — and the only route is the "Alarms &
-reminders" Settings screen. The "Exact reminders" row deep-links straight there with
-`ACTION_REQUEST_SCHEDULE_EXACT_ALARM` and a `package:` URI, and swallows a failure to start it
-(`openExactAlarmSettings()`, `SettingsPlatform.kt:60-64`): some OEM builds omit that screen or hide
-it after a first denial, and the in-app copy already describes the manual route.
+reminders" Settings screen. The "Exact reminders" row first says what that screen is for and what to
+switch ("Turn on exact reminders?", `EXACT_TITLE`, `SettingsScreen.kt:124-126`), then deep-links
+there with `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` and a `package:` URI, and swallows a failure to
+start it (`openExactAlarmSettings()`, `SettingsPlatform.kt:60-64`): some OEM builds omit that screen
+or hide it after a first denial, and the sheet has already named the toggle to look for. Cancel
+opens nothing; a row already granted opens the screen without asking.
 
 **Do not check this one with `dumpsys package`.** On the test phone (Android 14) it
 reported `SCHEDULE_EXACT_ALARM: granted=false` while `cmd appops get com.hazia.forgetmenot
@@ -1129,7 +1143,7 @@ conclude the reminders are inexact when they are not.
 Only `SCHEDULE_EXACT_ALARM` is declared, never `USE_EXACT_ALARM`, which is restricted to apps
 whose core function is an alarm clock, timer or calendar. `RECEIVE_BOOT_COMPLETED`
 (`AndroidManifest.xml:18`) lets `BootReceiver` re-arm the saved plan after a reboot
-(`AndroidManifest.xml:111-119`).
+(`AndroidManifest.xml:121-129`).
 
 Without the exact-alarm grant reminders still schedule, armed with `setAndAllowWhileIdle` instead of
 `setExactAndAllowWhileIdle` (`arm()`, `ReminderScheduler.kt:132-146`; a grant revoked between the
@@ -1137,7 +1151,9 @@ check and the call falls through to inexact too), but the OS may delay them by h
 defeats a same-day birthday nudge as surely as a wrong date would. Notifications are asked for by
 the onboarding queue; exact alarms only by their tap-to-fix row in Settings (section 2), which sits
 beside a "Battery limits" row for the same reason: battery optimisation can hold reminders back
-too.
+too. That row, also after a sheet saying why ("Let reminders through on time?"), shows Android's own
+per-app "run in the background?" dialog, which `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` allows; Play
+restricts that permission, but this app is sideloaded (section 8, "Signing").
 
 ### When rescheduling runs
 
@@ -1357,11 +1373,11 @@ Other settings saves do not push.
 `decodeTheme()` parses the stored theme into a `WidgetTheme`. If any colour is missing or
 unreadable it falls back to the whole default, never a mix. The default is
 `DEFAULT_WIDGET_THEME = ThemeTokens.widget(ThemeTokens.DEFAULT)`, Cyanotype light (`#E9F1F7`,
-`#142F44`, `#526A7C`, `#0A5188`), which is also what a widget shows before the app has run.
+`#0B1A26`, `#3B5364`, `#0A5188`), which is also what a widget shows before the app has run.
 
 The theme is part of the Glance state with the summaries (`WidgetState`), so a theme change alone
-recomposes a live widget. All three cards sit on `bg`, where text and accent clear 7:1 and muted
-4.5:1 in all ten palettes (`ThemeTokensTest`). Every colour passes the same value for day and
+recomposes a live widget. All three cards sit on `bg`, where text, muted and accent all clear 7:1
+in all ten palettes (`ThemeTokensTest`). Every colour passes the same value for day and
 night (`fixedColor()`), because the app's own mode, not the system's, decides Light or OLED.
 
 The card is one white `<shape>`, `widget_card_bg.xml`, tinted to `bg` with
@@ -1525,13 +1541,16 @@ than an intent filter.
 | Reboot, update, exact-alarm grant | the exported `BootReceiver` | `BootReceiver` (`BootReceiver.kt:23`) |
 | Ask for notifications | `POST_NOTIFICATIONS` runtime dialog, API 33+ only | `canAskNotifications()` (`SettingsPlatform.kt:44`) |
 | Send the user to the exact-alarm toggle | `ACTION_REQUEST_SCHEDULE_EXACT_ALARM` for this package | `openExactAlarmSettings()` (`SettingsPlatform.kt:60`) |
-| Battery optimisation | `isIgnoringBatteryOptimizations()`; opens `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` | `batteryUnrestricted()` (`SettingsPlatform.kt:51`), `openBatterySettings()` (`SettingsPlatform.kt:68`) |
+| Battery optimisation | `isIgnoringBatteryOptimizations()`; `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` for this package | `batteryUnrestricted()` (`SettingsPlatform.kt:51`), `openBatterySettings()` (`SettingsPlatform.kt:69`) |
 
 Battery optimisation is the other thing that holds a reminder back, and some phone makers apply it hard.
-Settings → Battery limits shows `isIgnoringBatteryOptimizations()`; tapping opens the system's
-battery-optimisation list, where the user exempts the app. The direct per-app request needs
-`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, which Play restricts, so it is not declared
-(`SettingsPlatform.kt:66-68`).
+Settings → Battery limits shows `isIgnoringBatteryOptimizations()`; tapping it, after a sheet that
+says why, shows Android's own per-app "let it run in the background?" dialog
+(`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` with a `package:` URI), which needs the declared
+`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. Play restricts that permission to a few kinds of app; this
+one is sideloaded (section 8, "Signing"), so the one-tap route wins. Where an OEM build has no such
+dialog, the row falls back to the system's battery-optimisation list, where the user exempts the
+app (`SettingsPlatform.kt:66-72`).
 
 Section 4 covers the gate. Opening the exact-alarm screen returns at once, long before the user has
 toggled anything; the grant lands either through `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`,
@@ -1619,22 +1638,23 @@ picks again (`DeviceBridge.kt:26-33`).
 
 ### Manifest surface
 
-`android/app/src/main/AndroidManifest.xml` declares four permissions and no more:
+`android/app/src/main/AndroidManifest.xml` declares five permissions and no more:
 
 | Permission | Why |
 | --- | --- |
 | `SCHEDULE_EXACT_ALARM` (`AndroidManifest.xml:16`) | So a nudge fires at its scheduled time. Never `USE_EXACT_ALARM` alongside it (section 4). Declaring it only makes it *requestable*: Android 14+ denies it by default on a fresh install, with no runtime dialog (`AndroidManifest.xml:4-15`). |
 | `POST_NOTIFICATIONS` (`AndroidManifest.xml:17`) | The reminders themselves, requested at runtime on API 33+. |
 | `RECEIVE_BOOT_COMPLETED` (`AndroidManifest.xml:18`) | A reboot drops every alarm; `BootReceiver` re-arms the saved plan. Without it the schedule is lost on every restart. |
-| `READ_CONTACTS` (`AndroidManifest.xml:24`) | Contact import, single and bulk. `WRITE_CONTACTS` is not declared: the app never writes a contact (`AndroidManifest.xml:20-23`). |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (`AndroidManifest.xml:24`) | The Battery limits row's one-tap "run in the background?" dialog (section 6, exact alarms and notifications). Play restricts it; the app is sideloaded (`AndroidManifest.xml:20-23`). |
+| `READ_CONTACTS` (`AndroidManifest.xml:30`) | Contact import, single and bulk. `WRITE_CONTACTS` is not declared: the app never writes a contact (`AndroidManifest.xml:26-29`). |
 
-There is deliberately **no `android.permission.INTERNET`** (`AndroidManifest.xml:26-30`): fonts are
+There is deliberately **no `android.permission.INTERNET`** (`AndroidManifest.xml:32-36`): fonts are
 bundled and every outbound link is handed to another app by an implicit intent. The application
-still names `networkSecurityConfig` (`AndroidManifest.xml:70`), and
+still names `networkSecurityConfig` (`AndroidManifest.xml:80`), and
 `network_security_config.xml:8` pins `cleartextTrafficPermitted="false"` as a standing policy, in
 case a future dependency declares INTERNET unnoticed.
 
-**The shipped app holds more than those four.** Manifest merging adds, as read off a debug build's
+**The shipped app holds more than those five.** Manifest merging adds, as read off a debug build's
 merged manifest and the merger's blame report:
 
 | Merged in | From | Why it arrives |
@@ -1663,33 +1683,42 @@ socket, which still needs the absent `INTERNET`. The cost is disclosure — an A
 Settings → App info shows a network-shaped permission — and the honest fix for that is the listing
 text, not the manifest.
 
-The three `<queries>` entries (`AndroidManifest.xml:38-56`) exist because minSdk is 30 and
+The three `<queries>` entries (`AndroidManifest.xml:44-62`) exist because minSdk is 30 and
 package-visibility filtering applies. `startActivity()` itself does not need visibility, but any
 `resolveActivity()` or `queryIntentActivities()` check would see no target and the app would take
-its fallback path though a suitable app is installed (`AndroidManifest.xml:32-37`). They are
+its fallback path though a suitable app is installed (`AndroidManifest.xml:38-43`). They are
 `ACTION_INSERT` + `vnd.android.cursor.item/event` (the calendar hand-off), `ACTION_SEND` +
 `text/plain` (the vCard chooser) and `ACTION_SEND` + `text/calendar` (the `.ics` chooser) — the
 last needs its own entry because visibility is matched per action *and* mime type.
 
-The FileProvider (`AndroidManifest.xml:90-98`) has authority `${applicationId}.fileprovider`, the
+The FileProvider (`AndroidManifest.xml:100-108`) has authority `${applicationId}.fileprovider`, the
 same string `writeShareFile()` builds from `context.packageName` (`ShareIntents.kt:38`), so changing
 the applicationId keeps them aligned. It is `exported="false"` with `grantUriPermissions="true"`,
 and `file_paths.xml:9` scopes it to one `<cache-path name="shared" path="shared/" />`: not
 external storage, not the files root, not the whole cache. Its only consumer is the `.ics` share.
 
-The receivers are five. `ReminderReceiver` (`AndroidManifest.xml:102-104`) is unexported: only the
-app's own `PendingIntent`s reach it. `BootReceiver` (`AndroidManifest.xml:111-119`) must be exported
+The receivers are five. `ReminderReceiver` (`AndroidManifest.xml:112-114`) is unexported: only the
+app's own `PendingIntent`s reach it. `BootReceiver` (`AndroidManifest.xml:121-129`) must be exported
 for the system to deliver `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED` and
 `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`; it ignores any other action (`BootReceiver.kt:24-27`),
 and a forged one of those only causes a harmless rebuild. The three widget receivers
-(`AndroidManifest.xml:122-158`) are exported for `APPWIDGET_UPDATE`, as every app-widget provider
-must be. The one activity is `singleTask` (`AndroidManifest.xml:77`) with only the launcher intent
+(`AndroidManifest.xml:137-176`) are exported for `APPWIDGET_UPDATE`, as every app-widget provider
+must be, and guarded by `android:permission="android.permission.BIND_APPWIDGET"`: only the system's
+AppWidgetService holds it, so no other app can make them repaint. The app itself never broadcasts
+to them; Glance updates run through its own session and widget taps through Glance's own receiver,
+so the guard costs nothing. The one activity is `singleTask` (`AndroidManifest.xml:87`) with only the launcher intent
 filter, so a widget tap while the app runs arrives at `onNewIntent()` (`MainActivity.kt:126`), and
 no deep-link filter exists for another app to aim at.
 
-Also in the manifest: `allowBackup="false"` (`AndroidManifest.xml:64`), so Auto Backup never copies
-the folder grant, the reminder plan, the widget summaries or the shared `.ics` to Google Drive and
-`adb backup` gets nothing (`AndroidManifest.xml:58-62`).
+Also in the manifest: `allowBackup="false"` (`AndroidManifest.xml:73`), so Auto Backup never copies
+the folder grant, the reminder plan, the widget summaries, the install tag or the shared `.ics` to
+Google Drive and `adb backup` gets nothing (`AndroidManifest.xml:64-71`). That alone is not enough
+from Android 12: Android's docs say that on some manufacturers' devices `allowBackup="false"`
+disables cloud backup "but doesn't disable D2D transfers for the app", and a missing
+`<device-transfer>` section leaves that mode fully enabled. So `dataExtractionRules`
+(`AndroidManifest.xml:74`) points at `data_extraction_rules.xml`, whose `<cloud-backup>` and
+`<device-transfer>` sections each exclude every domain (`data_extraction_rules.xml:7-30`). A new
+phone starts without the old one's grant, plan or tag, and the user picks the sync folder again.
 
 ---
 
@@ -1729,8 +1758,14 @@ one family. `ThemeTokensTest` checks every floor and the harmony score in all te
 - `bg`, `surface` — the page and the cards on it. Never `#FFFFFF` in Light; in OLED `bg` sits at
   3–6% lightness with a hue tint, never `#000000`, so most pixels are nearly off without the
   smearing and vibration of pure black.
-- `text` — body copy, 7:1 on both `bg` and `surface` (AAA: phones are read outdoors).
-- `textMuted` — secondary copy, 4.5:1 on both: a solved colour, not `text` at an opacity.
+- `text` — body copy, 7:1 on both `bg` and `surface` (AAA: phones are read outdoors); in OLED
+  under 15:1, since brighter light text halates on near-black.
+- `textMuted` — secondary copy, 7:1 on both as well: it is small text, read outdoors like the
+  rest. A solved colour, not `text` at an opacity. Raised from 4.5:1 on 2026-11-26, lightness-only
+  (hue and chroma kept). In the same pass `text` was deepened in Light, scaled toward black so its
+  hue holds, to keep the step between the two about as wide as before; Celadon's Light `text` is
+  the pinned sanggam ink and stays. In OLED, `text` could only move up to the 15:1 band, so there
+  the step is narrower than before.
 - `primary` — the accent and the primary action, 7:1 on both backgrounds, so it works as text
   (Save), as a fill, and as the 2 dp border that marks the chosen theme and mode button.
 - `onPrimary` — what sits on a `primary` fill, 7:1 on it.
@@ -1848,11 +1883,11 @@ are two sibling targets, open and Log, never one nested in the other (`FriendRow
 **The rule this imposes on future code:** a tappable element is written with one of those
 modifiers and a `Role`, never with a bare `pointerInput` tap detector, which is invisible to the
 keyboard and to TalkBack. (The search bar's tap-to-focus is a `pointerInput` only because the
-field inside it is the real, focusable target, `HomeScreen.kt:427`.) State goes on `selectable`
+field inside it is the real, focusable target, `HomeScreen.kt:425`.) State goes on `selectable`
 for the theme and mode buttons (`PickerButton()`, `ListSheets.kt:136-149`), on Material's
 `FilterChip` for chips (`ChoiceChip()`, `SheetCore.kt:274`), on `toggleable` with
 `Role.Switch` for the switch rows (smaller home and quiet mode, `SwitchRow()`,
-`SettingsScreen.kt:375-390`; pause, `DetailScreen.kt:449`; group members), and with
+`SettingsScreen.kt:391-406`; pause, `DetailScreen.kt:449`; group members), and with
 `Role.Checkbox` for the contacts-import checklist rows (`ContactsImportSheet.kt:101`). In every
 switch row the whole row is the toggle and the painted `Switch` takes no input of its own
 (`onCheckedChange = null`) and no name of its own, so there is one target per row and its text
@@ -1887,7 +1922,7 @@ Every clickable row says "Button": the group rows, member rows and "Add a photo"
 
 The toast is a polite live region (`liveRegion = LiveRegionMode.Polite`, `Feedback.kt:160`). The
 only interactive element kept out of the focus order is the search-clear button
-(`canFocus = false`, `HomeScreen.kt:452`), which duplicates selecting and deleting the field's
+(`canFocus = false`, `HomeScreen.kt:450`), which duplicates selecting and deleting the field's
 text.
 
 ### Focus ring, size tiers, motion, font scale
@@ -1954,7 +1989,7 @@ full width once any one's longest word would not fit its share; Earlier… has 1
 than Material's 24, so at 130% it still sits beside Log today. A Settings row's value takes at
 most half the row and wraps there, so a long one ("May delay — tap to fix") cannot squeeze its
 label; once the label's longest word would not fit beside it, the value goes under the label
-(`LabelValue()`, `SettingsScreen.kt:320`). The walk of 2026-11-01 found "Earlier…" clipped at
+(`LabelValue()`, `SettingsScreen.kt:336`). The walk of 2026-11-01 found "Earlier…" clipped at
 130%, and "Plan somethin / g" and "Batt / ery" at 200%; on the emulator after this change all
 three hold at both sizes, and 100% looks as before. The layout critique of 2026-11-21, on a
 phone whose largest font scale is 1.78, found the date field clipping its text and "Yesterd /
@@ -1969,11 +2004,11 @@ Widget text is a separate problem with a separate answer (section 5).
 
 Two gestures share Home's friend list, and they must stay compatible.
 
-**Pull to refresh** is Material's `PullToRefreshBox` around the list (`HomeScreen.kt:307-312`),
+**Pull to refresh** is Material's `PullToRefreshBox` around the list (`HomeScreen.kt:305-310`),
 and only on the home screen. It works through nested scrolling, so it starts only when the list
 itself is scrolled to its top, and fires at Material's default threshold. Its indicator is the
-app's own pill (`RefreshIndicator()`, `HomeScreen.kt:511-540`): a spinner and "Pull to refresh",
-"Release to refresh" or "Refreshing…". Release runs `refreshFromDisk()` (`HomeScreen.kt:267-281`);
+app's own pill (`RefreshIndicator()`, `HomeScreen.kt:509-538`): a spinner and "Pull to refresh",
+"Release to refresh" or "Refreshing…". Release runs `refreshFromDisk()` (`HomeScreen.kt:265-279`);
 a failed read toasts "Couldn’t read the sync folder — try again in a moment", and a read-only
 session (I6) skips it. Either way the indicator is sent back up explicitly, because a refresh
 that returns within one frame never flips the box's `isRefreshing`. Section 3 says why this is
@@ -2016,12 +2051,15 @@ needed to build, test or release it.
 
 Read from the build files, these are the versions that have to line up:
 
-- **JDK 21.** `compileOptions` targets `JavaVersion.VERSION_21` (`app/build.gradle:95-98`) and
-  Kotlin's `jvmTarget` is `JVM_21` (`app/build.gradle:123-127`). That is the level the app
-  compiles *to*, so in Android Studio the Gradle JDK must also be 21. A `JavaVersion.current()`
-  floor (`app/build.gradle:29-38`) fails configuration with that instruction on an older JDK,
-  because the error otherwise is `invalid target release: 21` from the compiler, which names
-  neither the requirement nor this file, and AGP 8.13 only enforces 17. It is a floor: a newer
+- **JDK 21 to build, bytecode 17.** `compileOptions` targets `JavaVersion.VERSION_17`
+  (`app/build.gradle:98-101`) and Kotlin's `jvmTarget` is `JVM_17` (`app/build.gradle:126-130`):
+  nothing in the app needs a newer language or library level, and keeping the target below the
+  build JDK means a JDK bump never changes the bytecode. The build itself needs JDK 21, though: the
+  unit tests run Robolectric at SDK 35, whose `android-all` jar is Java 21 bytecode. A
+  `JavaVersion.current()` floor (`app/build.gradle:29-39`) fails configuration with that
+  instruction on an older JDK, because AGP 8.13 only enforces 17, so a 17–20 daemon would build
+  and then fail every Robolectric test with an unsupported class version that names neither the
+  requirement nor this file. In Android Studio the Gradle JDK must be 21. It is a floor: a newer
   JDK is fine.
 - **Android SDK platform 36.** Compile and target SDK 36, minimum 30, set once in
   `android/variables.gradle` (`android/variables.gradle:4-6`) and read by `app/build.gradle:11-16`. Gradle finds the SDK through `ANDROID_HOME` or
@@ -2044,11 +2082,11 @@ new enough for the AGP, and an AGP bump that outgrows it fails at configuration 
 message.
 
 The Compose compiler plugin is load-bearing: every screen is Compose, and the widgets use
-`androidx.glance:glance-appwidget` (1.2.0, `app/build.gradle:148`), whose content functions are
+`androidx.glance:glance-appwidget` (1.2.0, `glanceVersion`, `android/variables.gradle:15`), whose content functions are
 real `@Composable`s too. Since Kotlin 2.0 that compiler ships as
 `org.jetbrains.kotlin.plugin.compose`, applied at `app/build.gradle:5` on top of `kotlin-android`
 at `app/build.gradle:4` — both are needed — with `buildFeatures { compose = true }`
-(`app/build.gradle:100-102`). Without it nothing in `ui/` or `widget/` compiles. The
+(`app/build.gradle:103-105`). Without it nothing in `ui/` or `widget/` compiles. The
 serialization plugin (`app/build.gradle:6`) generates the serializers for the type-safe
 navigation routes and the sync-folder JSON, and the Roborazzi plugin (`app/build.gradle:7`)
 adds the screenshot tasks below.
@@ -2099,7 +2137,7 @@ and OLED, ten files, each drawing every token role on the component that carries
 tolerance is 1% (`PaletteScreenshotTest.kt:57-59`), which absorbs font antialiasing between
 machines; the goldens were recorded on Windows and CI renders on Linux.
 
-The test task declares two extra inputs (`app/build.gradle:111-121`): the goldens directory, so
+The test task declares two extra inputs (`app/build.gradle:114-124`): the goldens directory, so
 a changed golden re-runs the tests instead of leaving them up to date or restoring them from the
 build cache; and the whole repository, minus `.git`, build output, Gradle/Kotlin/IDE state, other
 worktrees and `node_modules`, because `SpecCitationsTest` reads SPEC.md and every file it cites
@@ -2140,7 +2178,7 @@ It checks every citation of a file with a source, config or markup extension —
 - **Resolves** — the path names a file, by exact case against the walked tree rather than
   `File.exists()`, so a citation that resolves on Windows also resolves on Linux
   (`SpecCitations.kt:79-85`). Citations may use a repo-relative path or the shortest
-  unambiguous tail (`SettingsPlatform.kt:70`); `AMBIGUOUS PATH` means a tail now matches two
+  unambiguous tail (`SettingsPlatform.kt:74`); `AMBIGUOUS PATH` means a tail now matches two
   files, which is why this file writes `app/build.gradle`, `values/styles.xml` and
   `android/.gitignore` in full, and `ELIDED PATH` means someone wrote a `...` path
   (`SpecCitations.kt:105-111`). Build output, `.gradle`, `.kotlin`, `.idea`, `node_modules` and
@@ -2207,8 +2245,8 @@ Two keystores, with opposite rules.
 
 **The shared debug keystore is optional.** It is never committed: `.gitignore` ignores
 `android/keystores/`, and it is copied onto each development machine by hand. When `android/keystores/my-shared-debug.keystore` exists, it is the debug
-`signingConfig` (`app/build.gradle:60-68`), password `android`, alias `androiddebugkey`, and the
-debug build type uses it (`app/build.gradle:90-92`), so debug APKs from any machine that has it
+`signingConfig` (`app/build.gradle:61-69`), password `android`, alias `androiddebugkey`, and the
+debug build type uses it (`app/build.gradle:91-93`), so debug APKs from any machine that has it
 install over each other. Without it, AGP signs debug builds with the per-machine `~/.android/debug.keystore`, and
 `adb install -r` of a build from another machine fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
 The root `.gitignore` also ignores `*.keystore` and `*.jks` anywhere else. A debug key must never
@@ -2217,7 +2255,7 @@ sign a release.
 **The release keystore is never committed.** `android/keystore.properties` is ignored by the root
 `.gitignore`, so a clean checkout has none, and a release build stops immediately: once the task
 graph is ready, any `:app` task whose name ends in `Release` with no properties file throws a
-`GradleException` pointing at this section (`app/build.gradle:40-58`). Checking the task graph
+`GradleException` pointing at this section (`app/build.gradle:41-59`). Checking the task graph
 rather than the command line means `gradlew build`, or a bare `packageRelease`, stops too. That
 hard failure is deliberate: an unsigned or differently-signed "release" would fail later,
 confusingly, at `adb install`, and a key change forces an uninstall that loses local state. Use
@@ -2238,7 +2276,7 @@ keyAlias=forgetmenot
 keyPassword=<same, unless you set a separate key password>
 ```
 
-`storeFile` is resolved with `rootProject.file(...)` (`app/build.gradle:71-73`), so paths are
+`storeFile` is resolved with `rootProject.file(...)` (`app/build.gradle:72-74`), so paths are
 relative to `android/`, where the properties file itself lives; bare `file()` would resolve
 against `android/app/` and fail with a confusing missing-keystore error. CI writes exactly this
 file, pointing at its throwaway key.
@@ -2250,7 +2288,7 @@ Switching to a distinct key later forces a full uninstall on every device that h
 
 ### R8 and the keep rules
 
-Release turns on `minifyEnabled` and `shrinkResources` (`app/build.gradle:82-85`) over
+Release turns on `minifyEnabled` and `shrinkResources` (`app/build.gradle:83-86`) over
 `proguard-android-optimize.txt` plus `proguard-rules.pro`; debug leaves minification off (AGP's
 default). With no reflection-driven bridge left, `app/proguard-rules.pro` is short, and every
 rule in it earns its place:
@@ -2291,8 +2329,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 **The version.** `versionCode` and `versionName` in `app/build.gradle` (`app/build.gradle:17-18`)
 are the app's only version; there is no second copy to keep in step. The Settings screen's
 Version row reads it back at runtime from `PackageInfo`: `appVersion`
-(`SettingsPlatform.kt:70-72`) returns the installed package's `versionName`, or "?" if the
-package manager cannot answer, and the row shows it (`SettingsScreen.kt:231`). A release bumps
+(`SettingsPlatform.kt:74-76`) returns the installed package's `versionName`, or "?" if the
+package manager cannot answer, and the row shows it (`SettingsScreen.kt:247`). A release bumps
 both values in `app/build.gradle`; `versionCode` must never go down, since Android refuses to
 install a lower one over a higher one as an update.
 
@@ -2340,7 +2378,7 @@ Android 11 and shows a brief splash on 13; that is the OS.
 **Exact alarms are denied by default and have no dialog** (section 4). On an OEM build that
 hides the "Alarms & reminders" screen, the Settings row's request fails quietly
 (`openExactAlarmSettings()`, `SettingsPlatform.kt:60-64`, whose `start()` swallows a missing
-screen, `SettingsPlatform.kt:75-77`) and reminders may arrive late until the user finds the
+screen, `SettingsPlatform.kt:80-81`) and reminders may arrive late until the user finds the
 setting.
 
 **Android caps pending alarms per app**, so only the soonest 400 reminders are scheduled at any
@@ -2360,7 +2398,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 - **Nothing is saved until a folder is picked.** Until then every write fails harmlessly and
   quietly (no error is logged for it, `CachedStore.kt:164`), the
   starter tags are seeded afresh on each launch (`seedIfEmpty()`, `Records.kt:213-220`), and backup
-  export refuses (`Backup.kt:65`). The upside: uninstalling the app does not delete the data,
+  export refuses (`Backup.kt:68`). The upside: uninstalling the app does not delete the data,
   because it was never in app-private storage.
 - **An unreadable or vanished sync folder makes the session read-only** until restart
   (`start()`, `SyncSession.kt:59-70`; `writesBlocked`, `CachedStore.kt:56`; section 2): the user
@@ -2399,7 +2437,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
   light's `bg` until the load is done (section 7). On Android 12+ the splash is kept up for the
   load, so the saved theme is the first thing drawn.
 - **A release build refuses to run without a keystore**, `gradlew build` included, rather than
-  produce an APK signed with a key Android would treat as a different app (`app/build.gradle:49-57`,
+  produce an APK signed with a key Android would treat as a different app (`app/build.gradle:50-58`,
   section 8). CI makes a throwaway key for its R8 release build and discards the APK.
 
 ### Open items not yet verified

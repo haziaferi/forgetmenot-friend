@@ -17,7 +17,7 @@ class TestEnv {
     val records = Records(store)
     val conflicts = Conflicts(store, records)
     val session = SyncSession(store, records, conflicts)
-    val backup = Backup(store, records)
+    val backup = Backup(store, records) { "test" }
 
     /** Counts what Records hands to P3/P6, so tests can see a reschedule or push happen. */
     var reschedules = 0

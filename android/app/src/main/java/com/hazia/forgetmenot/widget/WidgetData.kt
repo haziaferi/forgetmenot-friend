@@ -95,7 +95,7 @@ fun decodeSummaries(json: String?): List<FriendSummary> {
 
 /**
  * The app's active skin and mode as the four colours a card uses: bg, and text, muted and
- * accent on it, which clear 7:1, 4.5:1 and 7:1 in all ten palettes (ThemeTokensTest).
+ * accent on it, which all clear 7:1 in all ten palettes (ThemeTokensTest).
  */
 data class WidgetTheme(val background: Color, val text: Color, val muted: Color, val accent: Color)
 
