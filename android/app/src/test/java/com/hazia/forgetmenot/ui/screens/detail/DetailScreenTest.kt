@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -225,8 +226,8 @@ class DetailScreenTest {
     @Test fun clearItRemovesWhatToAskAndUndoes() {
         seed(ana.copy(askNext = "the new job", howWeMet = "Climbing gym"))
         show()
-        compose.onNodeWithText("How you met").assertIsDisplayed()
-        compose.onNodeWithText("Climbing gym").assertIsDisplayed()
+        // One TalkBack stop for the label and its value.
+        compose.onNodeWithText("How you met").assertIsDisplayed().assert(hasText("Climbing gym"))
         compose.onNodeWithText("Clear it").performClick()
         assertNull(friend().askNext)
         assertEquals("Cleared", toastText())
@@ -324,12 +325,14 @@ class DetailScreenTest {
         seed(ana.copy(contacts = listOf(Contact("c1", "2026-10-10T10:00:00.000Z"))))
         show()
         compose.onNodeWithText("Pause reminders for Ana").assertIsDisplayed()
+        // The row's text names it; the switch inside adds no second name.
         compose.onNodeWithTag(DetailTags.PAUSE_ROW).assertIsOff()
-        compose.onNodeWithText("Or pause until").assertIsDisplayed()
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        compose.onNodeWithContentDescription("Or pause until", substring = true).assertIsDisplayed()
         compose.onNodeWithTag(DetailTags.PAUSE_ROW).performClick()
         assertTrue(friend().paused)
         compose.onNodeWithTag(DetailTags.PAUSE_ROW).assertIsOn()
-        compose.onAllNodesWithText("Or pause until").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Or pause until", substring = true).assertCountEquals(0)
         compose.onAllNodesWithText("Next nudge around", substring = true).assertCountEquals(0)
         assertEquals(1, env.reschedules)
     }
@@ -337,10 +340,10 @@ class DetailScreenTest {
     @Test fun pausedUntilShowsWithClear() {
         seed(ana.copy(pausedUntil = "2026-11-01"))
         show()
-        compose.onNodeWithText("Paused until").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Paused until", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Clear").performClick()
         assertNull(friend().pausedUntil)
-        compose.onNodeWithText("Or pause until").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Or pause until", substring = true).assertIsDisplayed()
     }
 
     @Test fun pauseUntilAcceptsOnlyADayAfterToday() {
@@ -352,13 +355,13 @@ class DetailScreenTest {
         assertNull(friend().pausedUntil)
         compose.runOnIdle { setPausedUntil(records, "ana", "2026-10-25", now) }
         assertEquals("2026-10-25", friend().pausedUntil)
-        compose.onNodeWithText("Paused until").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Paused until", substring = true).assertIsDisplayed()
     }
 
     @Test fun pastPausedUntilReadsAsNotPaused() {
         seed(ana.copy(pausedUntil = "2026-10-01"))
         show()
-        compose.onNodeWithText("Or pause until").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Or pause until", substring = true).assertIsDisplayed()
     }
 
     @Test fun snoozeRowShowsUntilClearedAndHidesWhilePaused() {
@@ -417,6 +420,7 @@ class DetailScreenTest {
         show()
         assertEquals(listOf("October", "March", "Last year"), texts(DetailTags.NOTE_TEXT))
         compose.onNodeWithText("All time").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.RadioButton))
         compose.onNodeWithText("This year").performClick()
         assertEquals(listOf("October", "March"), texts(DetailTags.NOTE_TEXT))
         compose.onNodeWithText("This month").performClick()

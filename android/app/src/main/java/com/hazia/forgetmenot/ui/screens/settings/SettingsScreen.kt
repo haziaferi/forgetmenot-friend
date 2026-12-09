@@ -45,9 +45,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -178,7 +182,8 @@ fun SettingsScreen(deps: SettingsDeps, onBack: () -> Unit, onGoHome: () -> Unit)
                 Section("Reminders") {
                     SwitchRow("Quiet mode", null, settings.quietMode) { actions.toggleQuiet() }
                     Divider()
-                    ValueRow("Notifications", notif.label) {
+                    val notifOff = notif != com.hazia.forgetmenot.ui.screens.settings.NotifStatus.ON
+                    ValueRow("Notifications", if (notifOff) "${notif.label} — tap to fix" else notif.label, warn = notifOff) {
                         when {
                             deps.platform.canAskNotifications() -> notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             notif == com.hazia.forgetmenot.ui.screens.settings.NotifStatus.ON -> { Toaster.show("Notifications on"); records.rescheduleReminders() }
@@ -186,10 +191,10 @@ fun SettingsScreen(deps: SettingsDeps, onBack: () -> Unit, onGoHome: () -> Unit)
                         }
                     }
                     Divider()
-                    ValueRow("Exact reminders", if (exact) "On" else "Not enabled") { deps.platform.openExactAlarmSettings() }
+                    ValueRow("Exact reminders", if (exact) "On" else "Not enabled — tap to fix", warn = !exact) { deps.platform.openExactAlarmSettings() }
                     Divider()
                     // Optimised means the system may hold reminders back; the list it opens is where to exempt the app.
-                    ValueRow("Battery limits", if (battery) "None" else "May delay — tap to fix") { deps.platform.openBatterySettings() }
+                    ValueRow("Battery limits", if (battery) "None" else "May delay — tap to fix", warn = !battery) { deps.platform.openBatterySettings() }
                     Divider()
                     NavRow("Tag check-in defaults", plural(tagCount, " tag", " tags")) { sheet = SettingsSheet.TAGS }
                 }
@@ -273,6 +278,7 @@ private fun NavRow(
     icon: AppIcon? = null,
     chevron: Boolean = true,
     background: Color = Color.Transparent,
+    warn: Boolean = false,
     onClick: () -> Unit,
 ) {
     Row(
@@ -284,19 +290,81 @@ private fun NavRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RowLabel(label, dot, icon, Modifier.weight(1f))
-        if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = if (background == Color.Transparent) AppTheme.colors.textMuted else LocalContentColor.current)
+        LabelValue(
+            label = { RowLabel(label, dot, icon) },
+            value = {
+                if (value != null) Text(
+                    value,
+                    style = if (warn) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
+                    color = when {
+                        warn -> AppTheme.colors.warnText
+                        background == Color.Transparent -> AppTheme.colors.textMuted
+                        else -> LocalContentColor.current
+                    },
+                    textAlign = TextAlign.End,
+                )
+            },
+            modifier = Modifier.weight(1f),
+        )
         if (chevron) { Spacer(Modifier.width(6.dp)); Glyph(AppIcon.ARROW_RIGHT, 14.dp) }
     }
 }
 
-/** T1: a status row whose tap fixes it. */
+/**
+ * A row's label and value side by side, the value taking at most half the row and wrapping there
+ * (uncapped, a long one, "May delay — tap to fix", squeezed the label). Once the label's longest
+ * word would not fit beside the value, or the value's would not fit its half, the value goes under
+ * the label instead: a word never breaks (SPEC §7), "Notification / s" did at large text.
+ */
 @Composable
-private fun ValueRow(label: String, value: String, onClick: () -> Unit) = NavRow(label, value, chevron = false, onClick = onClick)
+private fun LabelValue(label: @Composable () -> Unit, value: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    Layout(contents = listOf(label, value), modifier = modifier) { (labels, values), c ->
+        val l = labels.first()
+        val v = values.firstOrNull()
+        val w = c.maxWidth
+        if (v == null) {
+            val lp = l.measure(Constraints(maxWidth = w))
+            return@Layout layout(w, lp.height) { lp.placeRelative(0, 0) }
+        }
+        val gap = 12.dp.roundToPx()
+        val valueW = minOf(v.maxIntrinsicWidth(Constraints.Infinity), w / 2)
+        val side = v.minIntrinsicWidth(Constraints.Infinity) <= valueW &&
+            l.minIntrinsicWidth(Constraints.Infinity) <= w - gap - valueW
+        if (side) {
+            val vp = v.measure(Constraints(maxWidth = valueW))
+            val lp = l.measure(Constraints(maxWidth = w - gap - vp.width))
+            val h = maxOf(lp.height, vp.height)
+            layout(w, h) {
+                lp.placeRelative(0, (h - lp.height) / 2)
+                vp.placeRelative(w - vp.width, (h - vp.height) / 2)
+            }
+        } else {
+            val lp = l.measure(Constraints(maxWidth = w))
+            val vp = v.measure(Constraints(maxWidth = w))
+            layout(w, lp.height + vp.height) {
+                lp.placeRelative(0, 0)
+                vp.placeRelative(0, lp.height)
+            }
+        }
+    }
+}
+
+/**
+ * T1: a status row whose tap fixes it. [warn] draws the value in the warn colour: a state that
+ * stops reminders ("Not enabled") must not read like a neutral value such as a theme name.
+ */
+@Composable
+private fun ValueRow(label: String, value: String, warn: Boolean = false, onClick: () -> Unit) =
+    NavRow(label, value, chevron = false, warn = warn, onClick = onClick)
 
 @Composable
 private fun InfoRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().heightIn(min = AppTheme.sizes.primary).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // One stop for TalkBack: "Version, 1.0.0", not the label and the value apart.
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = AppTheme.sizes.primary).semantics(mergeDescendants = true) {}
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.textMuted)
     }

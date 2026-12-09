@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,6 +62,7 @@ fun AvatarRing(name: String, avatar: String?, pct: Float, size: Dp, modifier: Mo
             Box(Modifier.size(inner).background(AppTheme.colors.decorative, CircleShape), contentAlignment = Alignment.Center) {
                 Text(
                     initials(name),
+                    Modifier.clearAndSetSemantics {}, // read as "capital P"; the name is beside it
                     color = AppTheme.colors.onDecorative,
                     style = MaterialTheme.typography.titleLarge, // the display face (.avatar-init)
                     fontWeight = FontWeight.Bold,

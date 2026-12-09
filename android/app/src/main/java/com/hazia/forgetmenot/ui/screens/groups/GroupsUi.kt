@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -105,14 +106,22 @@ internal fun MutedText(text: String, modifier: Modifier = Modifier, align: TextA
     Text(text, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.textMuted, modifier = modifier, textAlign = align)
 }
 
-/** `.text-btn`: a full-width muted text button; these are the section's own actions, so T1. */
+/**
+ * `.text-btn`: a full-width muted text button; these are the section's own actions, so T1. A
+ * [plus] is drawn as "+ " before the text but not read out: TalkBack said "plus Manage members".
+ */
 @Composable
-internal fun SectionTextButton(text: String, onClick: () -> Unit) {
+internal fun SectionTextButton(text: String, plus: Boolean = false, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().heightIn(min = AppTheme.sizes.primary),
     ) {
-        Text(text, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.textMuted)
+        Text(
+            if (plus) "+ $text" else text,
+            Modifier.semantics { contentDescription = text },
+            style = MaterialTheme.typography.bodySmall,
+            color = AppTheme.colors.textMuted,
+        )
     }
 }
 

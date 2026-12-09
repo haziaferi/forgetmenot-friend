@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -219,9 +220,9 @@ internal fun PauseUntilField(value: String?, today: LocalDate, label: String, on
     val shown = date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) ?: "Pick a date"
     OutlinedButton(
         onClick = { open = true },
-        modifier = Modifier.height(AppTheme.sizes.choice).semantics { contentDescription = "$label, $shown" },
+        modifier = Modifier.heightIn(min = AppTheme.sizes.choice).semantics { contentDescription = "$label, $shown" },
         shape = MaterialTheme.shapes.small,
-    ) { Text(shown, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium) }
+    ) { Text(shown, Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium) }
 
     if (open) {
         val minMs = today.plusDays(1).toEpochDay() * DAY_MS

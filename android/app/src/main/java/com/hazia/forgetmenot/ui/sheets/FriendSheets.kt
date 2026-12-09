@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.selection.toggleable
 import com.hazia.forgetmenot.data.Records
@@ -36,6 +37,7 @@ import com.hazia.forgetmenot.domain.Note
 import com.hazia.forgetmenot.domain.addContact
 import com.hazia.forgetmenot.domain.isoTimestamp
 import com.hazia.forgetmenot.domain.uid
+import com.hazia.forgetmenot.ui.WordSafeRow
 import com.hazia.forgetmenot.ui.theme.AppTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -70,12 +72,13 @@ fun CadenceSheet(current: Int, savesAtOnce: Boolean, onPick: (Int) -> Unit, onDi
     AppSheet("How often", onDismiss) { close ->
         SheetIntro(if (savesAtOnce) "Saved as soon as you pick." else "Applied when you save this friend.")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(AppTheme.sizes.chipGap), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (p in CADENCE_PRESETS) ChoiceChip(p.label, p.days == current, onClick = { onPick(p.days); close() })
+            for (p in CADENCE_PRESETS) ChoiceChip(p.label, p.days == current, onClick = { onPick(p.days); close() }, pickOne = true)
         }
         Surface(color = MaterialTheme.colorScheme.background, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Or set it manually", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Word-safe: at large font a third of the row broke "mont / hs"; stacked, the units stay whole.
+                WordSafeRow(weights = listOf(1f, 1f, 1f), gap = 8.dp, modifier = Modifier.fillMaxWidth()) {
                     for ((label, value, set) in listOf(
                         Triple("days", d) { s: String -> d = s },
                         Triple("months", m) { s: String -> m = s },
@@ -84,7 +87,7 @@ fun CadenceSheet(current: Int, savesAtOnce: Boolean, onPick: (Int) -> Unit, onDi
                         OutlinedTextField(
                             value = value,
                             onValueChange = { s -> set(s.filter(Char::isDigit).take(4)) },
-                            modifier = Modifier.weight(1f).testTag("manual-$label"),
+                            modifier = Modifier.testTag("manual-$label"),
                             label = { Text(label) },
                             placeholder = { Text("0") },
                             singleLine = true,
@@ -191,17 +194,19 @@ fun LogDateSheet(records: Records, friendId: String, onDismiss: () -> Unit, toda
         }
         FieldLabel("How (optional)")
         KindChips(kind) { kind = it }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (p in logDatePicks(day)) {
+        // Word-safe: at large font a third of the row broke "Yesterd / ay"; stacked, every word stays whole.
+        val picks = logDatePicks(day)
+        WordSafeRow(weights = picks.map { 1f }, gap = 8.dp, modifier = Modifier.fillMaxWidth()) {
+            for (p in picks) {
                 OutlinedButton(
                     onClick = { commit(p.date) },
-                    modifier = Modifier.weight(1f).heightIn(min = AppTheme.sizes.primary),
+                    modifier = Modifier.heightIn(min = AppTheme.sizes.primary),
                     shape = MaterialTheme.shapes.medium,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(p.label, style = MaterialTheme.typography.labelLarge)
-                        Text(p.sub, style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.textMuted)
+                        Text(p.label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                        Text(p.sub, style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.textMuted, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -220,7 +225,7 @@ fun LogDateSheet(records: Records, friendId: String, onDismiss: () -> Unit, toda
 @Composable
 fun KindChips(chosen: String?, onPick: (String?) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(AppTheme.sizes.chipGap), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((id, k) in CONTACT_KINDS) ChoiceChip(k.label, chosen == id, onClick = { onPick(if (chosen == id) null else id) })
+        for ((id, k) in CONTACT_KINDS) ChoiceChip(k.label, chosen == id, onClick = { onPick(if (chosen == id) null else id) }, pickOne = true)
     }
 }
 

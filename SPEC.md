@@ -51,13 +51,13 @@ through `cadenceOf()` (`Classify.kt:38-39`) and `DEFAULT_CADENCE_DAYS` (`Config.
 
 `contacts` is the log of reach-outs. It grows only when you deliberately record one: the Log
 button on a home row logs today, and holding that button opens a date picker for a reach-out
-you had days ago (`FriendRow()`, `HomeRow.kt:133-137`). The detail screen has both as buttons,
-"Log today" and "Earlier…" (`LogActions()`, `DetailScreen.kt:307`), lists the logged
-reach-outs with a way to remove a wrong one (`HistoryCard()`, `DetailScreen.kt:459`), and says
-when you were last in touch (`HeaderBlock()`, `DetailScreen.kt:285`). Writing a note does not
+you had days ago (`FriendRow()`, `HomeRow.kt:134-138`). The detail screen has both as buttons,
+"Log today" and "Earlier…" (`LogActions()`, `DetailScreen.kt:320`), lists the logged
+reach-outs with a way to remove a wrong one (`HistoryCard()`, `DetailScreen.kt:479`), and says
+when you were last in touch (`HeaderBlock()`, `DetailScreen.kt:287`). Writing a note does not
 touch it — a note is memory, not proof of contact: a friend added with a first note is saved
 with an empty log (`AddForm.kt:213-215`). `notes` is free text with a timestamp, filtered on
-the detail screen by this month / this year / all time (`NoteFilter`, `DetailFormat.kt:28`).
+the detail screen by this month / this year / all time (`NoteFilter`, `DetailFormat.kt:31`).
 
 `classify()` (`Classify.kt:51-63`) turns a friend into the one derived value everything else
 reads, a `Classification` of days, pct, section and code. With no logged contact it returns
@@ -85,7 +85,7 @@ days/months/years in the same sheet.
 Archiving is the only way to remove a friend from view short of deleting them. An archived
 friend stays in storage and disappears from every list, reminder and widget, because they all
 work from `activeFriends()` (`Records.kt:122-123`); Settings → Archived friends restores them,
-or deletes them permanently (`ArchivedSheet()`, `ListSheets.kt:154-185`).
+or deletes them permanently (`ArchivedSheet()`, `ListSheets.kt:153-184`).
 
 ### How the code is laid out
 
@@ -149,16 +149,21 @@ Six screens, one route each in `ui/AppNavHost.kt`; home is the start destination
 
 - `HomeRoute` — search, the three sections "Been a while" / "In between" / "Recently in touch"
   (or, with Smaller home on, the three people most worth a hello and "Show everyone"), a per-row
-  Log button, the Groups and Settings buttons and the add-friend FAB; also the no-folder,
-  read-only and sync-conflict banners and pull-to-refresh.
-- `FriendRoute(id)` — one friend: avatar ring, last in touch, tags, Log today / Earlier…, the
+  Log button, the Add friend, Groups and Settings buttons in the top bar (and a full-width "Add a
+  friend" while the list is empty); also the no-folder, read-only, sync-conflict and
+  reminders-off banners and pull-to-refresh. Add friend was a floating button until the layout
+  critique of 2026-11-21: it sat on the Log column, over the lowest row's Log at rest and, with
+  the keyboard up during a search, over most of a result's Log.
+- `FriendRoute(id)` — one friend: avatar ring, last in touch and where they stand against their
+  cadence ("Due 9 days ago", "Due in 5 days"; `dueStatus()`), tags, Log today / Earlier…, the
   Message / Plan something / Share row, what to ask next time and how you met, birthday,
   anniversary and the friend's own dates (with "Mark as wished" on the birthday), gift ideas,
   cadence, the pause switch and pause-until date, any snooze, the reach-out history, notes with
   their filter chips, and Archive.
 - `AddRoute(editId)` — adding and editing both; a non-null `editId` is the friend being edited.
 - `SettingsRoute` — theme, Smaller home, recent changes, archived friends, quiet mode,
-  notification, exact-alarm and battery status, tag check-in defaults, sync folder and
+  notification, exact-alarm and battery status (a state that holds reminders back is drawn in
+  the warn colour with "tap to fix"), tag check-in defaults, sync folder and
   conflicts, backup export and import, version.
 - `GroupsRoute` — the list of groups with a one-line next-event teaser.
 - `GroupDetailRoute(id)` — members, events, rename, delete.
@@ -180,12 +185,12 @@ conflict never clobber half-typed fields; a new visit is a new entry with a fres
 
 Everything else that looks like a screen is an overlay sheet drawn on top of the current one,
 and none of them is a route. Each is a Material modal bottom sheet with a heading and a Close
-button, framed by `AppSheet()` (`SheetCore.kt:96-117`), and lives in `ui/sheets/`: cadence
+button, framed by `AppSheet()` (`SheetCore.kt:106-128`), and lives in `ui/sheets/`: cadence
 picker, log-date picker, add a date, reach-out kind, add-note, theme, tag defaults, archived
 friends, recent changes, sync conflicts and contacts import, plus the question sheet that
 confirms and prompts (section 7). The onboarding prompt lives with home, and the three group
 sheets (group edit, group members, group event) with the groups screens, because nothing else
-opens them (`GroupSheets.kt:57-60`).
+opens them (`GroupSheets.kt:61-64`).
 
 ### Constraints that are not negotiable
 
@@ -231,29 +236,29 @@ missing INTERNET permission makes all of that unimplementable rather than merely
 is no sync of its own: syncing is delegated to whatever the user already runs over the folder
 they picked. Archiving hides rather than deletes; a question (`AskState`, `AskSheet.kt:42-48`,
 section 7) guards only what cannot be undone — deleting a friend for good
-(`ListSheets.kt:176`), deleting a group (`GroupSheets.kt:259-263`), replacing this device's data
+(`ListSheets.kt:175`), deleting a group (`GroupSheets.kt:267-271`), replacing this device's data
 with a backup (`SettingsActions.kt:65`) and keeping one side of a conflict
 (`ConflictsSheet.kt:101`); and conflicting copies of a friend, tag or group are settled by edit
 time or by the user, never dropped (index files are union-merged and avatar and settings
 conflict copies are dropped automatically — section 3). Archiving a friend
 (`archiveFriend()`, `DetailActions.kt:97-109`), deleting a tag and deleting a group event
-(`deleteEvent()`, `GroupDetailScreen.kt:86-97`) act at once and go on the recent-changes list
+(`deleteEvent()`, `GroupDetailScreen.kt:88-99`) act at once and go on the recent-changes list
 (`RecentChanges`, `Feedback.kt:83-84`; section 9), so a slip is reversible without a dialog in
 front of every tap. Deleting a tag removes it from every friend and leaves their cadence as it
 was (`deleteTag()`, `Records.kt:164-178`); undoing it puts the tag back on each of them
-(`deleteTagUndoably()`, `ListSheets.kt:52-69`).
+(`deleteTagUndoably()`, `ListSheets.kt:51-68`).
 
 The two permission asks are queued behind the home screen, not in front of it: home starts the
-onboarding queue once per process, after it is first up (`HomeScreen.kt:231-239`), and each
+onboarding queue once per process, after it is first up (`HomeScreen.kt:230-238`), and each
 step — sync folder, then notifications (`OnboardingStep`, `Onboarding.kt:27-40`) — checks its
 own current status, skips itself if already satisfied (`onboardingQueue()`,
 `Onboarding.kt:43-54`), and is marked seen however it is dismissed, so it is asked once per
 install. Settings keeps a tap-to-fix row for each, and is the only place exact alarms are asked
-for (`SettingsScreen.kt:189`; section 4): with one nudge per step, a few hours of drift does not
+for (`SettingsScreen.kt:194`; section 4): with one nudge per step, a few hours of drift does not
 earn a third prompt in a row.
 
 Until a folder is chosen nothing is saved, so home shows a banner saying so, which opens the
-picker (`HomeScreen.kt:290-294`). It checks on each render and resume until it has seen a
+picker (`HomeScreen.kt:289-293`). It checks on each render and resume until it has seen a
 folder, then stops asking for the rest of the process (`folderSeen`, `HomeModel.kt:114-115`).
 
 ---
@@ -315,18 +320,18 @@ contact, so a friend added with an opening note still classifies as "new" (`AddF
 Entries are prepended (`addContact()`, `Classify.kt:33`), but nothing depends on list order —
 `latestContact()` (`Classify.kt:18`) scans the whole list by date, so a back-dated log sorts
 correctly wherever it lands. The back-dated log anchors the chosen day at noon local time
-(`noonTimestamp()`, `FriendSheets.kt:168`) so a timezone offset cannot move it to the
+(`noonTimestamp()`, `FriendSheets.kt:171`) so a timezone offset cannot move it to the
 neighbouring day, and the picker's default and maximum are today's *local* date
-(`LogDateSheet()`, `FriendSheets.kt:177-210`; `localDateISO()`, `Dates.kt:48` for the stored
+(`LogDateSheet()`, `FriendSheets.kt:180-215`; `localDateISO()`, `Dates.kt:48` for the stored
 day strings), since the UTC timestamp is a different calendar day for part of every day.
 
 A reach-out may carry a **kind**, `call`, `meet` or `text` (`CONTACT_KINDS`,
 `Config.kt:47`); `addContact()` keeps only those, and the backup validator drops any
 other value without dropping the reach-out. Logging never asks for it, so one tap stays one tap:
-the log-date sheet offers it as optional chips (`KindChips()`, `FriendSheets.kt:221`), the offer
+the log-date sheet offers it as optional chips (`KindChips()`, `FriendSheets.kt:226`), the offer
 after Message logs `text` (`offer()`, `HomeIntegrations.kt:35-43`), and any history row can set
-or change it afterwards (`KindSheet()`, `FriendSheets.kt:233`). The detail header then reads
-"Last in touch 3 days ago, in person" (`lastInTouchLine()`, `DetailFormat.kt:44`). A kind changed
+or change it afterwards (`KindSheet()`, `FriendSheets.kt:238`). The detail header then reads
+"Last in touch 3 days ago, in person" (`lastInTouchLine()`, `DetailFormat.kt:47`). A kind changed
 on two devices at once follows the winning copy: `mergeFriendLogsJson()` (`Conflicts.kt:71`)
 matches entries by id and does not compare their fields.
 
@@ -337,7 +342,7 @@ friend (`deleteTag()`, `Records.kt:165`), and a tag deleted while the add form i
 from the form's selection on save (`AddForm.kt:185`).
 
 A **group** is `{ id, name, memberIds, events, createdAt, updatedAt }` (`Group`, `Models.kt:116`);
-`createdAt` is set when the group is created (`GroupsScreen.kt:107`), not stamped by the save.
+`createdAt` is set when the group is created (`GroupsScreen.kt:108`), not stamped by the save.
 `deleteFriend()` (`Records.kt:137`) removes the id from every group, so there are no dangling
 members. `events` is an array of `{ id, title, dateISO, recurring }` with `recurring` one of
 `once | monthly | yearly` (`Recurring`, `Config.kt:20`), kept as a string so a value from a newer
@@ -469,21 +474,21 @@ else that writes or rebuilds from the cache stands down with it:
   did not load;
 - a widget tick and a notification action, which are refused rather than logged into the cache
   (`LogReachOutAction.kt:66`; `perform()`, `ReminderActions.kt:32-41`);
-- backup export and import (below), and onboarding (`HomeScreen.kt:232-233`).
+- backup export and import (below), and onboarding (`HomeScreen.kt:231-232`).
 
 The user sees "Couldn’t read your sync folder — changes won’t be saved until the app restarts"
 once per process (`ReadOnlyNotice`, `MainActivity.kt:134-137`, shown at `MainActivity.kt:67-69`),
 not once per fresh activity: Android usually brings the app back by restoring the task after its
 process died, and that is a new load. Home shows "Couldn’t read your sync folder — nothing is
 saved until the app restarts. Tap to choose it again." in place of the choose-a-folder banner
-(`HomeScreen.kt:290-291`). The session stays read-only until the process ends or a folder that
+(`HomeScreen.kt:289-290`). The session stays read-only until the process ends or a folder that
 already holds data is picked and loads cleanly: `adoptPickedFolder()` clears the cache, lifts the
 block and loads, and puts the block back if that load fails (`Records.kt:240-243`). Picking an
 empty folder from a read-only session is refused, since copying a partial cache would seed it with
 gaps (`Records.kt:235-236`); the grant goes back to the previous folder and the toast reads
 "Couldn’t read your data — changes won’t be saved until the app restarts" (`SettingsActions.kt:83`).
 A pull-to-refresh whose load fails is different: it toasts "Couldn’t read the sync folder — try
-again in a moment" (`HomeScreen.kt:273-274`) and does not make the session read-only.
+again in a moment" (`HomeScreen.kt:272-273`) and does not make the session read-only.
 
 An index id whose record file is missing (deleted elsewhere, not synced yet) leaves no key in
 the cache rather than a `null` (`putRecord()`, `CachedStore.kt:261`): a stored `null` was
@@ -633,7 +638,7 @@ third party. That shapes section 2: one file per record rather than one blob, av
 sibling files so a base64 string never sits in a document two devices might both edit, and no
 directory listing deciding what exists on the normal read path. The Settings screen tells the user
 as much under the folder row: "Point Syncthing-fork at this same folder to sync across devices"
-(`SettingsScreen.kt:212`).
+(`SettingsScreen.kt:217`).
 
 ### The SAF grant
 
@@ -642,7 +647,7 @@ user picked, with named-file read, write, delete and list scoped to it, behind t
 interface (`FolderFs.kt:38`). The picker is `pickContract()` (`SafFolder.kt:42`), which is
 `ActivityResultContracts.OpenDocumentTree()` — the system's `ACTION_OPEN_DOCUMENT_TREE`. Home and
 Settings each register it with `rememberLauncherForActivityResult` and launch it with `null`
-(`HomeScreen.kt:219`, `SettingsScreen.kt:149`); the Activity Result API re-registers the launcher
+(`HomeScreen.kt:218`, `SettingsScreen.kt:153`); the Activity Result API re-registers the launcher
 when the activity is recreated, so a pick survives a rotation or a process trip while the picker is
 open. The returned URI goes to `takeGrant()` (`SafFolder.kt:79`), which takes a persistable read and
 write grant with `takePersistableUriPermission` and stores the tree URI as `tree_uri` in the
@@ -674,7 +679,7 @@ Four things about that grant matter for maintenance:
   and the store absorbs that: queued writes and deletes are logged (`persistKey()`,
   `CachedStore.kt:144-163`), `readFileJson()` (`CachedStore.kt:177`) reads as null, the conflict
   scan's `scanDir()` (`Conflicts.kt:88`) returns an empty list, and the Settings row reads "Not set
-  — tap to choose" the next time it is shown (`SettingsScreen.kt:199-200`). The app keeps working
+  — tap to choose" the next time it is shown (`SettingsScreen.kt:204-205`). The app keeps working
   from the in-memory cache for the session while nothing reaches disk. A grant that is still held
   but whose folder is gone (moved, deleted, storage unmounted) or no longer writable is not "no
   folder": `currentRoot()` throws `FOLDER_UNAVAILABLE` (`SafFolder.kt:61-62`), because read as
@@ -785,8 +790,8 @@ re-pushes the widgets and the reminders, a group only the reminders, a tag neith
 ### Resolving a record conflict
 
 `SyncSession.pendingConflicts` (`SyncSession.kt:47`) drives three surfaces: the home banner ("N
-sync conflicts found — tap to resolve", `HomeScreen.kt:295-297`), the Settings row
-(`SettingsScreen.kt:203-208`) and the resolution sheet, `SyncConflictsSheet()`
+sync conflicts found — tap to resolve", `HomeScreen.kt:294-296`), the Settings row
+(`SettingsScreen.kt:208-213`) and the resolution sheet, `SyncConflictsSheet()`
 (`ConflictsSheet.kt:71`). Each card offers "Keep this version" and "Keep the synced-in version",
 each labelled by `conflictSummary()` (`ConflictsSheet.kt:57`) with how long ago it was edited and
 what it holds (check-ins logged, members), so the two sides differ by content, not only by time.
@@ -814,16 +819,16 @@ the user's last choice or by a rescan (`ConflictsSheet.kt:127-131`).
 
 `runScan()` exists so every caller reports identically: it publishes the pending list and the
 outcome (`lastScan`, which home turns into the auto-resolved toast once per scan,
-`HomeScreen.kt:210-215`) and applies the touched kinds. It runs at cold start, in the background
+`HomeScreen.kt:209-214`) and applies the touched kinds. It runs at cold start, in the background
 after the load so the first frame does not wait for its directory listings, and not at all when the
 load left the session read-only (`started`, `AppContainer.kt:52-58`); from `refreshFromDisk()`
 (`SyncSession.kt:73`); and after a stale resolution. It deliberately does **not** run on resume: a
 folder scan plus re-reading every record is real I/O, paid for a scenario — another device having
 synced changes in while this one was backgrounded — that is often not even true.
 `MainActivity.onResume()` (`MainActivity.kt:114-123`) does only the cheap work (reminders and
-widgets), and home's own resume handler only re-reads the clock (`HomeScreen.kt:173-176`). The
+widgets), and home's own resume handler only re-reads the clock (`HomeScreen.kt:171-174`). The
 expensive path sits behind a deliberate gesture: pull-to-refresh on the home list
-(`HomeScreen.kt:268-283`) runs `refreshFromDisk()`, which waits for in-flight writes, reloads,
+(`HomeScreen.kt:267-282`) runs `refreshFromDisk()`, which waits for in-flight writes, reloads,
 re-pushes widgets and reminders, then scans; it stands down in a read-only session, and a failed
 reload toasts "Couldn't read the sync folder — try again in a moment". Section 7 covers the
 gesture.
@@ -854,7 +859,7 @@ From `days` fall the other three fields:
   `f.cadenceDays` when it is positive and `DEFAULT_CADENCE_DAYS` (90, `Config.kt:63`) otherwise;
   the backup validator allows a record with no cadence, and without one shared fallback it would
   read differently on the list, the detail screen and the reminders. The clamp exists because
-  `pct` is the fill fraction of the avatar ring in `AvatarRing()` (`AvatarRing.kt:44-47`), and a
+  `pct` is the fill fraction of the avatar ring in `AvatarRing()` (`AvatarRing.kt:45-48`), and a
   ring cannot overfill. The widget summary deliberately recomputes the same ratio *unclamped* as
   its `weight` in `summarise()` (`WidgetData.kt:60`) — section 5 says why the clamp is wrong as a
   ranking key.
@@ -870,9 +875,9 @@ fixed order — "Been a while", "In between", "Recently in touch" (`SECTION_TITL
 widgets' (section 5): by how far into their own cadence each friend is, `days / cadence`, highest
 first, so a weekly friend a month out comes before a yearly one at 400 days; "In between" instead
 puts the soonest due first (`HomeModel.kt:83-87`). Each row is two sibling targets, open and Log,
-never one nested in the other (`FriendRow()`, `HomeRow.kt:85`), so a screen reader announces both
+never one nested in the other (`FriendRow()`, `HomeRow.kt:86`), so a screen reader announces both
 rather than treating the inner one as part of the outer. A paused friend shows a moon glyph in
-place of the code, with "Paused" as the open target's state description (`HomeRow.kt:111-125`);
+place of the code, with "Paused" as the open target's state description (`HomeRow.kt:112-126`);
 the switch is on the detail screen.
 
 **The smaller home**, for low days, is the `smallHome` setting (Settings, Home). With it on and no
@@ -880,9 +885,9 @@ search typed, home shows one section, "Maybe today": the first three of "Been a 
 between", in the order above (`SMALL_HOME_COUNT`, `HomeModel.kt:36`), or a line saying nobody is
 due. Below it, "Show everyone (N)" opens the full list until the app restarts or Smaller home is
 toggled (`HomeSession.showAll`, `HomeModel.kt:111`) and moves focus to its first row
-(`HomeScreen.kt:259-264`). A search always looks through everyone. The detail screen reads the
+(`HomeScreen.kt:258-263`). A search always looks through everyone. The detail screen reads the
 cadence back as the day of the next nudge, "Next nudge around …", from the same `nextCheckIn()`
-the scheduler uses (`DetailScreen.kt:409-410`).
+the scheduler uses (`DetailScreen.kt:428-429`).
 
 Search folds case and accents (`foldText()`, `Text.kt:96`), so "zoe" finds "Zoë", and matches a
 friend's notes and tag names as well as the name (`matchesQuery()`, `HomeModel.kt:57`).
@@ -1030,7 +1035,7 @@ nudge has two buttons, "Logged it" and "Next week", and the friend's id; a group
 id and only "Next week", since there is no one friend to log. A birthday nudge has one button,
 "Wished them", which logs a reach-out exactly as "Logged it" does (`ReminderAction`,
 `ReminderPlan.kt:28-32`); the detail screen offers the same as "Mark as wished" on the day
-(`DetailScreen.kt:365`). An anniversary, a friend's date or a group event is not something you log,
+(`DetailScreen.kt:384`). An anniversary, a friend's date or a group event is not something you log,
 so those have no button.
 
 A press does not bring the app forward. Each button is a broadcast to `ReminderReceiver`
@@ -1102,7 +1107,7 @@ Reminders need two separate grants, and they behave nothing alike.
 
 `POST_NOTIFICATIONS` has a normal runtime dialog. The onboarding queue and the Notifications row in
 Settings ask for it while it can still be asked (`canAskNotifications()`, `SettingsPlatform.kt:44`),
-and reschedule on success with a "Notifications on" toast (`SettingsScreen.kt:144-148`); once it is
+and reschedule on success with a "Notifications on" toast (`SettingsScreen.kt:148-152`); once it is
 blocked the row opens the app's notification settings instead.
 
 `SCHEDULE_EXACT_ALARM` has none. `ExactAlarms.granted()` (`ExactAlarms.kt:17-19`) is the one check,
@@ -1150,7 +1155,7 @@ and return long before the user has toggled anything, so a grant only lands when
 The exact-alarm grant is also announced by broadcast (above); the notification grant is not.
 Bulk callers pass `skipSync = true` and pay once at the end rather than running a ten-member edit
 as ten full passes: the group member picker (paid when the sheet closes,
-`GroupDetailScreen.kt:158-163`), `deleteFriend` and `deleteTag`, contacts import
+`GroupDetailScreen.kt:160-165`), `deleteFriend` and `deleteTag`, contacts import
 (`importContacts()`, `ContactsImportSheet.kt:54-63`), "Next week" on a grouped nudge, and adopting a
 picked folder (`adoptPickedFolder()`, `Records.kt:231`).
 
@@ -1786,29 +1791,40 @@ keyboard comes up (`AskSheet.kt:101`). `confirm()` is kept for what cannot be un
 friend for good, replacing data with a backup, discarding a sync conflict's other side);
 `prompt()` names a new tag and takes the short free-text fields that are one line each ("Next time,
 ask about", a gift idea). Deleting a group asks through a Material `AlertDialog` instead
-(`ConfirmDeleteDialog()`, `GroupSheets.kt:263-272`), a stand-in until the group screens move to
+(`ConfirmDeleteDialog()`, `GroupSheets.kt:271-281`), a stand-in until the group screens move to
 `AskState`. Everything reversible acts at once and goes on the recent-changes list (section 9).
 
 All sixteen sheets are Material `ModalBottomSheet`s: thirteen through `AppSheet()`
-(`SheetCore.kt:96-142`), the three group sheets through `GroupSheet()` (`GroupSheets.kt:65`),
+(`SheetCore.kt:106-156`), the three group sheets through `GroupSheet()` (`GroupSheets.kt:69`),
 which live with the groups screen because nothing else opens them. A modal sheet is its own
 window over a scrim: taps, keys and back go to it, not to the screen behind, which is what the
 web build's `inert` had to add by hand. `AppSheet()` does three things, each load-bearing:
 
-1. Names its pane from the live title (`paneTitle = title`, `SheetCore.kt:132`), and marks the
-   title row as a heading (`SheetTitle()`, `SheetCore.kt:145`). Several titles change at runtime
+1. Names its pane from the live title (`paneTitle = title`, `SheetCore.kt:146`), and marks the
+   title row as a heading (`SheetTitle()`, `SheetCore.kt:195`). Several titles change at runtime
    (the onboarding steps), so the name follows the title it is drawn with rather than a label
    wired up separately. The group sheets mark their title as a heading but set no pane title.
-2. Moves no focus on open. Nothing in a sheet is focused until the user moves there, so no sheet
-   opens with a ring around its first control, which is usually the dismissive one ("Not now");
-   the one exception is a prompt's text field, above.
+2. Says its title as it opens, and again when the title changes (`AnnounceSheet()`,
+   `SheetCore.kt:188`), and moves focus to the title (`sheetHeading()`, `ScreenHeading.kt:35`).
+   The TalkBack walk of 2026-11-01 found every sheet opening silent: TalkBack starts a new
+   sheet's window on a node of its own choosing and reads neither the pane title nor the
+   window's title (both were tried on the emulator), so the name is announced outright, though
+   API 36 deprecates that call in favour of pane titles. TalkBack follows the focus move only
+   when the move reaches it first, so it starts on the title or on Close (about half each in
+   repeated runs on the emulator). Either way it starts inside the sheet: the sheet is ordered
+   before the scrim behind it (`SheetBeforeScrim`, `SheetCore.kt:162`), and its handle is drawn
+   as decoration (`SheetHandle()`, `SheetCore.kt:170`) rather than as Material's "Drag handle"
+   stop. The title is a heading, not a control, so no sheet opens with a ring around its first
+   control, which is usually the dismissive one ("Not now"). The group sheets do all of this the
+   same way. The one exception is a prompt, whose text field takes focus instead
+   (`focusTitle = r.input == null`, `AskSheet.kt:85`), so the keyboard comes up.
 3. Funnels every way it closes (Close, back, a scrim tap, a swipe, or the content's own
    `close()`) into `onDismiss`, exactly once: a `closing` flag guards the two routes
-   (`SheetCore.kt:107-118`). So the per-sheet hooks run however a sheet is closed: paying the
-   group-member reschedule (`GroupDetailScreen.kt:162-163`) and marking an onboarding step seen
+   (`SheetCore.kt:117-129`). So the per-sheet hooks run however a sheet is closed: paying the
+   group-member reschedule (`GroupDetailScreen.kt:164-165`) and marking an onboarding step seen
    (`dismiss()`, `Onboarding.kt:73-77`). `close()` animates the sheet away first and calls
    `onDismiss` when the hide finishes; with reduced motion it calls it at once
-   (`SheetCore.kt:110`).
+   (`SheetCore.kt:121`).
 
 Nothing records and restores focus by hand: the sheet is a separate window, so the screen's own
 focus is never moved, and nothing behind it is destroyed by a re-render while it is open. Back
@@ -1817,7 +1833,7 @@ all, so it cannot linger in the focus order the way the web build's merely trans
 did. The theme picker saves in place and the buttons recompose with the new selection under the
 finger, so focus stays on the button just pressed with no refocusing.
 
-`SheetStack` (`SheetCore.kt:75-83`) tracks the open sheets bottom to top, and the toast is drawn
+`SheetStack` (`SheetCore.kt:84-92`) tracks the open sheets bottom to top, and the toast is drawn
 only by the topmost (`ToastHost()`, `Feedback.kt:142-148`): a sheet's window would otherwise
 cover the screen's toast.
 
@@ -1827,23 +1843,51 @@ Every interactive element is a Material control or carries Compose's `clickable`
 or `selectable` with a `Role`, which makes it focusable and activates it from the keyboard and
 D-pad, and gives it its name and state for TalkBack. There is no app-wide key listener. Home rows
 are two sibling targets, open and Log, never one nested in the other (`FriendRow()`,
-`HomeRow.kt:85`).
+`HomeRow.kt:86`).
 
 **The rule this imposes on future code:** a tappable element is written with one of those
 modifiers and a `Role`, never with a bare `pointerInput` tap detector, which is invisible to the
 keyboard and to TalkBack. (The search bar's tap-to-focus is a `pointerInput` only because the
-field inside it is the real, focusable target, `HomeScreen.kt:424`.) State goes on `selectable`
-for the theme and mode buttons (`PickerButton()`, `ListSheets.kt:137-150`), on Material's
-`FilterChip` for toggle chips (`ChoiceChip()`, `SheetCore.kt:220`), on `toggleable` with
+field inside it is the real, focusable target, `HomeScreen.kt:427`.) State goes on `selectable`
+for the theme and mode buttons (`PickerButton()`, `ListSheets.kt:136-149`), on Material's
+`FilterChip` for chips (`ChoiceChip()`, `SheetCore.kt:274`), on `toggleable` with
 `Role.Switch` for the switch rows (smaller home and quiet mode, `SwitchRow()`,
-`SettingsScreen.kt:307-322`; pause, `DetailScreen.kt:430`; group members), and with
+`SettingsScreen.kt:375-390`; pause, `DetailScreen.kt:449`; group members), and with
 `Role.Checkbox` for the contacts-import checklist rows (`ContactsImportSheet.kt:101`). In every
 switch row the whole row is the toggle and the painted `Switch` takes no input of its own
-(`onCheckedChange = null`), so there is one target per row.
+(`onCheckedChange = null`) and no name of its own, so there is one target per row and its text
+is read once.
+
+A `FilterChip` is announced as a checkbox, which is right where several can be chosen (tags).
+Where the chips are one choice of a set, `ChoiceChip(pickOne = true)` sets `Role.RadioButton`
+outside the chip's own `selectable`, so that role is the one TalkBack hears: cadence presets
+(the cadence sheet and tag defaults), the reach-out kinds, the note filters and "Message via",
+and the group event's recurrence (`GroupSheets.kt:226`).
+
+What TalkBack reads follows from four rules, each from the walk of 2026-11-01:
+
+- **One name per control.** A control that names itself in `contentDescription` hides the text
+  drawn inside it: the home row's Log reads "Log that you reached out to Ana", not that and then
+  "Log" (`HomeRow.kt:141`), and a date button reads "Birthday, Pick a date" once
+  (`DateField()`, `SheetCore.kt:304`; `PauseUntilField()`, `DetailUi.kt:217`). Its hold is the
+  "Pick a date" action, so the name does not describe the hold as well.
+- **A label beside a control that already says it is not a stop of its own.** The add form's
+  Birthday and Anniversary labels, and "Or pause until" on a friend, are hidden from TalkBack
+  because the date button beside each reads them.
+- **A label and its value are one stop.** "How you met" and its text, Settings' "Version" and the
+  number, and a group event's title and date are each merged (`semantics(mergeDescendants =
+  true)`), so a swipe moves through facts rather than halves of them, and an event is read
+  before its Edit and Delete rather than split by them.
+- **Decoration is not read.** The avatar's initial (`AvatarRing.kt:45-48`) is hidden: the name
+  is beside it, and TalkBack read the letter as "capital P". The "+ " before "Manage members"
+  and "Add event" is drawn but not read (`SectionTextButton()`, `GroupsUi.kt:114`).
+
+Every clickable row says "Button": the group rows, member rows and "Add a photo" (a clickable
+`Surface`, which sets no role of its own) carry `Role.Button` like the rest.
 
 The toast is a polite live region (`liveRegion = LiveRegionMode.Polite`, `Feedback.kt:160`). The
 only interactive element kept out of the focus order is the search-clear button
-(`canFocus = false`, `HomeScreen.kt:449`), which duplicates selecting and deleting the field's
+(`canFocus = false`, `HomeScreen.kt:452`), which duplicates selecting and deleting the field's
 text.
 
 ### Focus ring, size tiers, motion, font scale
@@ -1857,12 +1901,13 @@ appears for a tap.
 A control's drawn size follows its function, in three tiers (`Sizes`, `Sizes.kt:20-39`), not one
 minimum for everything:
 
-- **T1, 50 dp — the actions a screen exists for:** the add button, Log today, the home rows'
+- **T1, 50 dp — the actions a screen exists for:** empty Home's "Add a friend", Log today, the home rows'
   Log, the add form's Save, the sheet Save buttons, the log-date picks, and the actions beside
   Log today (Message, Plan something, Share); a screen's own content, Settings rows and text
   fields, is drawn at T1 too.
 - **T2, 40 dp — choices:** theme and mode buttons, chips and filter pills, the inline date field.
-- **T3, 32 dp — supporting controls:** icon buttons, the switch, search clear, avatar remove,
+- **T3, 32 dp — supporting controls:** icon buttons (Home's Add friend among them, beside Groups
+  and Settings, as New group sits on Groups), the switch, search clear, avatar remove,
   and inline text buttons such as Clear, How? and Restore (`labelSmall` with 4 dp vertical
   padding; Material's default 8 dp and 16 sp clip in 32 dp).
 
@@ -1887,7 +1932,8 @@ areas do not overlap. A switch's whole row is its target, and a tap anywhere on 
 focuses its field.
 
 A screen change moves focus to that screen's level-1 heading (`screenHeading()`,
-`ScreenHeading.kt:24-29`), on Home, a friend, the add form, Groups and a group, and Settings;
+`ScreenHeading.kt:24`, `ScreenHeading.kt:38-44`), on Home, a friend, the add form, Groups and a
+group, and Settings;
 going back to a screen counts, since Navigation disposes a screen's composition when it leaves
 the top of the back stack. Otherwise focus stays on a control of the screen just left, and a
 keyboard or TalkBack user has nowhere sensible to continue from.
@@ -1899,28 +1945,42 @@ and a sheet closes without sliding away. This is vestibular safety, not taste.
 
 Font scale is handled by not fighting it: every size is in sp, and no text container has a fixed
 height, so larger text makes layouts taller rather than clipping; the tiers were chosen so every
-label still fits at 130%. The one deliberate truncation is a home row's name, ellipsised on one
-line. Type is Fredoka (display, 600) over Nunito Sans (body 400, labels 700), self-hosted in
-`res/font` with their OFL licences in `assets/licenses`, on a four-step scale of 13, 16, 20 and
-25 sp — a 1.25 ratio from a 16 sp body (`TypeScale`, `Type.kt:33-39`) — with line heights on the
-4 dp grid. Widget text is a separate problem with a separate answer (section 5).
+label still fits at 130%; a control drawn at a tier takes the tier as its minimum height, not a
+fixed one (the inline date field, `DateField()`, `SheetCore.kt:316`). A word never breaks across
+lines. Controls that share a row by weight (Log today and Earlier…, Message, Plan something and
+Share, the three log-date picks, `FriendSheets.kt:199`, and the cadence sheet's days, months and
+years, `FriendSheets.kt:81`) sit in a `WordSafeRow()` (`WordSafeRow.kt:16`), which stacks them
+full width once any one's longest word would not fit its share; Earlier… has 12 dp sides rather
+than Material's 24, so at 130% it still sits beside Log today. A Settings row's value takes at
+most half the row and wraps there, so a long one ("May delay — tap to fix") cannot squeeze its
+label; once the label's longest word would not fit beside it, the value goes under the label
+(`LabelValue()`, `SettingsScreen.kt:320`). The walk of 2026-11-01 found "Earlier…" clipped at
+130%, and "Plan somethin / g" and "Batt / ery" at 200%; on the emulator after this change all
+three hold at both sizes, and 100% looks as before. The layout critique of 2026-11-21, on a
+phone whose largest font scale is 1.78, found the date field clipping its text and "Yesterd /
+ay", "mont / hs" and "Notification / s"; the minimum heights and the stacking above answer
+them. The one deliberate truncation is a home row's name, ellipsised on one line. Type is
+Fredoka (display, 600) over Nunito Sans (body 400, labels 700), self-hosted in `res/font` with
+their OFL licences in `assets/licenses`, on a four-step scale of 13, 16, 20 and 25 sp — a 1.25
+ratio from a 16 sp body (`TypeScale`, `Type.kt:33-39`) — with line heights on the 4 dp grid.
+Widget text is a separate problem with a separate answer (section 5).
 
 ### Gestures
 
 Two gestures share Home's friend list, and they must stay compatible.
 
-**Pull to refresh** is Material's `PullToRefreshBox` around the list (`HomeScreen.kt:298-303`),
+**Pull to refresh** is Material's `PullToRefreshBox` around the list (`HomeScreen.kt:307-312`),
 and only on the home screen. It works through nested scrolling, so it starts only when the list
 itself is scrolled to its top, and fires at Material's default threshold. Its indicator is the
-app's own pill (`RefreshIndicator()`, `HomeScreen.kt:504-533`): a spinner and "Pull to refresh",
-"Release to refresh" or "Refreshing…". Release runs `refreshFromDisk()` (`HomeScreen.kt:268-282`);
+app's own pill (`RefreshIndicator()`, `HomeScreen.kt:511-540`): a spinner and "Pull to refresh",
+"Release to refresh" or "Refreshing…". Release runs `refreshFromDisk()` (`HomeScreen.kt:267-281`);
 a failed read toasts "Couldn’t read the sync folder — try again in a moment", and a read-only
 session (I6) skips it. Either way the indicator is sent back up explicitly, because a refresh
 that returns within one frame never flips the box's `isRefreshing`. Section 3 says why this is
 a gesture and not something resume does.
 
 **Long press to log a date** is the home row's Log button (`combinedClickable()`,
-`HomeRow.kt:133-138`): a tap logs today, and holding it for the system's touch-and-hold delay
+`HomeRow.kt:134-139`): a tap logs today, and holding it for the system's touch-and-hold delay
 opens the date sheet instead. The hold is also offered to TalkBack as a named action, "Pick a
 date".
 
@@ -1931,16 +1991,16 @@ nor the long press fires. Any future gesture on this list must be built on Compo
 detectors, which respect consumption the same way, and not on raw pointer events that ignore it.
 
 The long press is a shortcut, not the only way: the detail screen's "Earlier…" button
-(`LogActions()`, `DetailScreen.kt:307-318`) opens the same sheet, so a keyboard or switch user
-can back-date too. The sheet (`LogDateSheet()`, `FriendSheets.kt:177`) leads with one-tap picks —
+(`LogActions()`, `DetailScreen.kt:320-337`) opens the same sheet, so a keyboard or switch user
+can back-date too. The sheet (`LogDateSheet()`, `FriendSheets.kt:180`) leads with one-tap picks —
 yesterday, two days ago, and the Saturday of the last weekend that is over (`logDatePicks()`,
-`FriendSheets.kt:157`) — above the date field for anything else.
+`FriendSheets.kt:160`) — above the date field for anything else.
 
 **Leaving the add form keeps what was typed.** Cancel and the back button (`BackHandler`,
-`AddScreen.kt:129`) go through `leave()` (`AddForm.kt:153-156`): an untouched form is simply
+`AddScreen.kt:131`) go through `leave()` (`AddForm.kt:153-156`): an untouched form is simply
 left, a changed one is kept in memory and filled back in the next time the form opens for the
 same friend (or for a new one), with a toast saying "Picked up where you left off" and a "Start
-over with an empty form" button (`AddScreen.kt:160`). Opening the form for anyone else drops it
+over with an empty form" button (`AddScreen.kt:162`). Opening the form for anyone else drops it
 (`AddForm.kt:94-103`). Saving clears it. It lives in memory only (`AddDrafts`, `AddForm.kt:54`),
 so it does not survive the process ending.
 
@@ -2232,7 +2292,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 are the app's only version; there is no second copy to keep in step. The Settings screen's
 Version row reads it back at runtime from `PackageInfo`: `appVersion`
 (`SettingsPlatform.kt:70-72`) returns the installed package's `versionName`, or "?" if the
-package manager cannot answer, and the row shows it (`SettingsScreen.kt:226`). A release bumps
+package manager cannot answer, and the row shows it (`SettingsScreen.kt:231`). A release bumps
 both values in `app/build.gradle`; `versionCode` must never go down, since Android refuses to
 install a lower one over a higher one as an update.
 
@@ -2346,8 +2406,8 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 
 - **Android 15+ edge-to-edge has been seen only on an emulator** (API 36), not on a phone.
   `enableEdgeToEdge()` (`MainActivity.kt:58`) draws the same way on every version, so the Android
-  11 phone gets the same layout. The bottom edge is left to the inset: the add button and the
-  last element of each screen pad by `bottomInsets` (section 7), sheets by the navigation bar, and
+  11 phone gets the same layout. The bottom edge is left to the inset: the
+  last element of each screen pads by `bottomInsets` (section 7), sheets by the navigation bar, and
   list content scrolls behind the navigation bar, which is transparent over the page rather than
   black.
 

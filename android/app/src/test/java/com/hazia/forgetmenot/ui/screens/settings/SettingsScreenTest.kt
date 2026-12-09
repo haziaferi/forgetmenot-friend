@@ -1,6 +1,9 @@
 package com.hazia.forgetmenot.ui.screens.settings
 
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -26,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import androidx.compose.ui.test.assertIsFocused
 
@@ -58,14 +62,59 @@ class SettingsScreenTest {
     private var wentBack = 0
     private var wentHome = 0
 
-    private fun show() {
+    private fun show(fontScale: Float = 1f) {
         val deps = SettingsDeps(
             env.records, env.session, env.backup, platform,
             pickFolder = ActivityResultContracts.OpenDocumentTree(),
             takeGrant = { PendingGrant(FolderStatus(true, "test")) },
             readText = { null },
         )
-        compose.setThemed { SettingsScreen(deps, onBack = { wentBack++ }, onGoHome = { wentHome++ }) }
+        compose.setThemed {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
+                SettingsScreen(deps, onBack = { wentBack++ }, onGoHome = { wentHome++ })
+            }
+        }
+    }
+
+    /** The bounds of the Notifications label and its value, as drawn. */
+    private fun notificationsLabelAndValue(): Pair<androidx.compose.ui.geometry.Rect, androidx.compose.ui.geometry.Rect> {
+        row("Notifications")
+        // Unmerged: the clickable row merges its texts into one node with the row's bounds.
+        fun bounds(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        return bounds("Notifications") to bounds("Not enabled — tap to fix")
+    }
+
+    // SPEC §7: a word never breaks. At the critique phone's 1.78 the label beside a half-row value
+    // broke "Notification / s"; it now goes above its value instead. At 1.0 the two share the row.
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text widths; the legacy mode measures glyphs as nearly nothing
+    @Config(qualifiers = "w360dp-h800dp")
+    @Test fun aLabelThatWouldBreakGoesAboveItsValueAtLargeText() {
+        platform.notif = NotifStatus.NOT_ENABLED
+        platform.exact = true
+        show(fontScale = 1.78f)
+        val (label, value) = notificationsLabelAndValue()
+        assertTrue("value under the label: $label / $value", value.top >= label.bottom - 0.5f)
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text widths; the legacy mode measures glyphs as nearly nothing
+    @Config(qualifiers = "w360dp-h800dp")
+    @Test fun aLabelThatFitsSitsBesideItsValue() {
+        platform.notif = NotifStatus.NOT_ENABLED
+        platform.exact = true
+        show()
+        val (label, value) = notificationsLabelAndValue()
+        assertTrue("value beside the label: $label / $value", value.left >= label.right)
+    }
+
+    @Test fun aStateThatHoldsRemindersBackSaysTapToFix() {
+        platform.notif = NotifStatus.NOT_ENABLED
+        platform.exact = true
+        platform.battery = true
+        show()
+        row("Not enabled — tap to fix").assertExists()
+        row("On").assertExists()
+        row("None").assertExists()
     }
 
     private fun row(text: String) = compose.onNodeWithText(text).performScrollTo()
@@ -84,7 +133,7 @@ class SettingsScreenTest {
         row("2").assertExists()
         row("Quiet mode").assertExists()
         row("Notifications").assertExists(); row("On").assertExists()
-        row("Exact reminders").assertExists(); row("Not enabled").assertExists()
+        row("Exact reminders").assertExists(); row("Not enabled — tap to fix").assertExists()
         row("Battery limits").assertExists(); row("May delay — tap to fix").assertExists()
         row("Tag check-in defaults").assertExists(); row("1 tag").assertExists()
         compose.waitUntil(5000) { compose.onAllNodes(androidx.compose.ui.test.hasText("test")).fetchSemanticsNodes().isNotEmpty() }
@@ -170,7 +219,7 @@ class SettingsScreenTest {
     @Test fun statusRowsOpenWhereTheyAreFixed() {
         platform.notif = NotifStatus.BLOCKED
         show()
-        row("Blocked").performClick()
+        row("Blocked — tap to fix").performClick()
         assertEquals("Notifications blocked in system settings", toastText())
         row("Exact reminders").performClick()
         row("Battery limits").performClick()

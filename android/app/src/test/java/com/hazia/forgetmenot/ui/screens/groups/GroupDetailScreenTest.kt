@@ -1,6 +1,8 @@
 package com.hazia.forgetmenot.ui.screens.groups
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -8,6 +10,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -134,6 +137,18 @@ class GroupDetailScreenTest {
         show()
         assertEquals(listOf("Launch", "Dinner", "Picnic"), texts(GroupsTags.EVENT_TITLE))
         assertEquals(listOf("Was Oct 1", "Oct 20 · monthly", "Dec 1"), texts(GroupsTags.EVENT_WHEN))
+        // Each event's title and date are one TalkBack stop, before its Edit and Delete.
+        compose.onNodeWithText("Picnic").assert(hasText("Dec 1"))
+    }
+
+    // What the TalkBack walk heard: rows say "Button", and "+ " is drawn but not read.
+    @Test fun rowsAreButtonsAndThePlusIsNotRead() {
+        fx.records.saveFriend(Friend(id = "f1", name = "Zoe"))
+        seed(memberIds = listOf("f1"))
+        show()
+        compose.onNodeWithText("Zoe").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        compose.onNodeWithText("+ Manage members").assert(hasContentDescription("Manage members"))
+        compose.onNodeWithText("+ Add event").assert(hasContentDescription("Add event"))
     }
 
     // The app-wide toast and the recent-changes list, as groups.js:79 used: the Undo outlives this

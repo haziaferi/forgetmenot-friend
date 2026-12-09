@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -61,6 +62,7 @@ import com.hazia.forgetmenot.domain.fmtRelative
 import com.hazia.forgetmenot.domain.localDateISO
 import com.hazia.forgetmenot.domain.nextCheckIn
 import com.hazia.forgetmenot.domain.nextYearlyOccurrence
+import com.hazia.forgetmenot.ui.WordSafeRow
 import com.hazia.forgetmenot.ui.screenHeading
 import com.hazia.forgetmenot.ui.screens.groups.fmtEventDate
 import com.hazia.forgetmenot.ui.screens.home.AfterMessage
@@ -174,7 +176,7 @@ fun DetailScreen(
                 if (!f.howWeMet.isNullOrEmpty()) {
                     RowDivider()
                     CardRow {
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                             Muted("How you met")
                             Text(f.howWeMet, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -226,7 +228,7 @@ fun DetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(AppTheme.sizes.chipGap),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                for (filter in NoteFilter.entries) ChoiceChip(filter.label, noteFilter == filter, onClick = { noteFilter = filter })
+                for (filter in NoteFilter.entries) ChoiceChip(filter.label, noteFilter == filter, onClick = { noteFilter = filter }, pickOne = true)
             }
             val notes = filterNotes(f.notes, noteFilter, at)
             if (notes.isEmpty()) Muted("No notes in this range yet.", Modifier.padding(vertical = 8.dp, horizontal = 4.dp))
@@ -293,6 +295,17 @@ private fun HeaderBlock(f: Friend, tagNames: List<String>, at: ZonedDateTime) {
             textAlign = TextAlign.Center,
         )
         Muted(lastInTouchLine(f, at), Modifier.padding(top = 4.dp).testTag(DetailTags.LAST), align = TextAlign.Center)
+        // Home files an overdue friend under "Been a while"; their own screen says so too, in ink
+        // rather than muted, where before only "Next nudge around …" a scroll down spoke of it.
+        dueStatus(f, at)?.let { s ->
+            Text(
+                s.text,
+                Modifier.padding(top = 2.dp).testTag(DetailTags.DUE),
+                style = if (s.overdue) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall,
+                color = if (s.overdue) MaterialTheme.colorScheme.onBackground else AppTheme.colors.textMuted,
+                textAlign = TextAlign.Center,
+            )
+        }
         Spacer(Modifier.height(10.dp))
         // Tags that no longer exist are skipped, as getTag().filter(Boolean) did.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -305,13 +318,19 @@ private fun HeaderBlock(f: Friend, tagNames: List<String>, at: ZonedDateTime) {
 /** Log today (T1, the screen's main job, so first and largest) and Earlier…. */
 @Composable
 private fun LogActions(onLogToday: () -> Unit, onEarlier: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = onLogToday, modifier = Modifier.weight(2f).height(AppTheme.sizes.primary), shape = CircleShape) {
+    // 12 dp sides on Earlier…, not Material's 24: at 130% text the default left its third too narrow.
+    WordSafeRow(listOf(2f, 1f), 10.dp, Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+        Button(onClick = onLogToday, modifier = Modifier.heightIn(min = AppTheme.sizes.primary), shape = CircleShape) {
             Icon(DetailIcons.check, null, Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text("Log today", style = MaterialTheme.typography.labelLarge)
         }
-        OutlinedButton(onClick = onEarlier, modifier = Modifier.weight(1f).height(AppTheme.sizes.primary), shape = CircleShape) {
+        OutlinedButton(
+            onClick = onEarlier,
+            modifier = Modifier.heightIn(min = AppTheme.sizes.primary),
+            shape = CircleShape,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        ) {
             Text("Earlier…", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
         }
     }
@@ -323,7 +342,7 @@ private fun QuickActions(f: Friend) {
     val integrations = LocalDetailIntegrations.current
     if (!integrations.available) return
     val context = LocalContext.current
-    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag(DetailTags.INTEGRATIONS), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    WordSafeRow(listOf(1f, 1f, 1f), 8.dp, Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag(DetailTags.INTEGRATIONS)) {
         QuickAction(DetailIcons.mail, messageLabel(f.messageChannel)) { if (integrations.message(context, f)) AfterMessage.handedOff(f.id) }
         QuickAction(DetailIcons.calendar, "Plan something") { integrations.plan(context, f) }
         QuickAction(DetailIcons.share, "Share") { integrations.share(context, f) }
@@ -331,10 +350,10 @@ private fun QuickActions(f: Friend) {
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.QuickAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun QuickAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        modifier = Modifier.weight(1f).heightIn(min = AppTheme.sizes.primary),
+        modifier = Modifier.heightIn(min = AppTheme.sizes.primary),
         shape = MaterialTheme.shapes.medium,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 6.dp),
     ) {
@@ -432,14 +451,15 @@ private fun RemindersCard(
         ) {
             CardRow {
                 Text("Pause reminders for " + firstName(f.name), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Switch(checked = f.paused, onCheckedChange = null, modifier = Modifier.semantics { contentDescription = "Pause reminders" })
+                Switch(checked = f.paused, onCheckedChange = null)
             }
         }
         if (!f.paused) {
             RowDivider()
             CardRow {
                 val label = if (pausedTo) "Paused until" else "Or pause until"
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                // The date button reads "$label, <date>", so the label beside it is not a stop of its own.
+                Text(label, Modifier.weight(1f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium)
                 PauseUntilField(if (pausedTo) f.pausedUntil else null, at.toLocalDate(), label, onPick = { onPauseUntil(it) })
                 if (pausedTo) InlineTextButton("Clear") { onPauseUntil(null) }
             }

@@ -50,7 +50,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -206,7 +208,7 @@ fun AddScreen(
 
                 FieldLabel("Message via (optional)")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(AppTheme.sizes.chipGap), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((id, label) in MESSAGE_CHANNELS) ChoiceChip(label, form.channel == id, onClick = { model.toggleChannel(id) })
+                    for ((id, label) in MESSAGE_CHANNELS) ChoiceChip(label, form.channel == id, onClick = { model.toggleChannel(id) }, pickOne = true)
                 }
 
                 FieldLabel("Tags")
@@ -215,7 +217,7 @@ fun AddScreen(
                     // .chip-dashed: the one chip that is an action, not a choice.
                     OutlinedButton(
                         onClick = { scope.launch { ask.prompt("New tag", confirmLabel = "Add", placeholder = "Tag name")?.let(model::addTag) } },
-                        modifier = Modifier.height(AppTheme.sizes.choice).testTag(AddTags.NEW_TAG),
+                        modifier = Modifier.heightIn(min = AppTheme.sizes.choice).testTag(AddTags.NEW_TAG),
                         shape = MaterialTheme.shapes.small,
                         border = BorderStroke(1.dp, AppTheme.colors.borderStrong),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
@@ -292,7 +294,8 @@ private fun FormField(
 private fun DateColumn(label: String, value: String, onChange: (String) -> Unit, clearTag: String, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.textMuted)
+            // The date button below reads "$label, <date>", so this label is not a stop of its own.
+            Text(label, Modifier.weight(1f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.textMuted)
             if (value.isNotEmpty()) {
                 InlineTextButton("Clear", Modifier.testTag(clearTag).semantics { contentDescription = "Clear $label" }) { onChange("") }
             }
@@ -336,7 +339,11 @@ private fun AvatarButton(avatar: String?, canPick: Boolean, onPick: () -> Unit, 
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surface,
                 border = border,
-                modifier = Modifier.size(size).semantics { contentDescription = if (avatar != null) "Change photo" else "Add a photo" },
+                // A clickable Surface sets no role of its own; without one TalkBack does not say "Button".
+                modifier = Modifier.size(size).semantics {
+                    contentDescription = if (avatar != null) "Change photo" else "Add a photo"
+                    role = Role.Button
+                },
                 content = face,
             )
         } else {
