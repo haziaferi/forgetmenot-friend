@@ -45,6 +45,17 @@ class DetailFormatTest {
         assertEquals("Last in touch 2 days ago", lastInTouchLine(plain, now))
     }
 
+    @Test fun dueStatusSaysWhereTheFriendStandsAgainstTheirCadence() {
+        fun f(date: String, cadence: Int = 14, paused: Boolean = false) =
+            Friend(id = "a", cadenceDays = cadence, paused = paused, contacts = listOf(Contact("c", date)))
+        assertEquals(DueStatus("Due 9 days ago", true), dueStatus(f("2026-09-26T12:00:00.000Z"), now))
+        assertEquals(DueStatus("Due today", true), dueStatus(f("2026-10-05T12:00:00.000Z"), now))
+        assertEquals(DueStatus("Due in 9 days", false), dueStatus(f("2026-10-14T12:00:00.000Z"), now))
+        assertEquals(DueStatus("Due in 5 months", false), dueStatus(f("2026-10-01T12:00:00.000Z", cadence = 182), now))
+        assertNull("nothing logged: the line above says so", dueStatus(Friend(id = "a"), now))
+        assertNull("paused: the pause row says so", dueStatus(f("2026-09-26T12:00:00.000Z", paused = true), now))
+    }
+
     @Test fun birthdayTodayMatchesMonthAndDayAndKeepsLeapDayOnThe28th() {
         assertTrue(birthdayIsToday("1990-10-19", LocalDate.of(2026, 10, 19)))
         assertFalse(birthdayIsToday("1990-10-20", LocalDate.of(2026, 10, 19)))

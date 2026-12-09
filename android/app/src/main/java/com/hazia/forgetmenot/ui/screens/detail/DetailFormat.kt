@@ -4,6 +4,9 @@ import android.text.format.DateFormat
 import com.hazia.forgetmenot.domain.CADENCE_PRESETS
 import com.hazia.forgetmenot.domain.CONTACT_KINDS
 import com.hazia.forgetmenot.domain.Contact
+import com.hazia.forgetmenot.domain.cadenceOf
+import com.hazia.forgetmenot.domain.isPaused
+import com.hazia.forgetmenot.domain.plural
 import com.hazia.forgetmenot.domain.Friend
 import com.hazia.forgetmenot.domain.FriendDate
 import com.hazia.forgetmenot.domain.Note
@@ -45,6 +48,25 @@ fun lastInTouchLine(f: Friend, now: ZonedDateTime): String {
     val last = latestContact(f) ?: return "No reach-outs logged yet"
     val kind = last.kind?.let { CONTACT_KINDS[it] }
     return "Last in touch " + fmtRelative(daysSince(last.date, now)) + (kind?.let { ", " + it.phrase } ?: "")
+}
+
+/**
+ * Where the friend stands against their cadence, in the terms Home sorts by: "Due 9 days ago"
+ * (Home's "Been a while"), "Due today", "Due in 5 days". Null with nothing logged (the line above
+ * says so) or while paused (the pause row says so). [overdue] is true from the due day on.
+ */
+data class DueStatus(val text: String, val overdue: Boolean)
+
+fun dueStatus(f: Friend, now: ZonedDateTime): DueStatus? {
+    val last = latestContact(f) ?: return null
+    if (isPaused(f, now)) return null
+    val gap = daysSince(last.date, now) - cadenceOf(f)
+    return when {
+        gap > 0 -> DueStatus("Due " + fmtRelative(gap), true)
+        gap == 0 -> DueStatus("Due today", true)
+        -gap < 30 -> DueStatus("Due in " + plural(-gap, " day", " days"), false)
+        else -> DueStatus("Due in " + plural(Math.round(-gap / 30.0).toInt(), " month", " months"), false)
+    }
 }
 
 /**
@@ -105,6 +127,7 @@ fun messageLabel(channel: String?): String = when (channel) {
 object DetailTags {
     const val NAME = "detail-name"
     const val LAST = "detail-last"
+    const val DUE = "detail-due"
     const val AVATAR = "detail-avatar"
     const val TAG = "detail-tag"
     const val ASK_ROW = "detail-ask-row"

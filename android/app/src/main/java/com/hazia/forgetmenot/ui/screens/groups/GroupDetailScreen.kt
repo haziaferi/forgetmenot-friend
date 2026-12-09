@@ -29,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.hazia.forgetmenot.data.Records
 import com.hazia.forgetmenot.domain.Friend
@@ -121,7 +123,7 @@ fun GroupDetailScreen(
                     }
                 }
             }
-            SectionTextButton("+ Manage members") { sheet = Sheet.MEMBERS }
+            SectionTextButton("Manage members", plus = true) { sheet = Sheet.MEMBERS }
 
             SectionLabel("Events")
             if (events.isEmpty()) {
@@ -134,7 +136,7 @@ fun GroupDetailScreen(
                     }
                 }
             }
-            SectionTextButton("+ Add event") { sheet = Sheet.ADD_EVENT }
+            SectionTextButton("Add event", plus = true) { sheet = Sheet.ADD_EVENT }
 
             InlineTextButton("Delete group") { confirmingDelete = true }
             Spacer(Modifier.padding(bottom = 8.dp))
@@ -218,7 +220,7 @@ private fun MemberRow(f: Friend, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = AppTheme.sizes.primary)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -243,7 +245,8 @@ private fun EventRow(ev: GroupEvent, line: String, onEdit: () -> Unit, onDelete:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RowDot()
-        Column(Modifier.weight(1f)) {
+        // Title and date are one stop, read before the event's buttons rather than split by them.
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             Text(
                 ev.title,
                 style = MaterialTheme.typography.bodyLarge,

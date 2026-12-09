@@ -1,5 +1,6 @@
 package com.hazia.forgetmenot.ui.sheets
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -43,14 +45,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.hazia.forgetmenot.data.Records
+import com.hazia.forgetmenot.ui.sheetHeading
 import com.hazia.forgetmenot.ui.theme.AppTheme
 import com.hazia.forgetmenot.ui.theme.RowHitArea
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,7 +98,8 @@ val LocalSheetLevel = compositionLocalOf { 0L }
  * A modal bottom sheet with a heading and a Close button. Every way it closes (Close, back,
  * scrim tap, swipe, or [content]'s own `close()`) ends in [onDismiss], once, which is where the
  * per-sheet hooks of closeOverlay() go. The sheet's pane is named from [title] at open time, as
- * openOverlay() copied the live heading into aria-label.
+ * openOverlay() copied the live heading into aria-label; the title is announced and takes focus
+ * as it opens, and [focusTitle] false leaves focus to the content (a prompt's text field).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,6 +108,7 @@ fun AppSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     scrollable: Boolean = true,
+    focusTitle: Boolean = true,
     content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -117,9 +128,12 @@ fun AppSheet(
     ModalBottomSheet(
         onDismissRequest = { if (!closing) { closing = true; onDismiss() } },
         sheetState = state,
-        modifier = modifier,
+        modifier = modifier.then(SheetBeforeScrim),
         containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = null,
     ) {
+        SheetHandle()
+        AnnounceSheet(title)
         androidx.compose.runtime.CompositionLocalProvider(LocalSheetLevel provides token) {
             Box {
                 Column(
@@ -132,7 +146,7 @@ fun AppSheet(
                         .semantics { paneTitle = title },
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    SheetTitle(title, close)
+                    SheetTitle(title, close, focus = focusTitle)
                     content(close)
                 }
                 ToastHost(Modifier.align(Alignment.BottomCenter))
@@ -141,12 +155,48 @@ fun AppSheet(
     }
 }
 
+/**
+ * Orders the sheet before the scrim behind it for TalkBack. Without it TalkBack could start a
+ * new sheet's window on the scrim ("Close sheet"), outside the sheet.
+ */
+val SheetBeforeScrim: Modifier = Modifier.semantics { isTraversalGroup = true; traversalIndex = -1f }
+
+/**
+ * The sheet's drag handle, drawn as Material's is (32 × 4 dp, 22 dp above and below) but as
+ * decoration only. Material's own is a TalkBack stop ("Drag handle") and was where TalkBack
+ * started some sheets. Swiping the sheet down still closes it, and Close is the button.
+ */
 @Composable
-fun SheetTitle(title: String, onClose: () -> Unit) {
+fun ColumnScope.SheetHandle() {
+    Box(
+        Modifier
+            .align(Alignment.CenterHorizontally)
+            .padding(vertical = 22.dp)
+            .size(width = 32.dp, height = 4.dp)
+            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), MaterialTheme.shapes.extraLarge),
+    )
+}
+
+/**
+ * Says the sheet's title as it opens, and again when it changes (the onboarding steps). TalkBack
+ * starts a new sheet's window on a node of its own choosing and reads neither the pane title nor
+ * the window's title (both tried on the emulator), so without this every sheet opened in silence
+ * (the walk of 2026-11-01). The call is deprecated on API 36 in favour of pane titles, which do
+ * not reach TalkBack from a sheet's own window.
+ */
+@Composable
+fun AnnounceSheet(title: String) {
+    val view = LocalView.current
+    @Suppress("DEPRECATION")
+    LaunchedEffect(title) { view.announceForAccessibility(title) }
+}
+
+@Composable
+fun SheetTitle(title: String, onClose: () -> Unit, focus: Boolean = true) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             title,
-            Modifier.weight(1f).semantics { heading() },
+            Modifier.weight(1f).then(if (focus) Modifier.sheetHeading(title) else Modifier.semantics { heading() }),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -215,14 +265,20 @@ fun SupportIconButton(icon: AppIcon, label: String, onClick: () -> Unit, modifie
     }
 }
 
-/** T2: a toggle chip (cadence presets, kinds). Selected state is announced as on/off. */
+/**
+ * T2: a chip that is chosen or not. Material announces a FilterChip as a checkbox, right for
+ * tags; [pickOne] chips (cadence presets, kinds, note filters) are one choice of a set, so they
+ * are announced as radio buttons instead.
+ */
 @Composable
-fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, pickOne: Boolean = false) {
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(label, style = MaterialTheme.typography.labelLarge) },
-        modifier = modifier.height(AppTheme.sizes.choice),
+        // Outside the chip's own selectable, so this role is the one TalkBack hears.
+        modifier = modifier.then(if (pickOne) Modifier.semantics { role = Role.RadioButton } else Modifier)
+            .heightIn(min = AppTheme.sizes.choice),
         shape = MaterialTheme.shapes.small,
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -257,10 +313,13 @@ fun DateField(
     val shown = date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) ?: "Pick a date"
     OutlinedButton(
         onClick = { open = true },
-        modifier = modifier.fillMaxWidth().height(AppTheme.sizes.choice).testTag("date-field")
+        modifier = modifier.fillMaxWidth().heightIn(min = AppTheme.sizes.choice).testTag("date-field")
             .semantics { contentDescription = "$label, $shown" },
         shape = MaterialTheme.shapes.small,
-    ) { Text(shown, Modifier.fillMaxWidth(), textAlign = TextAlign.Start, color = MaterialTheme.colorScheme.onSurface) }
+    ) {
+        // The button's name already says the date; read again it doubled ("Birthday, Pick a date, Pick a date").
+        Text(shown, Modifier.fillMaxWidth().clearAndSetSemantics {}, textAlign = TextAlign.Start, color = MaterialTheme.colorScheme.onSurface)
+    }
 
     if (open) {
         val maxMs = max?.toEpochDay()?.times(DAY_MS)

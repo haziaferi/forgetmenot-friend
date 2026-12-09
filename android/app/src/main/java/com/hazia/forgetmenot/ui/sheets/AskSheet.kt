@@ -82,7 +82,7 @@ fun AskHost(state: AskState) {
     androidx.compose.runtime.key(r) {
         var text by remember { mutableStateOf(r.input ?: "") }
         val field = remember { FocusRequester() }
-        AppSheet(title = r.title, onDismiss = { state.answer(null) }) { close ->
+        AppSheet(title = r.title, onDismiss = { state.answer(null) }, focusTitle = r.input == null) { close ->
             val confirm = {
                 if (r.input == null) { state.answer(true); close() }
                 else text.trim().takeIf { it.isNotEmpty() }?.let { state.answer(it); close() } ?: field.requestFocus()

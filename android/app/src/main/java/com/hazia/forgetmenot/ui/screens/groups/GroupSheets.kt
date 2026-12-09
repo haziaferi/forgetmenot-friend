@@ -38,13 +38,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.hazia.forgetmenot.domain.EVENT_RECURRENCE
 import com.hazia.forgetmenot.domain.Friend
 import com.hazia.forgetmenot.domain.GroupEvent
 import com.hazia.forgetmenot.domain.Recurring
+import com.hazia.forgetmenot.ui.sheetHeading
+import com.hazia.forgetmenot.ui.sheets.AnnounceSheet
+import com.hazia.forgetmenot.ui.sheets.SheetBeforeScrim
+import com.hazia.forgetmenot.ui.sheets.SheetHandle
 import com.hazia.forgetmenot.ui.theme.AppTheme
 import com.hazia.forgetmenot.ui.theme.bottomInsetPadding
 import kotlinx.coroutines.launch
@@ -59,7 +63,7 @@ import java.time.format.FormatStyle
 // ui/sheets/ because nothing else opens them. A validation message shows under its field, inside
 // the sheet: a snackbar on the screen would sit behind the sheet, where the JS toast sat on top.
 
-/** A sheet with its live title (the level-2 heading) and a Close button; [onDismiss] runs however it closes. */
+/** A sheet with its live title (a heading, focused as it opens) and a Close button; [onDismiss] runs however it closes. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GroupSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
@@ -69,15 +73,19 @@ internal fun GroupSheet(title: String, onDismiss: () -> Unit, content: @Composab
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
+        modifier = SheetBeforeScrim,
         containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = null,
     ) {
+        SheetHandle()
+        AnnounceSheet(title)
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp).bottomInsetPadding()) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f).semantics { heading() }.testTag(GroupsTags.SHEET_TITLE),
+                    modifier = Modifier.weight(1f).sheetHeading(title).testTag(GroupsTags.SHEET_TITLE),
                 )
                 GroupIconButton(GroupIcons.close, "Close", close, iconSize = 16.dp)
             }
@@ -214,7 +222,8 @@ internal fun GroupEventSheet(editing: Boolean, initial: GroupEvent?, onDismiss: 
                     selected = r.id == recurring,
                     onClick = { recurring = r.id },
                     label = { Text(r.label, style = MaterialTheme.typography.labelMedium) },
-                    modifier = Modifier.height(AppTheme.sizes.choice).testTag(GroupsTags.CHIP_PREFIX + r.id),
+                    // One recurrence of three: a radio button, not the checkbox Material announces.
+                    modifier = Modifier.semantics { role = Role.RadioButton }.heightIn(min = AppTheme.sizes.choice).testTag(GroupsTags.CHIP_PREFIX + r.id),
                 )
             }
         }

@@ -18,13 +18,27 @@ import androidx.compose.ui.semantics.semantics
  * top, so the effect runs again on return.
  *
  * Use it on exactly one element per screen; section titles inside a screen keep a plain
- * `semantics { heading() }`. Sheets do their own focus (SheetCore.kt).
+ * `semantics { heading() }`. Sheets use [sheetHeading].
  */
 @Composable
-fun Modifier.screenHeading(): Modifier {
+fun Modifier.screenHeading(): Modifier = focusedHeading(Unit)
+
+/**
+ * A sheet's title: a heading that takes focus as the sheet opens, and again when [title]
+ * changes (the onboarding steps). Focusing the title rather than a control keeps the rule that
+ * no sheet opens with its first control (usually "Not now") focused. TalkBack picks its own
+ * start in a new sheet's window and follows this move only when it reaches it first (the title
+ * or Close, about half each on the emulator), so the sheet's name is said by
+ * [com.hazia.forgetmenot.ui.sheets.AnnounceSheet], not by this.
+ */
+@Composable
+fun Modifier.sheetHeading(title: String): Modifier = focusedHeading(title)
+
+@Composable
+private fun Modifier.focusedHeading(key: Any): Modifier {
     val requester = remember { FocusRequester() }
     // runCatching: requestFocus throws if the node is not attached yet (e.g. a screen
     // replaced in the same frame); a missed focus move is not worth a crash.
-    LaunchedEffect(requester) { runCatching { requester.requestFocus() } }
+    LaunchedEffect(requester, key) { runCatching { requester.requestFocus() } }
     return this.semantics { heading() }.focusRequester(requester).focusable()
 }

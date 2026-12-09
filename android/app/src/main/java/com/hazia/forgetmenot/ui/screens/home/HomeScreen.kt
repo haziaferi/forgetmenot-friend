@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -32,8 +31,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -93,6 +90,7 @@ import com.hazia.forgetmenot.ui.sheets.AppIcon
 import com.hazia.forgetmenot.ui.sheets.AskHost
 import com.hazia.forgetmenot.ui.sheets.Glyph
 import com.hazia.forgetmenot.ui.sheets.LogDateSheet
+import com.hazia.forgetmenot.ui.sheets.SheetSaveButton
 import com.hazia.forgetmenot.ui.sheets.SupportIconButton
 import com.hazia.forgetmenot.ui.sheets.SyncConflictsSheet
 import com.hazia.forgetmenot.ui.sheets.Toaster
@@ -190,6 +188,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
         HomeSession.lastSmallHome = settings.smallHome
     }
     val now = remember(rev, resumes) { deps.now() }
+    val remindersOff = remember(rev, resumes) { deps.platform.notifications() != NotifStatus.ON }
     val content = remember(rev, now, search, settings.smallHome, HomeSession.showAll) {
         val tags = records.listTags().associate { it.id to it.name }
         buildHome(records.activeFriends(), { tags[it] }, search, settings.smallHome, HomeSession.showAll, now)
@@ -295,6 +294,16 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
             if (pending.isNotEmpty()) {
                 Banner({ Glyph(AppIcon.WARN, 16.dp, it) }, plural(pending.size, " sync conflict", " sync conflicts") + " found — tap to resolve", "conflict-banner") { conflictsOpen = true }
             }
+            // Reminders off stops the nudges the app exists for. Shown once the onboarding ask has been
+            // seen, so a first launch is not asked twice; re-read on every resume.
+            if (remindersOff && settings.onboarded[OnboardingStep.NOTIFICATIONS.key] == true && !readOnly) {
+                Banner({ Glyph(AppIcon.WARN, 16.dp, it) }, "Reminders are off, so no nudges will come. Tap to turn on notifications.", "notif-banner") {
+                    when {
+                        deps.platform.canAskNotifications() -> notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else -> deps.platform.openNotificationSettings()
+                    }
+                }
+            }
             PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = refresh,
@@ -304,7 +313,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
             ) {
                 LazyColumn(
                     Modifier.fillMaxSize().testTag("home-list"),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = insetBottom + 100.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = insetBottom + 24.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     homeItems(
@@ -313,23 +322,11 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
                         log = { logToday(records, it, now = deps.now().toInstant()) },
                         pickDate = { logFor = it },
                         showEveryone = { HomeSession.showAll = true; focusFirst = true },
+                        add = nav.add,
                     )
                 }
             }
         }
-        FloatingActionButton(
-            onClick = nav.add,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .windowInsetsPadding(bottomInsets)
-                .padding(end = 18.dp, bottom = 18.dp)
-                .size(AppTheme.sizes.primary)
-                .semantics { contentDescription = "Add friend" },
-            shape = CircleShape,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
-        ) { Glyph(AppIcon.PLUS, 24.dp) }
     }
 
     logFor?.let { id -> LogDateSheet(records, id, onDismiss = { logFor = null }, today = { deps.now().toLocalDate() }) }
@@ -346,6 +343,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeItems(
     log: (String) -> Unit,
     pickDate: (String) -> Unit,
     showEveryone: () -> Unit,
+    add: () -> Unit,
 ) {
     fun rows(list: List<HomeRow>, focusFirst: Boolean) {
         items(list, key = { it.friend.id }) { r ->
@@ -360,7 +358,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeItems(
     }
     when (content) {
         HomeContent.Empty -> item {
-            EmptyState(title = "Nobody here yet", sub = "Add someone you’d like to stay close to.")
+            // With no rows, adding is the action the screen exists for, so it is drawn at T1 here.
+            EmptyState(title = "Nobody here yet", sub = "Add someone you’d like to stay close to.", action = "Add a friend" to add)
         }
         is HomeContent.NoMatch -> item { EmptyState(title = null, sub = "No one matches “${content.query}”.") }
         is HomeContent.Small -> {
@@ -391,17 +390,21 @@ private fun TopBar(nav: HomeNav) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("forgetmenot", Modifier.weight(1f).screenHeading(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
-        HeaderButton(HomeIcon.USERS, "Groups", nav.groups)
+        // Add friend lives here, as New group does on Groups: a floating button over the list sat on
+        // the Log column, the action this screen exists for (and rode up over it with the keyboard).
+        HeaderButton("Add friend", nav.add) { Glyph(AppIcon.PLUS, 19.dp, it) }
         Spacer(Modifier.width(12.dp))
-        HeaderButton(HomeIcon.GEAR, "Settings", nav.settings)
+        HeaderButton("Groups", nav.groups) { HomeGlyph(HomeIcon.USERS, 19.dp, it) }
+        Spacer(Modifier.width(12.dp))
+        HeaderButton("Settings", nav.settings) { HomeGlyph(HomeIcon.GEAR, 19.dp, it) }
     }
 }
 
 /** T3: a header icon button, 32 dp drawn; outside any card row, so its hit area reaches 48 dp. */
 @Composable
-private fun HeaderButton(icon: HomeIcon, label: String, onClick: () -> Unit) {
+private fun HeaderButton(label: String, onClick: () -> Unit, glyph: @Composable (androidx.compose.ui.graphics.Color) -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(AppTheme.sizes.support).semantics { contentDescription = label }) {
-        HomeGlyph(icon, 19.dp, MaterialTheme.colorScheme.onBackground)
+        glyph(MaterialTheme.colorScheme.onBackground)
     }
 }
 
@@ -485,13 +488,17 @@ private fun SectionLabel(text: String, first: Boolean) {
 }
 
 @Composable
-private fun EmptyState(title: String?, sub: String) {
+private fun EmptyState(title: String?, sub: String, action: Pair<String, () -> Unit>? = null) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (title != null) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
             Spacer(Modifier.size(6.dp))
         }
         Text(sub, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.textMuted, textAlign = TextAlign.Center)
+        if (action != null) {
+            Spacer(Modifier.size(20.dp))
+            SheetSaveButton(action.first, onClick = action.second)
+        }
     }
 }
 

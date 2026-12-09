@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -86,7 +85,7 @@ fun TagsSheet(records: Records, onDismiss: () -> Unit) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(AppTheme.sizes.chipGap), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (p in CADENCE_PRESETS) ChoiceChip(p.label, t.cadenceDays == p.days, onClick = {
                         records.getTag(t.id)?.let { records.saveTag(it.copy(cadenceDays = p.days)) }
-                    })
+                    }, pickOne = true)
                 }
             }
         }
@@ -138,7 +137,7 @@ private fun PickerButton(selected: Boolean, onClick: () -> Unit, modifier: Modif
     val shape = MaterialTheme.shapes.small
     Row(
         modifier
-            .height(AppTheme.sizes.choice)
+            .heightIn(min = AppTheme.sizes.choice)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else AppTheme.colors.borderStrong, shape)

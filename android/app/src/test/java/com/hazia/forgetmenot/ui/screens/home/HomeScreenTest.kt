@@ -3,6 +3,11 @@ package com.hazia.forgetmenot.ui.screens.home
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -15,6 +20,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.text.AnnotatedString
 import com.hazia.forgetmenot.data.FolderError
 import com.hazia.forgetmenot.domain.Friend
 import com.hazia.forgetmenot.domain.Tag
@@ -112,13 +118,50 @@ class HomeScreenTest {
         compose.onNodeWithText("Ana").assertExists()
         compose.onNodeWithText("1m").assertExists() // Ana, 40 days: formatCode
         compose.onNodeWithText("20d").assertExists()
-        compose.onNodeWithContentDescription("Log that you reached out to Bo (hold to pick a date)").assertExists()
+        // Named once: no "(hold to pick a date)", which is the "Pick a date" action, and no visible "Log" read after it.
+        compose.onNodeWithTag("log-b").assertContentDescriptionEquals("Log that you reached out to Bo")
+            .assert(SemanticsMatcher("no text beside the name") { SemanticsProperties.Text !in it.config })
+            .assert(SemanticsMatcher("a Pick a date action") { it.config.getOrElseNullable(SemanticsActions.OnLongClick) { null }?.label == "Pick a date" })
+        // The avatar's initial is decoration: the row reads "Bo, 20d", not "B, Bo, 20d".
+        compose.onNodeWithTag("open-b").assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(AnnotatedString("Bo"), AnnotatedString("20d"))))
     }
 
     @Test fun emptyHomeSaysSo() {
         show()
         compose.onNodeWithText("Nobody here yet").assertExists()
         compose.onNodeWithText("Add someone you’d like to stay close to.").assertExists()
+        // With no rows, adding is the screen's job: a T1 button, beside the top bar's small one.
+        compose.onNodeWithText("Add a friend").performClick()
+        assertEquals(listOf("add"), went)
+    }
+
+    @Test fun addFriendIsInTheTopBarNotOverTheList() {
+        seedThree()
+        show()
+        compose.onNodeWithContentDescription("Add friend").performClick()
+        assertEquals(listOf("add"), went)
+        compose.onNodeWithText("Add a friend").assertDoesNotExist()
+    }
+
+    @Test fun remindersOffBannerOnceTheAskWasSeen() {
+        r.saveSettings(r.getSettings().copy(onboarded = mapOf("notifications" to true)))
+        platform.notif = NotifStatus.BLOCKED
+        show()
+        compose.onNodeWithTag("notif-banner").assertExists()
+        compose.onNodeWithTag("notif-banner").performClick()
+        assertEquals(listOf("notifications"), platform.opened)
+    }
+
+    @Test fun noRemindersOffBannerBeforeTheAskIsSeen() {
+        platform.notif = NotifStatus.NOT_ENABLED
+        show()
+        compose.onNodeWithTag("notif-banner").assertDoesNotExist()
+    }
+
+    @Test fun noRemindersOffBannerWhileNotificationsAreOn() {
+        r.saveSettings(r.getSettings().copy(onboarded = mapOf("notifications" to true)))
+        show()
+        compose.onNodeWithTag("notif-banner").assertDoesNotExist()
     }
 
     @Test fun searchFiltersByFoldedNameNoteAndTag() {

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -136,14 +137,15 @@ fun FriendRow(
                     onLongClick = onPickDate,
                     onClick = onLog,
                 )
-                .semantics { contentDescription = "Log that you reached out to ${f.name} (hold to pick a date)" }
+                // The hold is TalkBack's "Pick a date" action (onLongClickLabel), so the name leaves it out.
+                .semantics { contentDescription = "Log that you reached out to ${f.name}" }
                 .padding(horizontal = 14.dp)
                 .testTag("log-${f.id}"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Glyph(AppIcon.CHECK, 16.dp, MaterialTheme.colorScheme.onSurface)
-            Text("Log", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text("Log", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
