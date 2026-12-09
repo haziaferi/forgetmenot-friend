@@ -13,7 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,7 +69,7 @@ fun conflictSummary(kind: RecordKind, rec: JsonObject, nowMs: Long = System.curr
  */
 @Composable
 fun SyncConflictsSheet(session: SyncSession, ask: AskState, onDismiss: () -> Unit, nowMs: () -> Long = System::currentTimeMillis) {
-    val pending by session.pendingConflicts.collectAsState()
+    val pending by session.pendingConflicts.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var resolving by remember { mutableStateOf(false) }
     val closeNow = remember { arrayOfNulls<() -> Unit>(1) }

@@ -9,7 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Any cache change (a settings save, a backup import, an adopted folder) re-reads
             // the theme; ForgetmenotTheme falls back for an unknown skin or mode.
-            val revision by container.store.revision.collectAsState()
+            val revision by container.store.revision.collectAsStateWithLifecycle()
             val settings = remember(revision) { container.records.getSettings() }
             ForgetmenotTheme(skin = settings.skin, mode = settings.mode) {
                 AppFrame {

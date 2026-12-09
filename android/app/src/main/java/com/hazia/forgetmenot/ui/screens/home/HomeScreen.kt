@@ -1,10 +1,8 @@
 package com.hazia.forgetmenot.ui.screens.home
 
-import android.Manifest
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,7 +38,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -161,10 +159,10 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
     val scope = rememberCoroutineScope()
     val ask = rememberAskState()
     val rev = observeRecords(records)
-    val pending by deps.session.pendingConflicts.collectAsState()
-    val lastScan by deps.session.lastScan.collectAsState()
+    val pending by deps.session.pendingConflicts.collectAsStateWithLifecycle()
+    val lastScan by deps.session.lastScan.collectAsStateWithLifecycle()
     // I6: a folder that could not be read is not "no folder"; picking one with data lifts it.
-    val readOnly by records.store.readOnly.collectAsState()
+    val readOnly by records.store.readOnly.collectAsStateWithLifecycle()
 
     // Day counts go stale in a backgrounded app, so every resume re-reads the clock.
     var resumes by remember { mutableIntStateOf(0) }
@@ -222,7 +220,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
             onboarding.primaryDone(OnboardingStep.SYNC_FOLDER)
         }
     }
-    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val askNotifications = com.hazia.forgetmenot.ui.screens.settings.rememberNotificationAsk(deps.platform) { granted ->
         if (granted) { Toaster.show("Notifications on"); records.rescheduleReminders() }
         else Toaster.show("Notifications blocked in system settings")
         onboarding.primaryDone(OnboardingStep.NOTIFICATIONS)
@@ -240,7 +238,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
         when (onboarding.beginPrimary()) {
             OnboardingStep.SYNC_FOLDER -> folderLauncher.launch(null)
             OnboardingStep.NOTIFICATIONS -> when {
-                deps.platform.canAskNotifications() -> notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                deps.platform.canAskNotifications() -> askNotifications()
                 deps.platform.notifications() == NotifStatus.ON -> {
                     Toaster.show("Notifications on"); records.rescheduleReminders()
                     onboarding.primaryDone(OnboardingStep.NOTIFICATIONS)
@@ -299,7 +297,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
             if (remindersOff && settings.onboarded[OnboardingStep.NOTIFICATIONS.key] == true && !readOnly) {
                 Banner({ Glyph(AppIcon.WARN, 16.dp, it) }, "Reminders are off, so no nudges will come. Tap to turn on notifications.", "notif-banner") {
                     when {
-                        deps.platform.canAskNotifications() -> notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        deps.platform.canAskNotifications() -> askNotifications()
                         else -> deps.platform.openNotificationSettings()
                     }
                 }

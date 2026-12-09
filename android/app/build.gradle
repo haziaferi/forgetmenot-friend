@@ -26,11 +26,12 @@ android {
         unitTests.includeAndroidResources = true
     }
 
-    // JDK floor: compileOptions targets 21 and AGP 8.13 only enforces 17, so a 17-20 daemon
-    // would otherwise fail with an unhelpful "invalid target release: 21". Newer JDKs are fine.
+    // JDK floor: the bytecode targets 17, but the unit tests run Robolectric at SDK 35, whose
+    // android-all jar needs Java 21, and AGP 8.13 only enforces 17, so a 17-20 daemon would build
+    // and then fail every Robolectric test with an unsupported class version. Newer JDKs are fine.
     if (JavaVersion.current() < JavaVersion.VERSION_21) {
         throw new GradleException(
-            "forgetmenot compiles against Java 21, but Gradle is running on " +
+            "forgetmenot's build and tests need Java 21, but Gradle is running on " +
             "${JavaVersion.current()}. In Android Studio set Settings > Build, Execution, " +
             "Deployment > Build Tools > Gradle > Gradle JDK to 21; on the command line point " +
             "JAVA_HOME at a JDK 21. See SPEC.md section 8."
@@ -92,9 +93,11 @@ android {
         }
     }
 
+    // Bytecode 17, not the build JDK's 21: nothing in the app needs newer language or library
+    // features, and D8 reads 17 everywhere (SPEC.md section 8).
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildFeatures {
@@ -122,7 +125,7 @@ tasks.withType(Test).configureEach {
 
 kotlin {
     compilerOptions {
-        jvmTarget = JvmTarget.JVM_21
+        jvmTarget = JvmTarget.JVM_17
     }
 }
 
@@ -145,15 +148,15 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
 
     // Glance for the three home-screen widgets
-    implementation "androidx.glance:glance-appwidget:1.2.0"
+    implementation "androidx.glance:glance-appwidget:$glanceVersion"
 
     // FileProvider (manifest) and ContextCompat
     implementation "androidx.core:core-ktx:$androidxCoreVersion"
 
     // DocumentFile, the Storage Access Framework root of the sync folder (P2)
-    implementation "androidx.documentfile:documentfile:1.1.0"
+    implementation "androidx.documentfile:documentfile:$documentFileVersion"
 
-    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion"
 
     testImplementation "junit:junit:$junitVersion"
 
@@ -166,6 +169,6 @@ dependencies {
     testImplementation "io.github.takahirom.roborazzi:roborazzi-junit-rule:$roborazziVersion"
     testImplementation "androidx.compose.ui:ui-test-junit4"
     // Glance widget layouts (widget/): composes a widget's content and matches its nodes.
-    testImplementation "androidx.glance:glance-appwidget-testing:1.2.0"
+    testImplementation "androidx.glance:glance-appwidget-testing:$glanceVersion"
     debugImplementation "androidx.compose.ui:ui-test-manifest"
 }

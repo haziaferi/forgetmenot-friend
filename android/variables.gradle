@@ -11,6 +11,9 @@ ext {
     navigationComposeVersion = '2.9.4'
     lifecycleVersion = '2.9.4'
     kotlinxSerializationVersion = '1.9.0'
+    coroutinesVersion = '1.10.2'
+    glanceVersion = '1.2.0'
+    documentFileVersion = '1.1.0'
     junitVersion = '4.13.2'
     robolectricVersion = '4.17'
 }

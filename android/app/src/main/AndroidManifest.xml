@@ -17,6 +17,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Lets the Settings "Battery limits" row show Android's own per-app "run in the
+         background?" dialog (SettingsPlatform.openBatterySettings()) instead of the full
+         optimisation list. Play restricts it to a few app kinds; this app is sideloaded
+         (SPEC §4 "The two Android permissions"). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <!-- Import from contacts, one or several (integrations/ContactsSource.kt), asked for at
          the moment of import. Read only: the app never writes a contact, so WRITE_CONTACTS is
          not declared (the web build's contacts plugin needed it only for its permission alias).
@@ -59,9 +65,13 @@
          its URI grant, the reminder plan, the widget summaries and the shared .ics in the
          cache live in this app's private storage, and none of it should reach Google Drive's Auto Backup or an
          adb backup. The only copy outside the device is the one the user's own sync makes,
-         so no copy of this data should exist anywhere the user didn't put it. -->
+         so no copy of this data should exist anywhere the user didn't put it.
+         On some manufacturers' devices from Android 12, allowBackup=false stops the cloud
+         backup but not a device-to-device transfer to a new phone; data_extraction_rules.xml
+         excludes everything from both. -->
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -118,10 +128,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- The three widget receivers are exported, as every app-widget provider must be, and
+             guarded by BIND_APPWIDGET: only the system's AppWidgetService, which holds it, can
+             send them APPWIDGET_UPDATE. The app never broadcasts to them itself; Glance updates
+             run through its own session, and widget taps through Glance's own receiver. -->
+
         <!-- Widget 1: single most-needs-attention friend -->
         <receiver
             android:name=".widget.SpotlightWidgetReceiver"
             android:exported="true"
+            android:permission="android.permission.BIND_APPWIDGET"
             android:label="@string/widget_spotlight_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -135,6 +151,7 @@
         <receiver
             android:name=".widget.TopThreeWidgetReceiver"
             android:exported="true"
+            android:permission="android.permission.BIND_APPWIDGET"
             android:label="@string/widget_topthree_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -148,6 +165,7 @@
         <receiver
             android:name=".widget.RandomWidgetReceiver"
             android:exported="true"
+            android:permission="android.permission.BIND_APPWIDGET"
             android:label="@string/widget_random_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

@@ -12,7 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -140,8 +140,8 @@ enum class EntryList {
  */
 @Composable
 fun ToastHost(modifier: Modifier = Modifier) {
-    val msg by Toaster.current.collectAsState()
-    val top by SheetStack.top.collectAsState()
+    val msg by Toaster.current.collectAsStateWithLifecycle()
+    val top by SheetStack.top.collectAsStateWithLifecycle()
     val level = LocalSheetLevel.current
     // Only the drawing host times the toast out, so two hosts never race to dismiss it.
     val m = msg

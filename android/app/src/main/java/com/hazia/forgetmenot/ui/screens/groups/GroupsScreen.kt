@@ -26,7 +26,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,7 +63,7 @@ fun GroupsScreen(
     onMessageShown: () -> Unit = {},
     now: () -> ZonedDateTime = { ZonedDateTime.now() },
 ) {
-    val revision by records.store.revision.collectAsState()
+    val revision by records.store.revision.collectAsStateWithLifecycle()
     val rows = remember(revision) {
         val at = now()
         sortedGroups(records.listGroups()).map { it to groupTeaser(it, at) }

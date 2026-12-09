@@ -46,11 +46,14 @@ sealed interface ImportCheck {
 @OptIn(ExperimentalSerializationApi::class)
 private val BackupJson = Json { prettyPrint = true; prettyPrintIndent = "  " } // JSON.stringify(data, null, 2)
 
-class Backup(private val store: CachedStore, private val records: Records) {
+/** [installTag] is this install's [InstallTag], read when a backup is named. */
+class Backup(private val store: CachedStore, private val records: Records, private val installTag: () -> String) {
 
     /**
      * Serialises the cache into a flat object mapping storage key to the stringified record — a
-     * JSON file of JSON strings — and writes it to backups/forgetmenot-backup-<local date>.json.
+     * JSON file of JSON strings — and writes it to
+     * backups/forgetmenot-backup-<local date>-<install tag>.json: one file per device per day, so
+     * two devices exporting the same day never collide in the sync folder.
      * `version` lacks the fm_ prefix, which keeps it out of the import's record list. Avatars are
      * inline data URIs, so a backup is self-contained.
      */
@@ -59,7 +62,7 @@ class Backup(private val store: CachedStore, private val records: Records) {
         data["version"] = JsonPrimitive(BACKUP_VERSION)
         for ((k, v) in store.snapshot()) if (v !is JsonNull) data[k] = JsonPrimitive(v.toJsonText())
         val text = BackupJson.encodeToString(JsonElement.serializer(), JsonObject(data))
-        val fileName = "forgetmenot-backup-${localDateISO(now)}.json"
+        val fileName = "forgetmenot-backup-${localDateISO(now)}-${installTag()}.json"
 
         val status = store.fsStatus()
         if (!status.granted) return ExportResult.NoFolder

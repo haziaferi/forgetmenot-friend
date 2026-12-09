@@ -20,7 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -188,7 +188,7 @@ fun ArchivedSheet(records: Records, ask: AskState, onDismiss: () -> Unit) {
 /** "Recent changes": the last five, newest first, each undoable on its own. */
 @Composable
 fun RecentChangesSheet(onDismiss: () -> Unit, nowMs: () -> Long = System::currentTimeMillis) {
-    val changes by RecentChanges.changes.collectAsState()
+    val changes by RecentChanges.changes.collectAsStateWithLifecycle()
     AppSheet("Recent changes", onDismiss) {
         SheetIntro("The last five, newest first. Undo any of them, in any order. Closing the app clears this list.")
         if (changes.isEmpty()) SheetIntro("Nothing to undo right now.")

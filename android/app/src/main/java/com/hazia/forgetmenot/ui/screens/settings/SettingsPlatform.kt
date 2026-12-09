@@ -51,9 +51,9 @@ class AndroidSettingsPlatform(private val context: Context) : SettingsPlatform {
     override fun batteryUnrestricted(): Boolean =
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
-    override fun openNotificationSettings() = start(
-        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-    )
+    override fun openNotificationSettings() {
+        start(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+    }
 
     // Deep-links to "Alarms & reminders"; some OEM builds omit that screen or hide it after a
     // first denial, so a failure to start it is swallowed.
@@ -63,16 +63,20 @@ class AndroidSettingsPlatform(private val context: Context) : SettingsPlatform {
         }
     }
 
-    // The system list where the app can be exempted. The direct per-app request needs
-    // REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, which Play restricts, so it is not used.
-    override fun openBatterySettings() = start(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+    // Android's own "let it run in the background?" dialog, which REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+    // allows (Play restricts it; sideloaded, SPEC §6). For an app already exempt that dialog closes at
+    // once, so the system list opens instead, where it can be undone, as it does on OEM builds without one.
+    override fun openBatterySettings() {
+        val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.packageName))
+        if (batteryUnrestricted() || !start(direct)) start(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+    }
 
     override val appVersion: String
         get() = try {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
         } catch (e: PackageManager.NameNotFoundException) { "?" }
 
-    private fun start(intent: Intent) {
-        try { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { /* no such screen on this build */ }
-    }
+    /** False when this build has no such screen. */
+    private fun start(intent: Intent): Boolean =
+        try { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
 }

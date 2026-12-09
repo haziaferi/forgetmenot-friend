@@ -28,19 +28,20 @@ class BackupAndRecordsTest {
         fs = FakeFolder()
         store = CachedStore(fs)
         records = Records(store)
-        backup = Backup(store, records)
+        backup = Backup(store, records) { "k3f9" }
     }
 
     private fun backupText(vararg entries: Pair<String, String>) =
         JsonObject(entries.associate { (k, v) -> k to json(v) }).toString()
 
-    @Test fun exportWritesEveryRecordAsAJsonStringUnderTheLocalDate() = runBlocking {
+    // The install tag keeps two devices exporting the same day from writing one file name.
+    @Test fun exportWritesEveryRecordAsAJsonStringUnderTheLocalDateAndInstallTag() = runBlocking {
         records.saveFriend(Friend(id = "f1", name = "Ann", avatar = "data:image/jpeg;base64,QUJD"))
         store.flushWrites()
         val now = ZonedDateTime.of(2026, 9, 2, 23, 30, 0, 0, ZoneId.of("Europe/Rome"))
         val r = backup.export(now) as ExportResult.Saved
-        assertEquals("forgetmenot-backup-2026-09-02.json", r.fileName)
-        val text = fs.disk.getValue("backups/forgetmenot-backup-2026-09-02.json")
+        assertEquals("forgetmenot-backup-2026-09-02-k3f9.json", r.fileName)
+        val text = fs.disk.getValue("backups/forgetmenot-backup-2026-09-02-k3f9.json")
         assertTrue(text.startsWith("{\n  \"version\": 1,\n  \""))
         val data = parseJson(text).jsonObject
         val f = parseJson(data.getValue(Keys.friend("f1")).jsonPrimitive.content).jsonObject

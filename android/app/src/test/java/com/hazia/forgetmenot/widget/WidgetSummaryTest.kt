@@ -94,10 +94,10 @@ class WidgetSummaryTest {
     }
 
     @Test fun defaultIsCyanotypeLight() {
-        assertEquals(listOf(0xFFE9F1F7, 0xFF142F44, 0xFF526A7C, 0xFF0A5188).map { Color(it) },
+        assertEquals(listOf(0xFFE9F1F7, 0xFF0B1A26, 0xFF3B5364, 0xFF0A5188).map { Color(it) },
             DEFAULT_WIDGET_THEME.let { listOf(it.background, it.text, it.muted, it.accent) })
         assertEquals(DEFAULT_WIDGET_THEME, widgetTheme(Settings(skin = "skylight", mode = "dark")))
-        assertEquals("""{"background":"#E9F1F7","text":"#142F44","muted":"#526A7C","accent":"#0A5188"}""",
+        assertEquals("""{"background":"#E9F1F7","text":"#0B1A26","muted":"#3B5364","accent":"#0A5188"}""",
             encodeTheme(DEFAULT_WIDGET_THEME))
     }
 

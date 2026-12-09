@@ -20,7 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,7 +66,7 @@ fun GroupDetailScreen(
     onDeleted: (name: String) -> Unit,
     now: () -> ZonedDateTime = { ZonedDateTime.now() },
 ) {
-    val revision by records.store.revision.collectAsState()
+    val revision by records.store.revision.collectAsStateWithLifecycle()
     val group = remember(revision, groupId) { records.getGroup(groupId) }
     var deletedHere by remember { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
