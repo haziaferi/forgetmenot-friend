@@ -18,7 +18,7 @@ import com.hazia.forgetmenot.ui.sheets.SheetSaveButton
 import com.hazia.forgetmenot.ui.theme.AppTheme
 import kotlinx.coroutines.CancellationException
 
-// Port of www/js/ui/onboarding.js (SPEC §1 "What it deliberately is not"): the two permission
+// Port of www/js/ui/onboarding.js (SPEC:R16): the two permission
 // asks, queued behind home rather than in front of it. Each step checks its own status and skips
 // itself if satisfied, and is marked seen in settings.onboarded however it is dismissed, so it is
 // asked once per install. Settings keeps a tap-to-fix row for each; exact alarms are asked for

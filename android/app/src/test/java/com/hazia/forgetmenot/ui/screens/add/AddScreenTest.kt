@@ -37,7 +37,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// SPEC §1 Screens, `add`: adding and editing (www/js/screens/add.js, #screen-add in www/index.html).
+// SPEC:R22, `add`: adding and editing (www/js/screens/add.js, #screen-add in www/index.html).
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h900dp-xhdpi")
 class AddScreenTest {

@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onNodeWithTag
 
-// SPEC §1 Screens, `groups`: the list of groups with a one-line next-event teaser
+// SPEC:R22, `groups`: the list of groups with a one-line next-event teaser
 // (renderGroups(), www/js/screens/groups.js:15), and the New group sheet (openGroupEditor(null)).
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h720dp-xhdpi")
