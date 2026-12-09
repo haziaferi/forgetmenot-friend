@@ -25,6 +25,10 @@ jobs:
             build-mode: manual
           - language: python
             build-mode: none
+          # The workflows themselves: privacy.yml reads PR titles and bodies, which anyone
+          # opening a PR writes, so script injection is a live risk there.
+          - language: actions
+            build-mode: none
     steps:
       - uses: actions/checkout@v4
       # app/build.gradle refuses anything below JDK 21 (SPEC.md section 8).
@@ -39,6 +43,9 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          # The default suite plus lower-precision security queries. The main ruleset blocks on
+          # high or critical alerts, so any new finding must be fixed or dismissed with a reason.
+          queries: security-extended
       # Compiles the app's main and debug Kotlin; the tests are the test workflow's job. No
       # daemons and no build cache, so every source file is compiled where CodeQL can see it.
       - if: matrix.build-mode == 'manual'
