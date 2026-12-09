@@ -33,3 +33,11 @@ jobs:
           else
             python3 tools/privacy_check.py --range "$BASE..$HEAD_SHA"
           fi
+      - name: PR title and body
+        if: github.event_name == 'pull_request'
+        # Through env, never ${{ }} inside the script: the text is untrusted input.
+        env:
+          PRIVACY_DENY: ${{ secrets.PRIVACY_DENY }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | python3 tools/privacy_check.py --text "PR text"
