@@ -14,15 +14,16 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # app/build.gradle refuses anything below JDK 21 (SPEC.md section 8). The runner image
       # ships the Android SDK (ANDROID_HOME); the shared debug key is used when the repository
       # has one (SPEC.md section 8).
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      # v5, not v6: v6's caching is a proprietary component under Gradle's Terms of Use.
+      - uses: gradle/actions/setup-gradle@v5
       # roborazzi.test.verify compares the ui/theme palette screenshots against the committed
       # PNGs (1% tolerance, set in PaletteScreenshotTest) instead of only rendering them. The
       # same run checks SPEC.md's citations (spec/SpecCitationsTest), so CI needs only Gradle.
@@ -42,7 +43,7 @@ jobs:
       # The goldens were recorded on Windows. If Linux rendering differs past the tolerance,
       # this artifact holds the runner's own renders: commit those to re-baseline.
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: roborazzi-diffs
           path: android/app/build/outputs/roborazzi/
