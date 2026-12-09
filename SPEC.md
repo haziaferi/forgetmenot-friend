@@ -39,8 +39,8 @@ is coming up, and who you spoke to recently. It is a native Kotlin and Jetpack C
 Android application id is `com.hazia.forgetmenot` (`android/app/build.gradle:14`).
 
 forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until phase P7 of its port.
-Kotlin comments of the form "Port of www/js/…" name files of that web build, which is not in the
-public repository; the private development repository keeps it at commit 93b9db7.
+Kotlin comments of the form "Port of www/js/…" name files of that web build, which is not in this
+repository; the archived private repository development started in keeps it at commit 93b9db7.
 
 ### The core model
 
@@ -2205,14 +2205,14 @@ it on one line in total, the sentence that says where the app came from
 
 Two keystores, with opposite rules.
 
-**The shared debug keystore is optional.** The private development repository commits it; the
-public one does not. When `android/keystores/my-shared-debug.keystore` exists, it is the debug
+**The shared debug keystore is optional.** It is never committed: `.gitignore` ignores
+`android/keystores/`, and it is copied onto each development machine by hand. When `android/keystores/my-shared-debug.keystore` exists, it is the debug
 `signingConfig` (`app/build.gradle:60-68`), password `android`, alias `androiddebugkey`, and the
 debug build type uses it (`app/build.gradle:90-92`), so debug APKs from any machine that has it
 install over each other. Without it, AGP signs debug builds with the per-machine `~/.android/debug.keystore`, and
 `adb install -r` of a build from another machine fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
-The root `.gitignore` ignores `*.keystore` and `*.jks`; the private repository's re-includes the
-shared debug key. A debug key must never sign a release.
+The root `.gitignore` also ignores `*.keystore` and `*.jks` anywhere else. A debug key must never
+sign a release.
 
 **The release keystore is never committed.** `android/keystore.properties` is ignored by the root
 `.gitignore`, so a clean checkout has none, and a release build stops immediately: once the task

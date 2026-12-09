@@ -1,0 +1,4 @@
+#!/bin/sh
+# Every push goes public, so check the commits it carries first (tools/privacy_check.py).
+# Enable once per checkout: git config core.hooksPath .githooks
+exec python tools/privacy_check.py --pre-push

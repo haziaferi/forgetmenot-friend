@@ -4,10 +4,18 @@ android/keystore.properties
 *.keystore
 *.jks
 
-# The shared DEBUG key (android/keystores/my-shared-debug.keystore) is kept out of
-# this repository too; without it, debug builds use AGP's per-machine key
-# (SPEC.md section 8, Signing).
-#
+# The shared key (android/keystores/my-shared-debug.keystore) is never committed: it is
+# copied onto each development machine by hand. Without it, debug builds use AGP's
+# per-machine key (SPEC.md section 8, Signing).
+android/keystores/
+
+# The personal patterns tools/privacy_check.py blocks: kept on the machine, never committed
+# (CI reads the same list from the PRIVACY_DENY secret).
+tools/privacy-deny.txt
+
+# Session scratch: critique runs, device dumps, dated work folders. Kept on the machine.
+critique/
+_*-20??-??-??/
 
 # Generated Gradle output and machine-local settings. Everything else under android/ is
 # hand-written and committed (SPEC.md section 8).
@@ -22,3 +30,6 @@ android/local.properties
 # Semgrep Guardian's OAuth session cache (an anonymous user id and an expiry), written by
 # the editor plugin, not project configuration. Same treatment as in the sibling repos.
 .semgrep/
+
+# Python bytecode from running tools/*.py.
+__pycache__/

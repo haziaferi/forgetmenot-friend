@@ -58,7 +58,7 @@ android {
     }
 
     signingConfigs {
-        // Shared debug key, when present (not in the public repository): debug APKs from any
+        // Shared debug key, when present (never committed, see .gitignore): debug APKs from any
         // machine that has it install over each other. Without it, AGP's per-machine key signs.
         debug {
             if (rootProject.file("keystores/my-shared-debug.keystore").exists()) {
