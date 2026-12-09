@@ -63,12 +63,12 @@ class AndroidSettingsPlatform(private val context: Context) : SettingsPlatform {
         }
     }
 
-    // Android's own "let it run in the background?" dialog for this app, which
-    // REQUEST_IGNORE_BATTERY_OPTIMIZATIONS allows (Play restricts it; the app is sideloaded, SPEC
-    // §6). Where an OEM build has no such dialog, the system list where it can be exempted.
+    // Android's own "let it run in the background?" dialog, which REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+    // allows (Play restricts it; sideloaded, SPEC §6). For an app already exempt that dialog closes at
+    // once, so the system list opens instead, where it can be undone, as it does on OEM builds without one.
     override fun openBatterySettings() {
         val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.packageName))
-        if (!start(direct)) start(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        if (batteryUnrestricted() || !start(direct)) start(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     }
 
     override val appVersion: String

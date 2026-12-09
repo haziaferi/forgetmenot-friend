@@ -6,14 +6,14 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.app.ActivityCompat
 
 /**
- * True when Android refused POST_NOTIFICATIONS without showing its dialog: no rationale was due
- * before the ask and none is due after it. That is the permanent-denial answer (SPEC §4 "The two
- * Android permissions"); a dialog the user just turned down leaves a rationale before, after, or
- * both.
+ * True when Android refused POST_NOTIFICATIONS with no rationale due before the ask or after it:
+ * the permanent-denial answer, given without a dialog (SPEC §4 "The two Android permissions"). A
+ * dialog turned down leaves a rationale on one side; one dismissed unanswered at the first ask
+ * leaves none, so it reads the same, and the notification settings open.
  */
 fun refusedWithoutDialog(granted: Boolean, rationaleBefore: Boolean, rationaleAfter: Boolean): Boolean =
     !granted && !rationaleBefore && !rationaleAfter
@@ -33,7 +33,7 @@ fun rememberNotificationAsk(
     onResult: (granted: Boolean) -> Unit,
 ): () -> Unit {
     val activity = LocalActivity.current
-    val before = remember { BooleanArray(1) }
+    val before = rememberSaveable { BooleanArray(1) } // survives a recreation while the dialog is up
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (refusedWithoutDialog(granted, before[0], rationale(activity))) platform.openNotificationSettings()
         onResult(granted)

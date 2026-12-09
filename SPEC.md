@@ -1119,8 +1119,11 @@ since it only knows "not granted". So the ask reads `shouldShowRequestPermission
 and after: a refusal with no rationale on either side came without a dialog
 (`refusedWithoutDialog()`, `NotificationAsk.kt:18`), and opens the app's notification settings,
 the only place the toggle still lives. A refusal the user just gave in the dialog leaves a
-rationale on one side, and only toasts. Below Android 13 there is no dialog, and the row opens the
-notification settings directly.
+rationale on one side, and only toasts. One dismissed unanswered (back, or a tap outside) at the
+first ask leaves none, so it is read as blocked and the settings open too; that is the one
+misreading, and it lands where the toggle is anyway. The "before" reading survives the activity
+being recreated while the dialog is up (`rememberSaveable`). Below Android 13 there is no dialog,
+and the row opens the notification settings directly.
 
 `SCHEDULE_EXACT_ALARM` has none. `ExactAlarms.granted()` (`ExactAlarms.kt:17-19`) is the one check,
 `SDK_INT < S || canScheduleExactAlarms()`, read by both the scheduler and the Settings row, so they
@@ -1550,7 +1553,8 @@ says why, shows Android's own per-app "let it run in the background?" dialog
 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. Play restricts that permission to a few kinds of app; this
 one is sideloaded (section 8, "Signing"), so the one-tap route wins. Where an OEM build has no such
 dialog, the row falls back to the system's battery-optimisation list, where the user exempts the
-app (`SettingsPlatform.kt:66-72`).
+app. An app already exempt gets that list straight away: Android's dialog closes at once for it,
+and the list is where the exemption can be undone (`SettingsPlatform.kt:66-72`).
 
 Section 4 covers the gate. Opening the exact-alarm screen returns at once, long before the user has
 toggled anything; the grant lands either through `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`,
