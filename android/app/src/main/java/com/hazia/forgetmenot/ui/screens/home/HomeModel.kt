@@ -23,7 +23,7 @@ import java.time.Instant
 import java.time.ZonedDateTime
 
 // What the home screen shows, apart from drawing: renderHome() and logContactQuick() in
-// www/js/screens/home.js (SPEC §1 "Screens", §4 "Classifying a friend").
+// www/js/screens/home.js (SPEC:R22, §4 "Classifying a friend").
 
 /** The section headings, in the order they are shown. An empty section shows no heading. */
 val SECTION_TITLES = linkedMapOf(

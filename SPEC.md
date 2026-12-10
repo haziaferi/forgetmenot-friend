@@ -1,267 +1,398 @@
-# forgetmenot — specification
+# forgetmenot spec
 
-This is the single source of truth for forgetmenot. It replaces `AUDIT.md` and `BUILD.md`,
-which have been deleted; everything in them is either restated here as current fact or
-preserved verbatim in the appendix.
+Scope: the forgetmenot Android app: what it does, how it stores and syncs data, its reminders, widgets, platform use, interface and build.
 
-Sections 1–9 describe the app **as it is now**, and every factual claim in them was read
-from the source rather than carried over from the retired documents — those had drifted,
-which is part of why they were retired. Where this file and the code disagree, the code is
-right and this file is a bug.
+History: `SPEC-history.md`, one line per change. It is never a source of current rules.
 
-The appendix is different in kind: it is the dated historical record, left exactly as it was
-written. Entries there were true on their date and may not be true now. Its value is the part
-that cannot be recovered from the code — the findings that were investigated and rejected,
-the fixes later superseded, and the wrong theories that cost real time. Add to it; do not
-rewrite it.
+Kinds: O owner rule · D decided · I inherited · A assumed · Q open.
 
-## Contents
+Where this file and the code disagree, the code is right and this file is a bug. `SpecCitationsTest` checks every `file:line` citation above the appendix on each `testDebugUnitTest` run.
 
-1. [What forgetmenot is](#1-what-forgetmenot-is)
-2. [Data model and storage](#2-data-model-and-storage)
-3. [Sync and conflict resolution](#3-sync-and-conflict-resolution)
-4. [Reminders and notifications](#4-reminders-and-notifications)
-5. [Home screen widgets](#5-home-screen-widgets)
-6. [Platform integrations: what the app asks of Android](#6-platform-integrations-what-the-app-asks-of-android)
-7. [Theming, accessibility and interaction](#7-theming-accessibility-and-interaction)
-8. [Building, signing and releasing](#8-building-signing-and-releasing)
-9. [Known limitations and deliberate non-goals](#9-known-limitations-and-deliberate-non-goals)
-- [Appendix: decisions and their history](#appendix-decisions-and-their-history)
+Sections 1 and 10 and the out-of-scope list are written as rules. Sections 2 to 9 keep the prose format they had before the migration and move to rules one topic at a time; `SPEC-history.md` records each pass. The appendix is a dated record kept as written: an entry there was true on its date.
 
----
+## Rule index
 
-## 1. What forgetmenot is
+| ID | Name | Section |
+|---|---|---|
+| D-R01 | Jobs | 1. Purpose and jobs |
+| Q-R31 | How often each job is done | 1. Purpose and jobs |
+| D-R02 | Cadence | 1. Purpose and jobs |
+| D-R03 | Reach-out log | 1. Purpose and jobs |
+| D-R04 | Notes | 1. Purpose and jobs |
+| D-R05 | Classification | 1. Purpose and jobs |
+| D-R06 | Home section titles | 1. Purpose and jobs |
+| D-R07 | Tags as cadence presets | 1. Purpose and jobs |
+| D-R08 | Starter tags | 1. Purpose and jobs |
+| D-R09 | Groups | 1. Purpose and jobs |
+| D-R10 | Archiving | 1. Purpose and jobs |
+| O-R11 | No network | 1. Purpose and jobs |
+| O-R12 | User-owned data folder | 1. Purpose and jobs |
+| D-R13 | One Gradle build | 1. Purpose and jobs |
+| D-R14 | Android API levels | 1. Purpose and jobs |
+| O-R15 | Confirmations and undo | 1. Purpose and jobs |
+| O-R16 | First-run permission asks | 1. Purpose and jobs |
+| D-R17 | No-folder banner | 1. Purpose and jobs |
+| D-R32 | Testing owner rules | 1. Purpose and jobs |
+| D-R18 | Package layout | 10. Structure and navigation |
+| D-R19 | Dependency wiring | 10. Structure and navigation |
+| D-R20 | Single activity | 10. Structure and navigation |
+| D-R21 | Navigation graph | 10. Structure and navigation |
+| D-R22 | Screens | 10. Structure and navigation |
+| D-R23 | Add friend placement | 10. Structure and navigation |
+| D-R24 | Back stack | 10. Structure and navigation |
+| D-R25 | Add form state | 10. Structure and navigation |
+| D-R26 | Overlay sheets | 10. Structure and navigation |
+| D-R27 | Tests | 10. Structure and navigation |
+| D-R28 | Accounts and servers | Out of scope |
+| D-R29 | Analytics and telemetry | Out of scope |
+| D-R30 | Sync of its own | Out of scope |
 
-forgetmenot is an offline-first Android app for keeping in touch with people you care about.
-You add someone, say roughly how often you want to reach out to them, and tap a button each
-time you actually do. The app does the arithmetic and sorts everyone into who is overdue, who
-is coming up, and who you spoke to recently. It is a native Kotlin and Jetpack Compose app; the
-Android application id is `com.hazia.forgetmenot` (`android/app/build.gradle:14`).
+## Glossary
 
-forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until phase P7 of its port.
-Kotlin comments of the form "Port of www/js/…" name files of that web build, which is not in this
-repository; the archived private repository development started in keeps it at commit 93b9db7.
+| Term | Meaning |
+|---|---|
+| Friend | one person the user keeps in touch with, stored as one JSON record |
+| Cadence | how many days the user wants to let pass between reach-outs with a friend |
+| Reach-out | one logged contact with a friend: an entry in the friend's `contacts` log |
+| Classification | the value `classify()` derives from a friend: days, pct, section and code |
+| Tag | a named cadence preset that can be put on friends |
+| Group | a named set of friends with its own events |
+| Archived friend | a friend kept in storage but left out of every list, reminder and widget |
+| Sync folder | the Storage Access Framework folder the user picks, where every record is written |
+| Sheet | an overlay drawn over the current screen; never a navigation route |
+| Recent changes | the last five changes, each undoable from Settings |
 
-### The core model
+## 1. Purpose and jobs
 
-A **friend** is one JSON record (field table in section 2). `cadenceDays` defaults to 90 and
-is the one number the whole app is built around: how many days you want to let pass between
-check-ins with this person. A missing or non-positive cadence reads as that default everywhere,
-through `cadenceOf()` (`Classify.kt:38-39`) and `DEFAULT_CADENCE_DAYS` (`Config.kt:63`).
+forgetmenot is an offline-first Android app for keeping in touch with people the user cares about. The user adds someone, says roughly how often they want to reach out to them, and taps a button each time they do. The app does the arithmetic and sorts everyone into who is overdue, who is coming up, and who the user was in touch with lately. It is a native Kotlin and Jetpack Compose app with the application id `com.hazia.forgetmenot` (`android/app/build.gradle:14`).
 
-`contacts` is the log of reach-outs. It grows only when you deliberately record one: the Log
-button on a home row logs today, and holding that button opens a date picker for a reach-out
-you had days ago (`FriendRow()`, `HomeRow.kt:134-138`). The detail screen has both as buttons,
-"Log today" and "Earlier…" (`LogActions()`, `DetailScreen.kt:320`), lists the logged
-reach-outs with a way to remove a wrong one (`HistoryCard()`, `DetailScreen.kt:479`), and says
-when you were last in touch (`HeaderBlock()`, `DetailScreen.kt:287`). Writing a note does not
-touch it — a note is memory, not proof of contact: a friend added with a first note is saved
-with an empty log (`AddForm.kt:213-215`). `notes` is free text with a timestamp, filtered on
-the detail screen by this month / this year / all time (`NoteFilter`, `DetailFormat.kt:31`).
+forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until phase P7 of its port. Kotlin comments of the form `Port of www/js/…` name files of that web build, which is not in this repository; the archived private repository development started in keeps it at commit `93b9db7`.
 
-`classify()` (`Classify.kt:51-63`) turns a friend into the one derived value everything else
-reads, a `Classification` of days, pct, section and code. With no logged contact it returns
-0 days, pct 0, section `RECENT` and code `new` — a new friend is a fresh start, not infinitely
-overdue. Otherwise `pct = minOf(1.0, days / cadence)`, and the section is `RECENT` below 0.33,
-`COMING` below 1, and `THINKING` at or past 1. A paused friend is forced into `RECENT`. The
-same `pct` draws the ring around the avatar, so the ring filling up and the friend moving up
-the home list are one fact shown twice; the three sections are titled "Been a while", "In
-between" and "Recently in touch" (`HomeModel.kt:30-32`).
+### D-R01 · Jobs
 
-**Tags** are cadence presets, not just labels: each carries its own `cadenceDays`, and picking
-one on the add screen copies its cadence onto the form (`toggleTag()`, `AddForm.kt:127-130`);
-dropping it again leaves the cadence as it is. A first install seeds three (`DEFAULT_TAGS`,
-`Config.kt:78-82`): Family 30 days, Close friends 14, Friends 60. They are planted only when the
-folder has no tag index at all, so a user who deletes every tag on purpose does not get them
-back (`seedIfEmpty()`, `Records.kt:208-220`). Cadence itself is picked from six presets — 7,
-14, 30, 90, 182, 365 days (`CADENCE_PRESETS`, `Config.kt:54-61`) — or typed as
-days/months/years in the same sheet.
+**Rule:** forgetmenot serves the jobs below, all done by the phone's one user, in the order the owner gave them.
 
-**Groups** are a separate record type with `memberIds` and `events` (`Group`,
-`Models.kt:115-121`). An event is a title, a date and a recurrence of `once`, `monthly` or
-`yearly` (`EVENT_RECURRENCE`, `Config.kt:27-31`). Deleting a group leaves its members alone
-(`deleteGroup()`, `Records.kt:195-200`).
+**Values:**
 
-Archiving is the only way to remove a friend from view short of deleting them. An archived
-friend stays in storage and disappears from every list, reminder and widget, because they all
-work from `activeFriends()` (`Records.kt:122-123`); Settings → Archived friends restores them,
-or deletes them permanently (`ArchivedSheet()`, `ListSheets.kt:153-184`).
+| Job | Done when |
+|---|---|
+| See who's overdue/coming up | home shows each friend in their section (R05, R06) |
+| Log reach-out | the reach-out is in the friend's log (R03) |
+| Add notes | the note is on the friend's detail screen (R04) |
+| Add friend | the friend is saved with a cadence (R02) |
 
-### How the code is laid out
+**Acceptance:** Each job can be done from the screens in R22, and its row's result holds.
 
-There is one Gradle module, `:app` (`android/settings.gradle:1`), and all of its source is
-under `android/app/src/main/java/com/hazia/forgetmenot/`, split by what may depend on what:
+**Since:** 2026-12-10 · owner · own words
 
-- `domain/` — pure Kotlin with no Android imports: the record models (`Models.kt`), the
-  constants (`Config.kt`), `classify()`, dates, merging (keeping both copies' logs on a
-  conflict), reminder arithmetic (when check-ins fall and which share a notification), text
-  (ids, vCard/iCalendar), share text, and backup validation. These are what most unit tests
-  exercise directly.
-- `data/` — the storage layer: `CachedStore.kt` (the in-memory cache and its ordered write
-  queue), `SafFolder.kt` and `FolderFs.kt` (the Storage Access Framework folder behind it),
-  `StoragePaths.kt` (key to file), `Records.kt` (typed read/save/delete), `Conflicts.kt` (the
-  sync-conflict scan and resolution), `SyncSession.kt` (start, refresh, adopting a folder) and
-  `Backup.kt`.
-- `reminders/` — the scheduler, the exact-alarm check, the notification receiver and its
-  buttons, and the boot receiver that re-arms the saved plan.
-- `integrations/` — what the app asks of other apps: the contacts provider, the Photo Picker
-  and avatar decoding, message links, and the share and calendar intents.
-- `widget/` — the three Glance home-screen widgets and the summary they read.
-- `ui/theme/` — colours, sizes, type and the theme tokens (section 7).
-- `ui/screens/<name>/` — one package per screen: `home`, `detail`, `add`, `settings`, and
-  `groups` (which also holds the group-detail screen and its three sheets).
-- `ui/sheets/` — the shared overlay sheets and their machinery: the sheet frame, the question
-  sheet, toasts and undo, icons, the avatar ring, and the conflict sheet (`ConflictsSheet.kt`,
-  not to be confused with `data/Conflicts.kt`).
+### Q-R31 · How often each job is done
 
-Wiring is manual dependency injection. `AppContainer` (`AppContainer.kt:23-31`) is one
-instance per process holding the store, records, reminder scheduler, widget pusher, conflicts,
-backup and sync session as lazy members, reached through `AppContainer.from()`
-(`AppContainer.kt:65-68`) rather than a custom Application class, so broadcast receivers and
-widgets that run without the activity get the same objects. Its `started` (`AppContainer.kt:53-60`)
-is the cold-start load, run once per process; the conflict scan follows it in the background.
+**Rule:** How often is each job in R01 done?
 
-`MainActivity` (`MainActivity.kt:38`) is a plain `ComponentActivity` and the only activity. It
-holds the system splash until that load is done (`installSplashScreen()`,
-`MainActivity.kt:54-56`), then sets the Compose content: the theme, the navigation host and
-the one app-wide toast. Every `onResume()` (`MainActivity.kt:114-123`) reschedules the
-reminders and pushes the widgets, and `onNewIntent()` (`MainActivity.kt:126-130`) takes a
-widget's `forgetmenot://friend/<id>` while the app is running (`launchMode="singleTask"`).
+**Default:** none proposed: the owner named the jobs but not their frequency, and neither the old spec nor the code says. The answer adds a frequency column to R01 and settles which job the home screen serves first.
 
-`ui/AppNavHost.kt` is the navigation graph, built with Navigation Compose and typed routes
-(kotlinx.serialization): six route classes (`AppNavHost.kt:27-33`), one `composable<…>` line
-per screen (`AppNavHost.kt:66-74`), and `friendIdFromUrl()` (`AppNavHost.kt:43-48`), which
-checks a deep link's id before the graph navigates to it. Each screen's route class and
-`composable<…>` line is reserved, so a change to one screen edits only its own line, and
-changes to two screens never touch adjacent lines.
+**Why:** A daily job belongs on the first screen; a monthly one can sit a tap away.
 
-The tests are JVM unit tests under `android/app/src/test/`, mirroring the main packages, and
-run by `testDebugUnitTest`. Pure logic is tested directly; screens, sheets, widgets and the
-scheduler run under Robolectric, and the palette screenshots in `ui/theme` are recorded and
-compared by Roborazzi against the PNGs committed under `src/test/screenshots/`. The `spec/`
-tests check this document: `SpecCitationsTest` resolves every `file:line` citation in sections
-1-9, and `BuildHygieneTest` checks the manifest and that nothing of the web build is left
-(`nothingNamesTheOldRuntime()`, `BuildHygieneTest.kt:43-64`).
+**Since:** 2026-12-10 · builder · own words
 
-### Screens
+### D-R02 · Cadence
 
-Six screens, one route each in `ui/AppNavHost.kt`; home is the start destination:
+**Rule:** Every friend has a cadence in days, `cadenceDays`, with the default below; a missing or non-positive cadence reads as that default everywhere. The cadence is picked from the presets below, or typed as days, months or years in the same sheet.
 
-- `HomeRoute` — search, the three sections "Been a while" / "In between" / "Recently in touch"
-  (or, with Smaller home on, the three people most worth a hello and "Show everyone"), a per-row
-  Log button, the Add friend, Groups and Settings buttons in the top bar (and a full-width "Add a
-  friend" while the list is empty); also the no-folder, read-only, sync-conflict and
-  reminders-off banners and pull-to-refresh. Add friend was a floating button until the layout
-  critique of 2026-11-21: it sat on the Log column, over the lowest row's Log at rest and, with
-  the keyboard up during a search, over most of a result's Log.
-- `FriendRoute(id)` — one friend: avatar ring, last in touch and where they stand against their
-  cadence ("Due 9 days ago", "Due in 5 days"; `dueStatus()`), tags, Log today / Earlier…, the
-  Message / Plan something / Share row, what to ask next time and how you met, birthday,
-  anniversary and the friend's own dates (with "Mark as wished" on the birthday), gift ideas,
-  cadence, the pause switch and pause-until date, any snooze, the reach-out history, notes with
-  their filter chips, and Archive.
-- `AddRoute(editId)` — adding and editing both; a non-null `editId` is the friend being edited.
-- `SettingsRoute` — theme, Smaller home, recent changes, archived friends, quiet mode,
-  notification, exact-alarm and battery status (a state that holds reminders back is drawn in
-  the warn colour with "tap to fix"), tag check-in defaults, sync folder and
-  conflicts, backup export and import, version.
-- `GroupsRoute` — the list of groups with a one-line next-event teaser.
-- `GroupDetailRoute(id)` — members, events, rename, delete.
+**Values:**
 
-The back stack is the navigation library's, not hand-wired: each forward move is a
-`navigate()`, and back, from the system gesture or a screen's own back button, pops it. From
-home that leaves the app. The stack reproduces the web build's back map by construction,
-because groups is only entered from home, group detail only from groups, and add from home or
-from the friend being edited (`AddDestination.kt:18-22`, `GroupsDestinations.kt:15-17`). The
-one place a real stack does better is detail: a friend opened from a group's member list goes
-back to the group (`FriendDestination()`, `FriendDestination.kt:16-27`). Saving a new friend
-pops back to home; saving an edit returns to its friend. A widget's deep link navigates to the
-friend with `launchSingleTop`, so a second tap does not stack the same screen twice
-(`AppNavHost()`, `AppNavHost.kt:60-64`).
+| Setting | Value |
+|---|---|
+| Default | 90 days |
+| Presets | 7, 14, 30, 90, 182, 365 days |
+| Typed units | days, months, years |
 
-The add form is seeded once per visit and kept in a ViewModel scoped to that back-stack entry
-(`AddVisit`, `AddDestination.kt:15-16`), so recomposition, rotation, a resume or a resolved
-conflict never clobber half-typed fields; a new visit is a new entry with a freshly seeded form.
+**Evidence:** The default is applied through `cadenceOf()` (`Classify.kt:38-39`) and `DEFAULT_CADENCE_DAYS` (`Config.kt:63`); the presets are `CADENCE_PRESETS` (`Config.kt:54-61`).
 
-Everything else that looks like a screen is an overlay sheet drawn on top of the current one,
-and none of them is a route. Each is a Material modal bottom sheet with a heading and a Close
-button, framed by `AppSheet()` (`SheetCore.kt:106-128`), and lives in `ui/sheets/`: cadence
-picker, log-date picker, add a date, reach-out kind, add-note, theme, tag defaults, archived
-friends, recent changes, sync conflicts and contacts import, plus the question sheet that
-confirms and prompts (section 7). The onboarding prompt lives with home, and the three group
-sheets (group edit, group members, group event) with the groups screens, because nothing else
-opens them (`GroupSheets.kt:61-64`).
+**Acceptance:** A friend saved with no `cadenceDays`, or with 0 or a negative value, classifies and schedules as a 90-day friend; the cadence sheet offers exactly the six presets.
 
-### Constraints that are not negotiable
+**Since:** 2026-09-02 · unrecorded · migrated
 
-**No network, at the OS level.** `android/app/src/main/AndroidManifest.xml` declares no
-`android.permission.INTERNET`, and says so where the permission would be
-(`android/app/src/main/AndroidManifest.xml:32-36`); `BuildHygieneTest` fails the build if one
-appears. Without it the app is physically incapable of opening a connection, and the network
-security config blocks cleartext anyway (`network_security_config.xml:8`). Fonts are bundled
-in `res/font` (`Fredoka`, `Type.kt:20`, and `NunitoSans`, `Type.kt:25-28`) with no
-downloadable-fonts provider, and every icon is a vector path built in code (`AppIcon`,
-`Icons.kt:22`). The `wa.me` / `t.me` / `signal.me` URLs from `channelUrl()`
-(`MessageLinks.kt:11-20`) are handed to another app with an intent; this app never fetches
-them. `android:allowBackup="false"` keeps the data out of Google Drive and `adb backup` too, and
-`data_extraction_rules.xml` out of a device-to-device transfer (section 6, "Manifest surface").
+### D-R03 · Reach-out log
 
-**The user owns the data, in a folder they choose.** There is no app-private database. Every
-write updates an in-memory cache at once and is queued to a file in a Storage Access Framework
-folder the user picks (`CachedStore.write()`, `CachedStore.kt:67-71`) — `friends/<id>.json`,
-`tags/<id>.json`, `groups/<id>.json` plus four index/settings files (`RECORD_DIRS` and
-`INDEX_FILES`, `StoragePaths.kt:21-32`), and each friend's photo in `avatars/<id>.b64`
-(`avatarPath()`, `StoragePaths.kt:49`). The folder comes from the system folder picker
-(`pickContract()`, `SafFolder.kt:42`) and the app keeps a persistable grant to it
-(`SafFolder.kt:83`). The intended folder is one a Syncthing fork already watches, which is how
-the same data reaches a second device. Until a folder is picked nothing persists. Sections 2
-and 3 cover the storage layer and conflict handling.
+**Rule:** A friend's `contacts` log changes only when the user deliberately records or removes a reach-out, in one of the ways below. Writing a note never adds to it: a friend added with a first note is saved with an empty log.
 
-**One Gradle build, and nothing generated is committed.** The whole app is the `:app` module,
-built by `./gradlew` from `android/`; there is no second toolchain and no web assets to stage.
-Gradle output and machine-local settings are gitignored, and everything else under `android/`
-is hand-written (`.gitignore:12-18`). The only committed files a tool drew are inputs, not
-build output: the widget picker previews, redrawn by hand with `tools/widget-previews.py`
-(`tools/widget-previews.py:2-5`), and the Roborazzi goldens that verify mode compares against.
+**Why:** A note is memory, not proof of contact.
 
-**Native floor is API 30.** `android/variables.gradle` sets `minSdkVersion = 30`,
-`compileSdkVersion = 36` and `targetSdkVersion = 36` (`android/variables.gradle:4-6`), which
-`android/app/build.gradle` reads (`android/app/build.gradle:11-16`).
+**Values:**
 
-### What it deliberately is not
+| Where | Control | Effect |
+|---|---|---|
+| Home row | tap Log | logs a reach-out today |
+| Home row | hold Log | opens a date picker for an earlier reach-out |
+| Detail screen | "Log today" | logs a reach-out today |
+| Detail screen | "Earlier…" | logs a reach-out on a picked date |
+| Detail screen history card | remove | deletes one wrong reach-out |
 
-There is no account, no sign-in and no server — nothing in the codebase has a concept of a
-user identity. There is no analytics, telemetry, crash reporting or remote configuration; the
-missing INTERNET permission makes all of that unimplementable rather than merely absent. There
-is no sync of its own: syncing is delegated to whatever the user already runs over the folder
-they picked. Archiving hides rather than deletes; a question (`AskState`, `AskSheet.kt:42-48`,
-section 7) guards only what cannot be undone — deleting a friend for good
-(`ListSheets.kt:175`), deleting a group (`GroupSheets.kt:267-271`), replacing this device's data
-with a backup (`SettingsActions.kt:65`) and keeping one side of a conflict
-(`ConflictsSheet.kt:101`); and conflicting copies of a friend, tag or group are settled by edit
-time or by the user, never dropped (index files are union-merged and avatar and settings
-conflict copies are dropped automatically — section 3). Archiving a friend
-(`archiveFriend()`, `DetailActions.kt:97-109`), deleting a tag and deleting a group event
-(`deleteEvent()`, `GroupDetailScreen.kt:88-99`) act at once and go on the recent-changes list
-(`RecentChanges`, `Feedback.kt:83-84`; section 9), so a slip is reversible without a dialog in
-front of every tap. Deleting a tag removes it from every friend and leaves their cadence as it
-was (`deleteTag()`, `Records.kt:164-178`); undoing it puts the tag back on each of them
-(`deleteTagUndoably()`, `ListSheets.kt:51-68`).
+**Evidence:** `FriendRow()` (`HomeRow.kt:134-138`) on home; `LogActions()` (`DetailScreen.kt:320`), `HistoryCard()` (`DetailScreen.kt:479`) and `HeaderBlock()` (`DetailScreen.kt:287`), which says when the user was last in touch, on the detail screen; the empty log of a friend added with a note at `AddForm.kt:213-215`.
 
-The two permission asks are queued behind the home screen, not in front of it: home starts the
-onboarding queue once per process, after it is first up (`HomeScreen.kt:228-236`), and each
-step — sync folder, then notifications (`OnboardingStep`, `Onboarding.kt:27-40`) — checks its
-own current status, skips itself if already satisfied (`onboardingQueue()`,
-`Onboarding.kt:43-54`), and is marked seen however it is dismissed, so it is asked once per
-install. Settings keeps a tap-to-fix row for each, and is the only place exact alarms are asked
-for (`SettingsScreen.kt:202`; section 4): with one nudge per step, a few hours of drift does not
-earn a third prompt in a row.
+**Acceptance:** Each row's control adds or removes exactly one entry in `contacts`; adding a friend with a first note, or adding a note later, leaves `contacts` unchanged.
 
-Until a folder is chosen nothing is saved, so home shows a banner saying so, which opens the
-picker (`HomeScreen.kt:287-291`). It checks on each render and resume until it has seen a
-folder, then stops asking for the rest of the process (`folderSeen`, `HomeModel.kt:114-115`).
+**Since:** 2026-09-02 · unrecorded · migrated
 
----
+### D-R04 · Notes
+
+**Rule:** A note is free text with a timestamp. The detail screen filters a friend's notes with the chips below.
+
+**Values:**
+
+| Chip | Shows |
+|---|---|
+| "This month" | notes from this calendar month |
+| "This year" | notes from this calendar year |
+| "All time" | every note; the default |
+
+**Evidence:** `NoteFilter`, `DetailFormat.kt:31`.
+
+**Acceptance:** The detail screen shows the three chips with "All time" selected on opening, and each chip shows the notes its row names.
+
+**Since:** 2026-09-02 · unrecorded · migrated
+
+### D-R05 · Classification
+
+**Rule:** `classify()` turns a friend into the one derived value everything else reads, a `Classification` of days, pct, section and code, with `pct = minOf(1.0, days / cadence)` and the section each case below gives. The same pct draws the ring around the avatar, so the ring filling and the friend moving up the home list are one fact shown twice.
+
+**Why:** A new friend is a fresh start, not infinitely overdue.
+
+**Values:**
+
+| Case | Section |
+|---|---|
+| No logged reach-out | `RECENT`, with 0 days, pct 0 and code `new` |
+| pct below 0.33 | `RECENT` |
+| pct from 0.33 to below 1 | `COMING` |
+| pct 1 or more | `THINKING` |
+| Paused friend | `RECENT`, whatever its pct |
+
+**Evidence:** `classify()` (`Classify.kt:51-63`). Section 4, "Classifying a friend", holds the remaining detail of days and codes until it is migrated.
+
+**Acceptance:** With a 30-day cadence, a friend with no reach-out is `RECENT` with code `new`, and last reach-outs 9, 10, 29 and 30 days back give `RECENT`, `COMING`, `COMING` and `THINKING`; a paused friend 60 days past due is `RECENT`.
+
+**Since:** 2026-09-02 · unrecorded · migrated
+
+### D-R06 · Home section titles
+
+**Rule:** The home list shows each section under the title below, in the order below.
+
+**Values:**
+
+| Section | Title |
+|---|---|
+| `THINKING` | "Been a while" |
+| `COMING` | "In between" |
+| `RECENT` | "Recently in touch" |
+
+**Evidence:** `SECTION_TITLES`, `HomeModel.kt:30-32`. The owner chose this home on scored mockups, 2026-10-14 (appendix A.3).
+
+**Acceptance:** Home shows these exact titles, in this order, over the matching sections, and no title over an empty section.
+
+**Since:** 2026-10-14 · owner · migrated
+
+### D-R07 · Tags as cadence presets
+
+**Rule:** A tag carries its own `cadenceDays`. Picking a tag on the add screen copies its cadence onto the form, and dropping it again leaves the cadence as it is. Deleting a tag removes it from every friend and leaves their cadence as it was; undoing the deletion puts the tag back on each of them.
+
+**Evidence:** `toggleTag()` (`AddForm.kt:127-130`); `deleteTag()` (`Records.kt:164-178`); `deleteTagUndoably()` (`ListSheets.kt:51-68`).
+
+**Acceptance:** On a form with cadence 90, picking "Family" sets it to 30 and dropping "Family" leaves 30; deleting a tag two friends wear leaves both cadences unchanged, and its Undo puts the tag back on both.
+
+**Since:** 2026-10-10 · unrecorded · migrated
+
+### D-R08 · Starter tags
+
+**Rule:** A first install seeds the tags below, and only when the folder has no tag index at all, so a user who deletes every tag on purpose does not get them back.
+
+**Values:**
+
+| Tag | Cadence |
+|---|---|
+| "Family" | 30 days |
+| "Close friends" | 14 days |
+| "Friends" | 60 days |
+
+**Evidence:** `DEFAULT_TAGS` (`Config.kt:78-82`); `seedIfEmpty()` (`Records.kt:208-220`).
+
+**Acceptance:** A new, empty folder gets exactly these three tags; a folder whose tag index exists but lists no tags gets none.
+
+**Since:** 2026-10-22 · unrecorded · migrated
+
+### D-R09 · Groups
+
+**Rule:** A group is its own record type, with `memberIds` and `events`. An event is a title, a date and a recurrence of `once`, `monthly` or `yearly`. Deleting a group leaves its members untouched.
+
+**Evidence:** `Group`, `Models.kt:115-121`; `EVENT_RECURRENCE`, `Config.kt:27-31`; `deleteGroup()` (`Records.kt:195-200`).
+
+**Acceptance:** Deleting a group with two members leaves both members' records unchanged on disk.
+
+**Since:** 2026-09-02 · unrecorded · migrated
+
+### D-R10 · Archiving
+
+**Rule:** Archiving hides a friend without deleting them: an archived friend stays in storage and is left out of every list, reminder and widget. Settings, "Archived friends", restores them or deletes them for good.
+
+**Evidence:** `activeFriends()` (`Records.kt:122-123`), which every list, reminder and widget reads; `ArchivedSheet()` (`ListSheets.kt:153-184`).
+
+**Acceptance:** An archived friend is in no home section, search result, widget or scheduled reminder, and is listed under "Archived friends" with restore and delete.
+
+**Since:** 2026-09-02 · unrecorded · migrated
+
+### O-R11 · No network
+
+**Rule:** The app never opens a network connection: the manifest declares no `android.permission.INTERNET`, and each part below stays offline as its row says.
+
+**Why:** Without the permission the app is physically incapable of opening a connection, so nothing that phones home can be added by accident.
+
+**Values:**
+
+| Part | How it stays offline |
+|---|---|
+| Permission | no `INTERNET`; a manifest comment marks where it would be |
+| Cleartext | blocked by the network security config |
+| Fonts | bundled in `res/font`; no downloadable-fonts provider |
+| Icons | vector paths built in code |
+| Message links | `wa.me`, `t.me` and `signal.me` URLs are handed to another app with an intent, never fetched by this app; with no messaging app installed, the browser that opens one sees the friend's number |
+| Backup | `android:allowBackup="false"` and `data_extraction_rules.xml` keep the data out of Google Drive, `adb backup` and device-to-device transfer |
+
+**Evidence:** `android/app/src/main/AndroidManifest.xml:32-36`; `network_security_config.xml:8`; the fonts `Fredoka` (`Type.kt:20`) and `NunitoSans` (`Type.kt:25-28`); `AppIcon`, `Icons.kt:22`; `channelUrl()` (`MessageLinks.kt:11-22`), whose URL `viewIntent()` (`ShareIntents.kt:16`) hands on; the backup switches at `AndroidManifest.xml:73-74` and the exclusions at `data_extraction_rules.xml:19-29`. Section 6, "Manifest surface", holds the rest of the manifest until it is migrated. Not checked: no test reads the merged manifest of a release build, and none checks the cleartext or device-transfer rows.
+
+**Acceptance:** `BuildHygieneTest` passes `noInternetPermission()` and `backupIsOff()`, and the merged manifest of a release build has no `INTERNET` permission.
+
+**Since:** 2026-12-10 · owner · migrated
+
+### O-R12 · User-owned data folder
+
+**Rule:** There is no app-private database. Every write updates an in-memory cache at once and is queued to a file in a Storage Access Framework folder the user picks, laid out as below, and the app keeps a persistable grant to that folder. Until a folder is picked nothing persists.
+
+**Why:** The user owns the data. The intended folder is one a Syncthing fork already watches, which is how the same data reaches a second device.
+
+**Values:**
+
+| File | Holds |
+|---|---|
+| `friends/<id>.json` | one friend |
+| `tags/<id>.json` | one tag |
+| `groups/<id>.json` | one group |
+| four index and settings files | the indexes and settings in `INDEX_FILES` |
+| `avatars/<id>.b64` | one friend's photo |
+| `backups/forgetmenot-backup-<date>-<install tag>.json` | one backup per device per day; a second on the same day replaces the first |
+| `<kind>/<id>.lost-<stamp>.json` | the losing side of a conflict settled without the user; nothing reads it |
+| `<name>.tmp`, `<name>.bak` | a write in progress; left behind only by a write that died, then reused or cleared |
+| `fm_group_<id>.json` at the top | read only, for a group missing from `groups/` (an older layout) |
+
+The files are overwritten in place, not added beside the old ones, and the app settles Syncthing's `.sync-conflict-` copies itself (section 3).
+
+**Evidence:** `CachedStore.write()` (`CachedStore.kt:67-71`); `RECORD_DIRS` and `INDEX_FILES`, `StoragePaths.kt:21-32`; `avatarPath()` (`StoragePaths.kt:49`); the system folder picker, `pickContract()` (`SafFolder.kt:42`); the grant at `SafFolder.kt:83`; the backup name at `Backup.kt:71`; the lost copy at `Conflicts.kt:145`; the swap through `.tmp` and `.bak` at `SafFolder.kt:185-187`; the older group files at `CachedStore.kt:272`. Sections 2 and 3 hold the storage layer and conflict handling until they are migrated.
+
+**Acceptance:** With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage.
+
+**Since:** 2026-12-10 · owner · migrated
+
+### D-R13 · One Gradle build
+
+**Rule:** The whole app is the `:app` module, built by `./gradlew` from `android/`, with no second toolchain and no web assets to stage. Nothing generated is committed: Gradle output and machine-local settings are gitignored, and the only committed files a tool drew are the inputs below.
+
+**Values:**
+
+| Files | Drawn by |
+|---|---|
+| widget picker previews | `tools/widget-previews.py`, run by hand |
+| Roborazzi goldens under `src/test/screenshots/` | Roborazzi's record mode; its verify mode compares against them |
+
+**Evidence:** `android/settings.gradle:1`; `.gitignore:20-28`; `tools/widget-previews.py:2-5`.
+
+**Acceptance:** After a full build, `git status` shows no new untracked files, and `BuildHygieneTest` passes `theWebBuildIsGone()`.
+
+**Since:** 2026-12-10 · owner · migrated
+
+### D-R14 · Android API levels
+
+**Rule:** The app's API levels are set once, in `android/variables.gradle`, and read by `android/app/build.gradle`, with the values below.
+
+**Values:**
+
+| Level | Value |
+|---|---|
+| `minSdkVersion` | 30 |
+| `compileSdkVersion` | 36 |
+| `targetSdkVersion` | 36 |
+
+**Evidence:** `android/variables.gradle:4-6`; `android/app/build.gradle:11-16`.
+
+**Acceptance:** `android/variables.gradle` holds these three values and `android/app/build.gradle` sets none of its own.
+
+**Since:** 2026-12-10 · owner · migrated
+
+### O-R15 · Confirmations and undo
+
+**Rule:** A question asks first only before what cannot be undone. The deletions that can be undone act at once, show a toast with Undo, and go on the recent-changes list. Each action is handled as its row says.
+
+**Why:** A slip stays reversible without a dialog in front of every tap.
+
+**Values:**
+
+| Action | Handling |
+|---|---|
+| Delete a friend for good | asks first |
+| Delete a group | asks first |
+| Replace this device's data with a backup | asks first |
+| Keep one side of a conflict | asks first |
+| Archive a friend | acts at once; on recent changes |
+| Delete a tag | acts at once; on recent changes |
+| Delete a group event | acts at once; on recent changes |
+| Remove a reach-out | acts at once; on recent changes |
+| Remove a gift idea, a date or the next thing to ask | acts at once; on recent changes |
+
+**Evidence:** The question is `AskState`, `AskSheet.kt:42-48`; it is asked at `ListSheets.kt:175`, `SettingsActions.kt:65` and `ConflictsSheet.kt:101`. The delete-group question is a separate stand-in dialog, `ConfirmDeleteDialog()` (`GroupSheets.kt:272`), shown at `GroupDetailScreen.kt:191-203`. `archiveFriend()` (`DetailActions.kt:97-109`); `deleteEvent()` (`GroupDetailScreen.kt:88-99`); `clearAskNext()`, `removeGift()`, `removeDate()` and `removeContact()` (`DetailActions.kt:26-77`); `RecentChanges`, `Feedback.kt:83-84`; the toast's Undo, `Toaster.showWithUndo()` at `DetailActions.kt:108`. The owner chose the recent-changes list on scored mockups, 2026-10-14 (appendix A.3). Section 9, "Non-goals", holds what the list keeps until it is migrated.
+
+**Acceptance:** Each "asks first" action shows the question and changes nothing when it is cancelled; each "acts at once" action shows no question, shows a toast with Undo, and can be undone from Settings, "Recent changes".
+
+**Not:** A question before archiving, deleting a tag or deleting a group event: it put a dialog in front of every tap. One toast per action as the only undo: it scored below the list on the 2026-10-14 mockups.
+
+**Since:** 2026-12-10 · owner · migrated
+
+### O-R16 · First-run permission asks
+
+**Rule:** The permission asks are queued behind the home screen: home starts the onboarding queue once per process, after it is first up, and runs the steps below in order. Each step checks its own status, skips itself if already satisfied, and is marked seen however it is dismissed, so it is asked once per install. Settings keeps a tap-to-fix row for each, and is the only place exact alarms are asked for.
+
+**Why:** With one nudge per step, a few hours of reminder drift does not earn a third prompt in a row.
+
+**Values:**
+
+| Order | Step |
+|---|---|
+| 1 | sync folder |
+| 2 | notifications |
+
+**Evidence:** `HomeScreen.kt:228-236`; `OnboardingStep`, `Onboarding.kt:27-40`; `onboardingQueue()` (`Onboarding.kt:43-54`); `SettingsScreen.kt:202`. Exact alarms left the queue 2026-10-14 (appendix A.3). Section 4 holds the rest of the permission handling until it is migrated.
+
+**Acceptance:** On a fresh install with both permissions missing, home shows the folder step and then the notifications step, once each; a step that was dismissed does not come back after a restart; no first-run step asks for exact alarms.
+
+**Not:** An exact-alarm step in the onboarding queue: a third prompt in a row for a few hours of drift.
+
+**Since:** 2026-12-10 · owner · migrated
+
+### D-R17 · No-folder banner
+
+**Rule:** Until a folder is chosen, home shows a banner saying nothing is saved, which opens the folder picker. Home checks when its data changes, on resume and after a pick, until it has seen a folder, then stops checking for the rest of the process.
+
+**Evidence:** The check, `HomeScreen.kt:195-204`; the banner, `HomeScreen.kt:289-291`; `folderSeen`, `HomeModel.kt:114-115`.
+
+**Acceptance:** With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes and does not come back before the process ends.
+
+**Since:** 2026-12-10 · owner · migrated
+
+### D-R32 · Testing owner rules
+
+**Rule:** Owner rules can be put to the test with the relevant skills.
+
+**Acceptance:** none: a working practice, not a property of the app.
+
+**Since:** 2026-12-10 · owner · own words
 
 ## 2. Data model and storage
 
@@ -2099,8 +2230,8 @@ adds the screenshot tasks below.
 
 `android/` is hand-written and committed in full: the Gradle wrapper (`gradlew`, `gradlew.bat`,
 `gradle-wrapper.jar`, `gradle-wrapper.properties`), `settings.gradle` (one line, `include ':app'`),
-the two top-level build scripts, `gradle.properties`, `variables.gradle`, the shared debug
-keystore, and everything under `android/app/` — sources, resources, manifest, keep rules, the
+the two top-level build scripts, `gradle.properties`, `variables.gradle`, and everything
+under `android/app/` — sources, resources, manifest, keep rules, the
 JVM tests and their committed screenshot goldens. Nothing in it is generated from anything else,
 so a fresh checkout builds with Gradle alone and an edit is made where the file lives.
 `android/gradlew` is tracked mode `100755`, so a POSIX clone gets its execute bit.
@@ -2111,8 +2242,8 @@ What a clean checkout does *not* have, ignored by the root `.gitignore` and `and
   renders and diffs), and the `*.apk`/`*.aab` patterns.
 - Gradle and Kotlin state: `android/.gradle/` and `android/.kotlin/`.
 - `android/local.properties` — the SDK path, per machine (above).
-- `android/keystore.properties`, and every `*.keystore`/`*.jks` except the shared debug key —
-  the release signing material (below).
+- `android/keystore.properties`, every `*.keystore`/`*.jks`, and `android/keystores/` with the
+  shared debug key — the signing material (below).
 
 Those two files are being tidied in P7, so they are cited here by name only.
 
@@ -2164,7 +2295,7 @@ into a fresh `keystore.properties`, since only a release build shrinks and a bro
 shows up nowhere else. If any step fails, the job uploads `app/build/outputs/roborazzi/` as the
 `roborazzi-diffs` artifact: when Linux rendering differs past the tolerance, those are the
 runner's own renders, and committing them re-baselines. The runner image supplies the Android
-SDK through `ANDROID_HOME`, and the debug keystore is committed, so the job needs no secrets.
+SDK through `ANDROID_HOME`, and its debug build signs with AGP's own per-machine key, so the job needs no secrets.
 
 ### What `SpecCitationsTest` catches
 
@@ -2496,6 +2627,229 @@ are static images, drawn once, and a placed widget switches to the app's skin at
   verified on a device (A.3). CI runs `./gradlew assembleDebug testDebugUnitTest
   -Proborazzi.test.verify=true` and an R8 `assembleRelease` (section 8). Behaviour is still
   verified by install-and-look on a real device.
+
+## 10. Structure and navigation
+
+### D-R18 · Package layout
+
+**Rule:** All source is in the one module, `:app`, under `android/app/src/main/java/com/hazia/forgetmenot/`, split into the packages below by what may depend on what. `domain/` is pure Kotlin with no Android imports.
+
+**Values:**
+
+| Package | Holds |
+|---|---|
+| `domain/` | the record models (`Models.kt`), the constants (`Config.kt`), `classify()`, dates, merging, reminder arithmetic, text (ids, vCard, iCalendar), share text, backup validation |
+| `data/` | `CachedStore.kt`, `SafFolder.kt`, `FolderFs.kt`, `StoragePaths.kt`, `Records.kt`, `Conflicts.kt`, `SyncSession.kt`, `Backup.kt` |
+| `reminders/` | the scheduler, the exact-alarm check, the notification receiver and its buttons, the boot receiver |
+| `integrations/` | the contacts provider, the Photo Picker and avatar decoding, message links, the share and calendar intents |
+| `widget/` | the three Glance home-screen widgets and the summary they read |
+| `ui/theme/` | colours, sizes, type and the theme tokens |
+| `ui/screens/<name>/` | one package per screen: `home`, `detail`, `add`, `settings`, `groups` (with group detail and its three sheets) |
+| `ui/sheets/` | the shared sheets and their machinery, including `ConflictsSheet.kt`, which is not `data/Conflicts.kt` |
+
+**Evidence:** `android/settings.gradle:1`.
+
+**Acceptance:** No file under `domain/` imports from `android.` or `androidx.`.
+
+**Since:** 2026-10-22 · unrecorded · migrated
+
+### D-R19 · Dependency wiring
+
+**Rule:** Wiring is manual dependency injection. One `AppContainer` per process holds the store, records, reminder scheduler, widget pusher, conflicts, backup and sync session as lazy members, reached through `AppContainer.from()` rather than a custom Application class, so receivers and widgets that run without the activity get the same objects. Its `started` is the cold-start load, run once per process, and the conflict scan follows it in the background.
+
+**Evidence:** `AppContainer` (`AppContainer.kt:23-31`); `AppContainer.from()` (`AppContainer.kt:65-68`); `started` (`AppContainer.kt:53-60`).
+
+**Acceptance:** The manifest names no custom `Application` class, and nothing outside `AppContainer` constructs the members it holds.
+
+**Since:** 2026-10-22 · unrecorded · migrated
+
+### D-R20 · Single activity
+
+**Rule:** `MainActivity` is a plain `ComponentActivity`, the only activity, with `launchMode="singleTask"`. It holds the system splash until the cold-start load is done, then sets the Compose content: the theme, the navigation host and the one app-wide toast. Every `onResume()` reschedules the reminders and pushes the widgets, and `onNewIntent()` takes a widget's `forgetmenot://friend/<id>` while the app is running.
+
+**Evidence:** `MainActivity` (`MainActivity.kt:38`); `installSplashScreen()` (`MainActivity.kt:54-56`); `onResume()` (`MainActivity.kt:114-123`); `onNewIntent()` (`MainActivity.kt:126-130`).
+
+**Acceptance:** The manifest declares one activity, and tapping a widget row while the app is open shows that friend without a second activity instance.
+
+**Since:** 2026-10-22 · unrecorded · migrated
+
+### D-R21 · Navigation graph
+
+**Rule:** `ui/AppNavHost.kt` is the navigation graph, built with Navigation Compose and typed routes (kotlinx.serialization): one route class and one `composable<…>` line per screen, each reserved for its screen, so a change to one screen edits only its own line. `friendIdFromUrl()` checks a deep link's id before the graph navigates to it.
+
+**Why:** Changes to two screens, made in parallel sessions, never touch adjacent lines.
+
+**Evidence:** The route classes at `AppNavHost.kt:27-33` and the `composable<…>` lines at `AppNavHost.kt:66-74`; `friendIdFromUrl()` (`AppNavHost.kt:43-48`). `CLAUDE.md` gives the same rule to sessions, under "Avoiding conflicts between parallel sessions".
+
+**Acceptance:** `DeepLinkTest.kt` passes, and a change to one screen's navigation edits only that screen's route class and `composable<…>` line.
+
+**Since:** 2026-10-22 · unrecorded · migrated
+
+### D-R22 · Screens
+
+**Rule:** The app has the six screens below, one route each; home is the start destination.
+
+**Values:**
+
+| Route | Shows |
+|---|---|
+| `HomeRoute` | search; the three sections, or with Smaller home on, the three people most worth a hello and "Show everyone"; a Log button per row; Add friend, Groups and Settings in the top bar; a full-width "Add a friend" while the list is empty; the no-folder, read-only, sync-conflict and reminders-off banners; pull-to-refresh |
+| `FriendRoute(id)` | avatar ring; last in touch and where the friend stands against their cadence ("Due 9 days ago", "Due in 5 days", from `dueStatus()`); tags; "Log today" and "Earlier…"; Message, Plan something and Share; what to ask next time; how you met; birthday with "Mark as wished", anniversary and the friend's own dates; gift ideas; cadence; the pause switch and pause-until date; any snooze; the reach-out history; notes with their filter chips; Archive |
+| `AddRoute(editId)` | adding and editing; a non-null `editId` is the friend being edited |
+| `SettingsRoute` | theme; Smaller home; recent changes; archived friends; quiet mode; notification, exact-alarm and battery status, with a state that holds reminders back drawn in the warn colour and "tap to fix"; tag check-in defaults; sync folder and conflicts; backup export and import; version |
+| `GroupsRoute` | the list of groups, each with a one-line next-event teaser |
+| `GroupDetailRoute(id)` | members, events, rename, delete |
+
+**Evidence:** The route classes at `AppNavHost.kt:27-33`.
+
+**Acceptance:** `HomeScreenTest.kt`, `DetailScreenTest.kt`, `AddScreenTest.kt`, `SettingsScreenTest.kt`, `GroupsScreenTest.kt` and `GroupDetailScreenTest.kt` pass, each driving its screen's row.
+
+**Since:** 2026-10-22 · unrecorded · migrated
+
+### D-R23 · Add friend placement
+
+**Rule:** Add friend is a button in the home top bar.
+
+**Evidence:** The layout critique of 2026-11-21 moved it there.
+
+**Acceptance:** Home has no floating button, and with the keyboard up during a search every result's Log button can be tapped.
+
+**Not:** A floating action button: it sat on the Log column, over the lowest row's Log at rest and, with the keyboard up during a search, over most of a result's Log.
+
+**Since:** 2026-11-21 · unrecorded · migrated
+
+### D-R24 · Back stack
+
+**Rule:** The back stack is the navigation library's: each forward move is a `navigate()`, and back, from the system gesture or a screen's own back button, pops it; from home it leaves the app. Back and save from each screen go where the row below says.
+
+**Values:**
+
+| Screen | Back or save goes to |
+|---|---|
+| Groups | home, the only way in |
+| Group detail | groups, the only way in |
+| Add, for a new friend | home, on back or save |
+| Add, editing a friend | that friend, on back or save |
+| A friend opened from a group's member list | that group |
+| A friend opened from a widget | the friend is shown with `launchSingleTop`, so a second tap does not stack it twice |
+
+**Evidence:** `AddDestination.kt:18-22`, `GroupsDestinations.kt:15-17`; `FriendDestination()` (`FriendDestination.kt:16-27`); `AppNavHost()` (`AppNavHost.kt:60-64`).
+
+**Acceptance:** `AddDestinationTest.kt` and `DeepLinkTest.kt` pass, and back from each row's screen lands where the row says.
+
+**Not:** A hand-wired back map, as the web build had: the stack reproduces it by construction and does better on the friend screen.
+
+**Since:** 2026-10-22 · unrecorded · migrated
+
+### D-R25 · Add form state
+
+**Rule:** The add form is seeded once per visit and kept in a ViewModel scoped to that back-stack entry, so recomposition, rotation, a resume or a resolved conflict never clobber half-typed fields. A new visit is a new entry with a freshly seeded form.
+
+**Evidence:** `AddVisit`, `AddDestination.kt:15-16`.
+
+**Acceptance:** A name typed on the add form survives a rotation and a resume; leaving the add screen and opening it again starts from a freshly seeded form.
+
+**Since:** 2026-10-22 · unrecorded · migrated
+
+### D-R26 · Overlay sheets
+
+**Rule:** Everything else that looks like a screen is an overlay sheet drawn over the current one, and none is a route. Each is a Material modal bottom sheet with a heading and a Close button, framed by `AppSheet()`. A sheet lives in `ui/sheets/` unless only one screen opens it; then it lives with that screen, as the rows below say.
+
+**Values:**
+
+| Sheets | Live in |
+|---|---|
+| cadence picker, log-date picker, add a date, reach-out kind, add-note, theme, tag defaults, archived friends, recent changes, sync conflicts, contacts import, the question sheet | `ui/sheets/` |
+| onboarding prompt | home |
+| group edit, group members, group event | the groups screens |
+
+**Evidence:** `AppSheet()` (`SheetCore.kt:106-128`); the group sheets at `GroupSheets.kt:61-64`.
+
+**Acceptance:** `SheetsUiTest.kt` and `SheetAccessibilityTest.kt` pass, and no sheet has a route in `AppNavHost.kt`.
+
+**Since:** 2026-10-22 · unrecorded · migrated
+
+### D-R27 · Tests
+
+**Rule:** The tests are JVM unit tests under `android/app/src/test/`, mirroring the main packages and run by `testDebugUnitTest`. Each kind of code is tested as its row says.
+
+**Values:**
+
+| Code | Tested by |
+|---|---|
+| pure logic | direct unit tests |
+| screens, sheets, widgets, the scheduler | Robolectric |
+| the palette screenshots in `ui/theme` | Roborazzi, against the PNGs committed under `src/test/screenshots/` |
+| this spec's citations | `SpecCitationsTest`, every `file:line` above the appendix |
+| the manifest, and nothing of the web build left | `BuildHygieneTest` |
+
+**Evidence:** `nothingNamesTheOldRuntime()` (`BuildHygieneTest.kt:43-64`).
+
+**Acceptance:** `./gradlew testDebugUnitTest -Proborazzi.test.verify=true` passes in CI.
+
+**Since:** 2026-10-22 · unrecorded · migrated
+
+## Acceptance list
+
+- R01 · Jobs: Each job can be done from the screens in R22, and its row's result holds.
+- R02 · Cadence: A friend saved with no `cadenceDays`, or with 0 or a negative value, classifies and schedules as a 90-day friend; the cadence sheet offers exactly the six presets.
+- R03 · Reach-out log: Each row's control adds or removes exactly one entry in `contacts`; adding a friend with a first note, or adding a note later, leaves `contacts` unchanged.
+- R04 · Notes: The detail screen shows the three chips with "All time" selected on opening, and each chip shows the notes its row names.
+- R05 · Classification: With a 30-day cadence, a friend with no reach-out is `RECENT` with code `new`, and last reach-outs 9, 10, 29 and 30 days back give `RECENT`, `COMING`, `COMING` and `THINKING`; a paused friend 60 days past due is `RECENT`.
+- R06 · Home section titles: Home shows these exact titles, in this order, over the matching sections, and no title over an empty section.
+- R07 · Tags as cadence presets: On a form with cadence 90, picking "Family" sets it to 30 and dropping "Family" leaves 30; deleting a tag two friends wear leaves both cadences unchanged, and its Undo puts the tag back on both.
+- R08 · Starter tags: A new, empty folder gets exactly these three tags; a folder whose tag index exists but lists no tags gets none.
+- R09 · Groups: Deleting a group with two members leaves both members' records unchanged on disk.
+- R10 · Archiving: An archived friend is in no home section, search result, widget or scheduled reminder, and is listed under "Archived friends" with restore and delete.
+- R11 · No network: `BuildHygieneTest` passes `noInternetPermission()` and `backupIsOff()`, and the merged manifest of a release build has no `INTERNET` permission.
+- R12 · User-owned data folder: With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage.
+- R13 · One Gradle build: After a full build, `git status` shows no new untracked files, and `BuildHygieneTest` passes `theWebBuildIsGone()`.
+- R14 · Android API levels: `android/variables.gradle` holds these three values and `android/app/build.gradle` sets none of its own.
+- R15 · Confirmations and undo: Each "asks first" action shows the question and changes nothing when it is cancelled; each "acts at once" action shows no question, shows a toast with Undo, and can be undone from Settings, "Recent changes".
+- R16 · First-run permission asks: On a fresh install with both permissions missing, home shows the folder step and then the notifications step, once each; a step that was dismissed does not come back after a restart; no first-run step asks for exact alarms.
+- R17 · No-folder banner: With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes and does not come back before the process ends.
+- R18 · Package layout: No file under `domain/` imports from `android.` or `androidx.`.
+- R19 · Dependency wiring: The manifest names no custom `Application` class, and nothing outside `AppContainer` constructs the members it holds.
+- R20 · Single activity: The manifest declares one activity, and tapping a widget row while the app is open shows that friend without a second activity instance.
+- R21 · Navigation graph: `DeepLinkTest.kt` passes, and a change to one screen's navigation edits only that screen's route class and `composable<…>` line.
+- R22 · Screens: `HomeScreenTest.kt`, `DetailScreenTest.kt`, `AddScreenTest.kt`, `SettingsScreenTest.kt`, `GroupsScreenTest.kt` and `GroupDetailScreenTest.kt` pass, each driving its screen's row.
+- R23 · Add friend placement: Home has no floating button, and with the keyboard up during a search every result's Log button can be tapped.
+- R24 · Back stack: `AddDestinationTest.kt` and `DeepLinkTest.kt` pass, and back from each row's screen lands where the row says.
+- R25 · Add form state: A name typed on the add form survives a rotation and a resume; leaving the add screen and opening it again starts from a freshly seeded form.
+- R26 · Overlay sheets: `SheetsUiTest.kt` and `SheetAccessibilityTest.kt` pass, and no sheet has a route in `AppNavHost.kt`.
+- R27 · Tests: `./gradlew testDebugUnitTest -Proborazzi.test.verify=true` passes in CI.
+
+## Out of scope
+
+### D-R28 · Accounts and servers
+
+**Rule:** There is no account, no sign-in and no server; nothing in the code has a concept of a user identity.
+
+**Why:** The app has no network (R11), and the user's own sync tool moves their files (R30).
+
+**Acceptance:** none: a scope boundary; R11's checks cover the network side.
+
+**Since:** 2026-09-02 · unrecorded · migrated
+
+### D-R29 · Analytics and telemetry
+
+**Rule:** There is no analytics, telemetry, crash reporting or remote configuration.
+
+**Why:** The missing `INTERNET` permission (R11) makes all of it unimplementable rather than merely absent.
+
+**Acceptance:** none: it follows from R11, whose checks cover it.
+
+**Since:** 2026-09-02 · unrecorded · migrated
+
+### D-R30 · Sync of its own
+
+**Rule:** The app has no sync of its own: syncing is left to whatever the user already runs over the folder they picked.
+
+**Why:** The data lives in the user's own folder (R12).
+
+**Acceptance:** none: a scope boundary.
+
+**Since:** 2026-09-02 · unrecorded · migrated
 
 ---
 

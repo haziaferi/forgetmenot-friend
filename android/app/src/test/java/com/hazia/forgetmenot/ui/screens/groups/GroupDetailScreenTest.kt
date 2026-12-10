@@ -40,7 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// SPEC §1 Screens, `group-detail`: members, events, rename, delete (renderGroupDetail() and the
+// SPEC:R22, `group-detail`: members, events, rename, delete (renderGroupDetail() and the
 // three group sheets, www/js/screens/groups.js:38-214).
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h720dp-xhdpi")

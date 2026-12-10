@@ -55,7 +55,7 @@ import org.robolectric.annotation.Config
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-// SPEC §1 Screens, `detail` (renderDetail(), www/js/screens/detail.js): one friend, every row,
+// SPEC:R22, `detail` (renderDetail(), www/js/screens/detail.js): one friend, every row,
 // and what each tap writes. Saves go through Records, so TestEnv sees the reschedule (P3) and
 // the folder sees the file (P2); in a read-only session it sees neither (I6).
 @RunWith(RobolectricTestRunner::class)

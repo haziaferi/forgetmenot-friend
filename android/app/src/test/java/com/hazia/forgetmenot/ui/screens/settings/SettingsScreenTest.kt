@@ -51,7 +51,7 @@ class FakePlatform(
     override val appVersion = "9.9.9"
 }
 
-/** SPEC §1 "Screens", settings: every row, its value, and what a tap does. */
+/** SPEC:R22, settings: every row, its value, and what a tap does. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class SettingsScreenTest {

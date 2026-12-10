@@ -47,7 +47,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** SPEC §1 "Screens", home: every home behaviour, driven through the screen. */
+/** SPEC:R22, home: every home behaviour, driven through the screen. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class HomeScreenTest {
