@@ -266,7 +266,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 ### O-R12 · User-owned data folder
 
-**Rule:** There is no app-private database. Every write updates an in-memory cache at once and is queued to a file in a Storage Access Framework folder the user picks, laid out as below, and the app keeps a persistable grant to that folder. Until a folder is picked no record persists. The one thing the app keeps on the device itself is which first-run steps were seen, so a step dismissed before a folder is picked is not asked again; the widget summary and the reminder plan are also kept on the device, but they are built from the folder and are empty when there is none.
+**Rule:** There is no app-private database. Every write updates an in-memory cache at once and is queued to a file in a Storage Access Framework folder the user picks, laid out as below, and the app keeps a persistable grant to that folder. Until a folder is picked no record persists. Outside the folder the app keeps only the device state in the second table below, never a record.
 
 **Why:** The user owns the data. The intended folder is one a Syncthing fork already watches, which is how the same data reaches a second device.
 
@@ -286,7 +286,16 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 The files are overwritten in place, not added beside the old ones, and the app settles Syncthing's `.sync-conflict-` copies itself (section 3).
 
-**Evidence:** `CachedStore.write()` (`CachedStore.kt:67-71`); `RECORD_DIRS` and `INDEX_FILES`, `StoragePaths.kt:21-32`; `avatarPath()` (`StoragePaths.kt:49`); the system folder picker, `pickContract()` (`SafFolder.kt:42`); the grant at `SafFolder.kt:83`; the backup name at `Backup.kt:71`; the lost copy at `Conflicts.kt:145`; the swap through `.tmp` and `.bak` at `SafFolder.kt:185-187`; the older group files at `CachedStore.kt:272`; the seen steps, `PrefsOnboardingMemory` (`Onboarding.kt:123`); the empty summary and plan, `WidgetPusher.kt:41` and `ReminderScheduler.kt:57`. Sections 2 and 3 hold the storage layer and conflict handling until they are migrated.
+| Kept on the device | Holds |
+|---|---|
+| `sync_folder` preferences | which folder was picked |
+| `install` preferences | a random tag for backup file names |
+| `forgetmenot_onboarding` preferences | which first-run steps were seen, so one dismissed before a folder is picked is not asked again |
+| widget preferences | the widget summary and theme, built from the folder; the summary is written empty with no folder |
+| `reminders` preferences | the reminder plan and the reminders already shown; with no folder, the next reschedule while notifications are on clears the plan |
+| `cacheDir/shared/` | the last file handed to the share sheet, cleared at the next share |
+
+**Evidence:** `CachedStore.write()` (`CachedStore.kt:67-71`); `RECORD_DIRS` and `INDEX_FILES`, `StoragePaths.kt:21-32`; `avatarPath()` (`StoragePaths.kt:49`); the system folder picker, `pickContract()` (`SafFolder.kt:42`); the grant at `SafFolder.kt:83`; the backup name at `Backup.kt:71`; the lost copy at `Conflicts.kt:145`; the swap through `.tmp` and `.bak` at `SafFolder.kt:185-187`; the older group files at `CachedStore.kt:272`; the device state: `SafFolder.kt:30-31`, `InstallTag.kt:14-15`, `PrefsOnboardingMemory` (`Onboarding.kt:123`), `widgetPrefs()` (`WidgetData.kt:149`), `ReminderScheduler.kt:162-169`, `prepareShareFile()` (`ShareIntents.kt:41-44`); the empty summary and plan, `WidgetPusher.kt:41` and `ReminderScheduler.kt:57`. Not checked: no test lists the app's preference files, so a new one would not be noticed. Sections 2 and 3 hold the storage layer and conflict handling until they are migrated.
 
 **Acceptance:** With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage.
 
@@ -511,7 +520,7 @@ The keys are only names: there is no database and no key-value store behind them
 is the cache in `CachedStore`, a `LinkedHashMap` of key to the record's JSON as the file holds it
 (`CachedStore.kt:42`), mirrored to files in the sync folder. Values stay `JsonElement`s so a field
 this build does not know survives a load and save; `Records` decodes them into the models on
-read. (SharedPreferences hold only the folder grant and the widget summary, never records.)
+read. (SharedPreferences hold only device state, never records; R12 lists it.)
 Everything else reads and writes through three synchronous calls:
 
 - `read(key)` (`CachedStore.kt:63`) — the cached value, or `null` when the key is absent;

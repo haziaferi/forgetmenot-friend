@@ -49,5 +49,5 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-10 · R13 · changed · skill check: .gitignore citation corrected to lines 20-28 · owner
 - 2026-12-10 · R15 · changed · skill check: Undo toast and detail-screen removals stated; delete-group dialog cited · owner
 - 2026-12-10 · R17 · changed · skill check: when home checks for a folder, stated as the code does it · owner
-- 2026-12-10 · R12 · changed · the seen first-run steps are kept on the device; the widget summary and reminder plan are empty with no folder · owner
+- 2026-12-10 · R12 · changed · the device state kept outside the folder listed (folder pointer, install tag, seen first-run steps, widget and reminder state, share cache) · owner
 - 2026-12-10 · R17 · changed · home checks again on every resume and pick, so a lost grant brings the banner back · owner
