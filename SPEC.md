@@ -255,10 +255,10 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | Cleartext | blocked by the network security config |
 | Fonts | bundled in `res/font`; no downloadable-fonts provider |
 | Icons | vector paths built in code |
-| Message links | `wa.me`, `t.me` and `signal.me` URLs are handed to another app with an intent, never fetched |
+| Message links | `wa.me`, `t.me` and `signal.me` URLs are handed to another app with an intent, never fetched by this app; with no messaging app installed, the browser that opens one sees the friend's number |
 | Backup | `android:allowBackup="false"` and `data_extraction_rules.xml` keep the data out of Google Drive, `adb backup` and device-to-device transfer |
 
-**Evidence:** `android/app/src/main/AndroidManifest.xml:32-36`; `network_security_config.xml:8`; the fonts `Fredoka` (`Type.kt:20`) and `NunitoSans` (`Type.kt:25-28`); `AppIcon`, `Icons.kt:22`; `channelUrl()` (`MessageLinks.kt:11-20`). Section 6, "Manifest surface", holds the rest of the manifest until it is migrated.
+**Evidence:** `android/app/src/main/AndroidManifest.xml:32-36`; `network_security_config.xml:8`; the fonts `Fredoka` (`Type.kt:20`) and `NunitoSans` (`Type.kt:25-28`); `AppIcon`, `Icons.kt:22`; `channelUrl()` (`MessageLinks.kt:11-22`), whose URL `viewIntent()` (`ShareIntents.kt:16`) hands on; the backup switches at `AndroidManifest.xml:73-74` and the exclusions at `data_extraction_rules.xml:19-29`. Section 6, "Manifest surface", holds the rest of the manifest until it is migrated. Not checked: no test reads the merged manifest of a release build, and none checks the cleartext or device-transfer rows.
 
 **Acceptance:** `BuildHygieneTest` passes `noInternetPermission()` and `backupIsOff()`, and the merged manifest of a release build has no `INTERNET` permission.
 
@@ -279,8 +279,14 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | `groups/<id>.json` | one group |
 | four index and settings files | the indexes and settings in `INDEX_FILES` |
 | `avatars/<id>.b64` | one friend's photo |
+| `backups/forgetmenot-backup-<date>-<install tag>.json` | one backup per device per day; a second on the same day replaces the first |
+| `<kind>/<id>.lost-<stamp>.json` | the losing side of a conflict settled without the user; nothing reads it |
+| `<name>.tmp`, `<name>.bak` | a write in progress; left behind only by a write that died, then reused or cleared |
+| `fm_group_<id>.json` at the top | read only, for a group missing from `groups/` (an older layout) |
 
-**Evidence:** `CachedStore.write()` (`CachedStore.kt:67-71`); `RECORD_DIRS` and `INDEX_FILES`, `StoragePaths.kt:21-32`; `avatarPath()` (`StoragePaths.kt:49`); the system folder picker, `pickContract()` (`SafFolder.kt:42`); the grant at `SafFolder.kt:83`. Sections 2 and 3 hold the storage layer and conflict handling until they are migrated.
+The files are overwritten in place, not added beside the old ones, and the app settles Syncthing's `.sync-conflict-` copies itself (section 3).
+
+**Evidence:** `CachedStore.write()` (`CachedStore.kt:67-71`); `RECORD_DIRS` and `INDEX_FILES`, `StoragePaths.kt:21-32`; `avatarPath()` (`StoragePaths.kt:49`); the system folder picker, `pickContract()` (`SafFolder.kt:42`); the grant at `SafFolder.kt:83`; the backup name at `Backup.kt:71`; the lost copy at `Conflicts.kt:145`; the swap through `.tmp` and `.bak` at `SafFolder.kt:185-187`; the older group files at `CachedStore.kt:272`. Sections 2 and 3 hold the storage layer and conflict handling until they are migrated.
 
 **Acceptance:** With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage.
 
@@ -297,7 +303,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | widget picker previews | `tools/widget-previews.py`, run by hand |
 | Roborazzi goldens under `src/test/screenshots/` | Roborazzi's record mode; its verify mode compares against them |
 
-**Evidence:** `android/settings.gradle:1`; `.gitignore:12-18`; `tools/widget-previews.py:2-5`.
+**Evidence:** `android/settings.gradle:1`; `.gitignore:20-28`; `tools/widget-previews.py:2-5`.
 
 **Acceptance:** After a full build, `git status` shows no new untracked files, and `BuildHygieneTest` passes `theWebBuildIsGone()`.
 
@@ -323,7 +329,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 ### O-R15 · Confirmations and undo
 
-**Rule:** A question asks first only before what cannot be undone; the deletions that can be undone act at once and go on the recent-changes list. Each action is handled as its row says.
+**Rule:** A question asks first only before what cannot be undone. The deletions that can be undone act at once, show a toast with Undo, and go on the recent-changes list. Each action is handled as its row says.
 
 **Why:** A slip stays reversible without a dialog in front of every tap.
 
@@ -338,10 +344,12 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | Archive a friend | acts at once; on recent changes |
 | Delete a tag | acts at once; on recent changes |
 | Delete a group event | acts at once; on recent changes |
+| Remove a reach-out | acts at once; on recent changes |
+| Remove a gift idea, a date or the next thing to ask | acts at once; on recent changes |
 
-**Evidence:** The question is `AskState`, `AskSheet.kt:42-48`; it is asked at `ListSheets.kt:175`, `GroupSheets.kt:267-271`, `SettingsActions.kt:65` and `ConflictsSheet.kt:101`. `archiveFriend()` (`DetailActions.kt:97-109`); `deleteEvent()` (`GroupDetailScreen.kt:88-99`); `RecentChanges`, `Feedback.kt:83-84`. The owner chose the recent-changes list on scored mockups, 2026-10-14 (appendix A.3). Section 9, "Non-goals", holds what the list keeps until it is migrated.
+**Evidence:** The question is `AskState`, `AskSheet.kt:42-48`; it is asked at `ListSheets.kt:175`, `SettingsActions.kt:65` and `ConflictsSheet.kt:101`. The delete-group question is a separate stand-in dialog, `ConfirmDeleteDialog()` (`GroupSheets.kt:272`), shown at `GroupDetailScreen.kt:191-203`. `archiveFriend()` (`DetailActions.kt:97-109`); `deleteEvent()` (`GroupDetailScreen.kt:88-99`); `clearAskNext()`, `removeGift()`, `removeDate()` and `removeContact()` (`DetailActions.kt:26-77`); `RecentChanges`, `Feedback.kt:83-84`; the toast's Undo, `Toaster.showWithUndo()` at `DetailActions.kt:108`. The owner chose the recent-changes list on scored mockups, 2026-10-14 (appendix A.3). Section 9, "Non-goals", holds what the list keeps until it is migrated.
 
-**Acceptance:** Each "asks first" action shows the question and changes nothing when it is cancelled; each "acts at once" action shows no question and can be undone from Settings, "Recent changes".
+**Acceptance:** Each "asks first" action shows the question and changes nothing when it is cancelled; each "acts at once" action shows no question, shows a toast with Undo, and can be undone from Settings, "Recent changes".
 
 **Not:** A question before archiving, deleting a tag or deleting a group event: it put a dialog in front of every tap. One toast per action as the only undo: it scored below the list on the 2026-10-14 mockups.
 
@@ -370,13 +378,13 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 ### D-R17 · No-folder banner
 
-**Rule:** Until a folder is chosen, home shows a banner saying nothing is saved, which opens the folder picker. Home checks on each render and resume until it has seen a folder, then stops checking for the rest of the process.
+**Rule:** Until a folder is chosen, home shows a banner saying nothing is saved, which opens the folder picker. Home checks when its data changes, on resume and after a pick, until it has seen a folder, then stops checking for the rest of the process.
 
-**Evidence:** `HomeScreen.kt:287-291`; `folderSeen`, `HomeModel.kt:114-115`.
+**Evidence:** The check, `HomeScreen.kt:195-204`; the banner, `HomeScreen.kt:289-291`; `folderSeen`, `HomeModel.kt:114-115`.
 
 **Acceptance:** With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes and does not come back before the process ends.
 
-**Since:** 2026-10-14 · owner · migrated
+**Since:** 2026-12-10 · owner · migrated
 
 ### D-R32 · Testing owner rules
 
@@ -2222,8 +2230,8 @@ adds the screenshot tasks below.
 
 `android/` is hand-written and committed in full: the Gradle wrapper (`gradlew`, `gradlew.bat`,
 `gradle-wrapper.jar`, `gradle-wrapper.properties`), `settings.gradle` (one line, `include ':app'`),
-the two top-level build scripts, `gradle.properties`, `variables.gradle`, the shared debug
-keystore, and everything under `android/app/` — sources, resources, manifest, keep rules, the
+the two top-level build scripts, `gradle.properties`, `variables.gradle`, and everything
+under `android/app/` — sources, resources, manifest, keep rules, the
 JVM tests and their committed screenshot goldens. Nothing in it is generated from anything else,
 so a fresh checkout builds with Gradle alone and an edit is made where the file lives.
 `android/gradlew` is tracked mode `100755`, so a POSIX clone gets its execute bit.
@@ -2234,8 +2242,8 @@ What a clean checkout does *not* have, ignored by the root `.gitignore` and `and
   renders and diffs), and the `*.apk`/`*.aab` patterns.
 - Gradle and Kotlin state: `android/.gradle/` and `android/.kotlin/`.
 - `android/local.properties` — the SDK path, per machine (above).
-- `android/keystore.properties`, and every `*.keystore`/`*.jks` except the shared debug key —
-  the release signing material (below).
+- `android/keystore.properties`, every `*.keystore`/`*.jks`, and `android/keystores/` with the
+  shared debug key — the signing material (below).
 
 Those two files are being tidied in P7, so they are cited here by name only.
 
@@ -2287,7 +2295,7 @@ into a fresh `keystore.properties`, since only a release build shrinks and a bro
 shows up nowhere else. If any step fails, the job uploads `app/build/outputs/roborazzi/` as the
 `roborazzi-diffs` artifact: when Linux rendering differs past the tolerance, those are the
 runner's own renders, and committing them re-baselines. The runner image supplies the Android
-SDK through `ANDROID_HOME`, and the debug keystore is committed, so the job needs no secrets.
+SDK through `ANDROID_HOME`, and its debug build signs with AGP's own per-machine key, so the job needs no secrets.
 
 ### What `SpecCitationsTest` catches
 
@@ -2797,7 +2805,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 - R12 · User-owned data folder: With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage.
 - R13 · One Gradle build: After a full build, `git status` shows no new untracked files, and `BuildHygieneTest` passes `theWebBuildIsGone()`.
 - R14 · Android API levels: `android/variables.gradle` holds these three values and `android/app/build.gradle` sets none of its own.
-- R15 · Confirmations and undo: Each "asks first" action shows the question and changes nothing when it is cancelled; each "acts at once" action shows no question and can be undone from Settings, "Recent changes".
+- R15 · Confirmations and undo: Each "asks first" action shows the question and changes nothing when it is cancelled; each "acts at once" action shows no question, shows a toast with Undo, and can be undone from Settings, "Recent changes".
 - R16 · First-run permission asks: On a fresh install with both permissions missing, home shows the folder step and then the notifications step, once each; a step that was dismissed does not come back after a restart; no first-run step asks for exact alarms.
 - R17 · No-folder banner: With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes and does not come back before the process ends.
 - R18 · Package layout: No file under `domain/` imports from `android.` or `androidx.`.

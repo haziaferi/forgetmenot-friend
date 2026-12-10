@@ -44,3 +44,8 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-10 · R15 · kind · D → O · owner
 - 2026-12-10 · R16 · kind · D → O · owner
 - 2026-12-10 · R32 · added · owner rules can be put to the test with the relevant skills · owner
+- 2026-12-10 · R11 · changed · skill check: message links' browser case stated; backup and intent evidence added · owner
+- 2026-12-10 · R12 · changed · skill check: backups, lost copies, .tmp/.bak and older group files added to the layout · owner
+- 2026-12-10 · R13 · changed · skill check: .gitignore citation corrected to lines 20-28 · owner
+- 2026-12-10 · R15 · changed · skill check: Undo toast and detail-screen removals stated; delete-group dialog cited · owner
+- 2026-12-10 · R17 · changed · skill check: when home checks for a folder, stated as the code does it · owner
