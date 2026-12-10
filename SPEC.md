@@ -14,7 +14,8 @@ Sections 1 and 10 and the out-of-scope list are written as rules. Sections 2 to 
 
 | ID | Name | Section |
 |---|---|---|
-| Q-R01 | Jobs and how often | 1. Purpose and jobs |
+| D-R01 | Jobs | 1. Purpose and jobs |
+| Q-R31 | How often each job is done | 1. Purpose and jobs |
 | D-R02 | Cadence | 1. Purpose and jobs |
 | D-R03 | Reach-out log | 1. Purpose and jobs |
 | D-R04 | Notes | 1. Purpose and jobs |
@@ -24,13 +25,14 @@ Sections 1 and 10 and the out-of-scope list are written as rules. Sections 2 to 
 | D-R08 | Starter tags | 1. Purpose and jobs |
 | D-R09 | Groups | 1. Purpose and jobs |
 | D-R10 | Archiving | 1. Purpose and jobs |
-| D-R11 | No network | 1. Purpose and jobs |
-| D-R12 | User-owned data folder | 1. Purpose and jobs |
+| O-R11 | No network | 1. Purpose and jobs |
+| O-R12 | User-owned data folder | 1. Purpose and jobs |
 | D-R13 | One Gradle build | 1. Purpose and jobs |
 | D-R14 | Android API levels | 1. Purpose and jobs |
-| D-R15 | Confirmations and undo | 1. Purpose and jobs |
-| D-R16 | First-run permission asks | 1. Purpose and jobs |
+| O-R15 | Confirmations and undo | 1. Purpose and jobs |
+| O-R16 | First-run permission asks | 1. Purpose and jobs |
 | D-R17 | No-folder banner | 1. Purpose and jobs |
+| D-R32 | Testing owner rules | 1. Purpose and jobs |
 | D-R18 | Package layout | 10. Structure and navigation |
 | D-R19 | Dependency wiring | 10. Structure and navigation |
 | D-R20 | Single activity | 10. Structure and navigation |
@@ -66,15 +68,32 @@ forgetmenot is an offline-first Android app for keeping in touch with people the
 
 forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until phase P7 of its port. Kotlin comments of the form `Port of www/js/…` name files of that web build, which is not in this repository; the archived private repository development started in keeps it at commit `93b9db7`.
 
-### Q-R01 · Jobs and how often
+### D-R01 · Jobs
 
-**Rule:** Which jobs does forgetmenot serve, for whom, and how often is each one done?
+**Rule:** forgetmenot serves the jobs below, all done by the phone's one user, in the order the owner gave them.
 
-**Default:** The three jobs the old spec describes, all done by the phone's one user: add a friend with a cadence, log a reach-out when it happens, and see who is overdue and who is coming up. How often each is done is not proposed: the old spec never says. The answer becomes a jobs table in this rule and decides which job the home screen serves first.
+**Values:**
 
-**Why:** The old spec described the app's mechanics but not its jobs or how often they happen.
+| Job | Done when |
+|---|---|
+| See who's overdue/coming up | home shows each friend in their section (R05, R06) |
+| Log reach-out | the reach-out is in the friend's log (R03) |
+| Add notes | the note is on the friend's detail screen (R04) |
+| Add friend | the friend is saved with a cadence (R02) |
 
-**Since:** 2026-12-09 · builder · own words
+**Acceptance:** Each job can be done from the screens in R22, and its row's result holds.
+
+**Since:** 2026-12-10 · owner · own words
+
+### Q-R31 · How often each job is done
+
+**Rule:** How often is each job in R01 done?
+
+**Default:** none proposed: the owner named the jobs but not their frequency, and neither the old spec nor the code says. The answer adds a frequency column to R01 and settles which job the home screen serves first.
+
+**Why:** A daily job belongs on the first screen; a monthly one can sit a tap away.
+
+**Since:** 2026-12-10 · builder · own words
 
 ### D-R02 · Cadence
 
@@ -222,7 +241,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Since:** 2026-09-02 · unrecorded · migrated
 
-### D-R11 · No network
+### O-R11 · No network
 
 **Rule:** The app never opens a network connection: the manifest declares no `android.permission.INTERNET`, and each part below stays offline as its row says.
 
@@ -243,9 +262,9 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Acceptance:** `BuildHygieneTest` passes `noInternetPermission()` and `backupIsOff()`, and the merged manifest of a release build has no `INTERNET` permission.
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-10 · owner · migrated
 
-### D-R12 · User-owned data folder
+### O-R12 · User-owned data folder
 
 **Rule:** There is no app-private database. Every write updates an in-memory cache at once and is queued to a file in a Storage Access Framework folder the user picks, laid out as below, and the app keeps a persistable grant to that folder. Until a folder is picked nothing persists.
 
@@ -265,7 +284,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Acceptance:** With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage.
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-10 · owner · migrated
 
 ### D-R13 · One Gradle build
 
@@ -282,7 +301,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Acceptance:** After a full build, `git status` shows no new untracked files, and `BuildHygieneTest` passes `theWebBuildIsGone()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-10 · owner · migrated
 
 ### D-R14 · Android API levels
 
@@ -300,9 +319,9 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Acceptance:** `android/variables.gradle` holds these three values and `android/app/build.gradle` sets none of its own.
 
-**Since:** 2026-10-23 · unrecorded · migrated
+**Since:** 2026-12-10 · owner · migrated
 
-### D-R15 · Confirmations and undo
+### O-R15 · Confirmations and undo
 
 **Rule:** A question asks first only before what cannot be undone; the deletions that can be undone act at once and go on the recent-changes list. Each action is handled as its row says.
 
@@ -326,9 +345,9 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Not:** A question before archiving, deleting a tag or deleting a group event: it put a dialog in front of every tap. One toast per action as the only undo: it scored below the list on the 2026-10-14 mockups.
 
-**Since:** 2026-10-14 · owner · migrated
+**Since:** 2026-12-10 · owner · migrated
 
-### D-R16 · First-run permission asks
+### O-R16 · First-run permission asks
 
 **Rule:** The permission asks are queued behind the home screen: home starts the onboarding queue once per process, after it is first up, and runs the steps below in order. Each step checks its own status, skips itself if already satisfied, and is marked seen however it is dismissed, so it is asked once per install. Settings keeps a tap-to-fix row for each, and is the only place exact alarms are asked for.
 
@@ -347,7 +366,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Not:** An exact-alarm step in the onboarding queue: a third prompt in a row for a few hours of drift.
 
-**Since:** 2026-10-14 · owner · migrated
+**Since:** 2026-12-10 · owner · migrated
 
 ### D-R17 · No-folder banner
 
@@ -358,6 +377,14 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 **Acceptance:** With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes and does not come back before the process ends.
 
 **Since:** 2026-10-14 · owner · migrated
+
+### D-R32 · Testing owner rules
+
+**Rule:** Owner rules can be put to the test with the relevant skills.
+
+**Acceptance:** none: a working practice, not a property of the app.
+
+**Since:** 2026-12-10 · owner · own words
 
 ## 2. Data model and storage
 
@@ -2756,6 +2783,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 
 ## Acceptance list
 
+- R01 · Jobs: Each job can be done from the screens in R22, and its row's result holds.
 - R02 · Cadence: A friend saved with no `cadenceDays`, or with 0 or a negative value, classifies and schedules as a 90-day friend; the cadence sheet offers exactly the six presets.
 - R03 · Reach-out log: Each row's control adds or removes exactly one entry in `contacts`; adding a friend with a first note, or adding a note later, leaves `contacts` unchanged.
 - R04 · Notes: The detail screen shows the three chips with "All time" selected on opening, and each chip shows the notes its row names.

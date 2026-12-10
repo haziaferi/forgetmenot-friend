@@ -35,3 +35,12 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-11-21 · R23 · added · Add friend in the home top bar, not floating · unrecorded
 - 2026-12-09 · R01 · added · open question: the jobs and how often each is done · builder
 - 2026-12-09 · spec · migrated · section 1 to rules R01-R30; sections 2-9 and the appendix not yet · builder · 02fb56d
+- 2026-12-10 · R01 · kind · Q → D: the owner named four jobs · owner
+- 2026-12-10 · R31 · added · open question: how often each job is done · builder
+- 2026-12-10 · R11 · kind · D → O · owner
+- 2026-12-10 · R12 · kind · D → O · owner
+- 2026-12-10 · R13 · changed · confirmed by the owner; reason not yet given · owner
+- 2026-12-10 · R14 · changed · confirmed by the owner; reason not yet given · owner
+- 2026-12-10 · R15 · kind · D → O · owner
+- 2026-12-10 · R16 · kind · D → O · owner
+- 2026-12-10 · R32 · added · owner rules can be put to the test with the relevant skills · owner
