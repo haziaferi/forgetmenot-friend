@@ -112,7 +112,7 @@ object HomeSession {
     /** The smallHome value last seen, so a toggle in Settings resets [showAll]. */
     var lastSmallHome: Boolean? = null
     /** Once a folder has been seen, the no-folder banner checks only on resume and after a pick. */
-    var folderSeen = false
+    var folderSeen by mutableStateOf(false)
     /**
      * The onboarding queue runs once per process, after home is first up. Set only when the
      * queue has actually started, so leaving home while the status checks run asks again on return.

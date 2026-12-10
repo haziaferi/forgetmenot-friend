@@ -114,7 +114,7 @@ class HomeDeps(
     val platform: SettingsPlatform,
     val pickFolder: ActivityResultContract<Uri?, Uri?>,
     val adoptPick: suspend (Uri?) -> Unit,
-    val folderGranted: suspend () -> Boolean = { records.store.fsStatus().granted },
+    val folderGranted: suspend () -> Boolean = { records.store.refreshGrant(); records.store.fsStatus().granted },
     val now: () -> ZonedDateTime = ZonedDateTime::now,
     val runOnboarding: Boolean = true,
 )

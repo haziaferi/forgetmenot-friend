@@ -95,11 +95,34 @@ class WidgetDataPathTest {
     }
 
     // SPEC §9 "Nothing is saved until a folder is picked": the widgets' prefs are the app's own storage too.
-    @Test fun withNoFolderNothingIsPushed() {
+    @Test fun withNoFolderTheSummaryHoldsNoOne() {
+        fs.picked = false
+        runBlocking { store.refreshGrant() } // as the cold-start load does
+        records.saveFriend(Friend(id = "ana", name = "Ana"))
+        assertEquals(emptyList<FriendSummary>(), summaries())
+        assertFalse(prefs(WIDGET_PREFS_KEY)!!.contains("Ana"))
+    }
+
+    // A grant revoked between launches: the old folder's friends must not stay on the widget.
+    @Test fun aRevokedGrantEmptiesTheSummary() {
+        records.saveFriend(Friend(id = "ana", name = "Ana"))
+        assertEquals(listOf("ana"), summaries().map { it.id })
+        fs.picked = false
+        runBlocking { store.refreshGrant() }
+        records.pushWidgets()
+        assertEquals(emptyList<FriendSummary>(), summaries())
+    }
+
+    @Test fun aWriteThatFindsNoFolderClearsTheGrant() = runBlocking {
+        assertTrue(store.hasGrant)
         fs.picked = false
         records.saveFriend(Friend(id = "ana", name = "Ana"))
-        assertEquals(null, prefs(WIDGET_PREFS_KEY))
-        assertEquals(0, updates)
+        store.flushWrites()
+        assertFalse(store.hasGrant)
+        fs.picked = true
+        records.saveFriend(Friend(id = "bo", name = "Bo"))
+        store.flushWrites()
+        assertTrue(store.hasGrant)
     }
 
     @Test fun readOnlyKeepsTheLastGoodSummary() {

@@ -37,6 +37,7 @@ class FakeFolder : FolderFs {
     }
 
     override fun status() = FolderStatus(picked && !rootGone, if (picked && !rootGone) "test" else null)
+    override fun hasGrant() = picked
 
     override fun writeFile(path: String, data: String) {
         calls += "write" to path

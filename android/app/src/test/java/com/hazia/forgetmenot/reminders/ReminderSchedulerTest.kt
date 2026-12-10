@@ -121,7 +121,19 @@ class ReminderSchedulerTest {
     // that will not be there after a restart.
     @Test fun withNoFolderNothingIsArmedOrKept() {
         (store.fs as FakeFolder).picked = false
+        runBlocking { store.refreshGrant() } // as the cold-start load does
         records.saveFriend(ana()); records.saveFriend(bo())
+        assertEquals(0, alarms.size)
+        assertEquals(0, scheduler.currentPlan().size)
+    }
+
+    // A grant revoked between launches: the old folder's alarms are cancelled, not left to re-arm at boot.
+    @Test fun aRevokedGrantCancelsTheOldPlan() {
+        records.saveFriend(ana()); records.saveFriend(bo())
+        assertTrue(alarms.isNotEmpty())
+        (store.fs as FakeFolder).picked = false
+        runBlocking { store.refreshGrant() }
+        records.rescheduleReminders()
         assertEquals(0, alarms.size)
         assertEquals(0, scheduler.currentPlan().size)
     }

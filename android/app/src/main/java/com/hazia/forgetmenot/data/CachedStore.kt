@@ -160,8 +160,8 @@ class CachedStore(
                     fsDelete(StoragePaths.avatarPath(friendId))
                 }
             }
-            fsWrite(StoragePaths.keyToPath(key), toWrite.toJsonText())
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { if (!e.isNoFolder()) logError("persist failed for $key", e) }
+            fsWrite(StoragePaths.keyToPath(key), toWrite.toJsonText()).also { hasGrant = true }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { if (e.isNoFolder()) hasGrant = false else logError("persist failed for $key", e) }
     }
 
     suspend fun deleteKey(key: String) {
@@ -272,10 +272,23 @@ class CachedStore(
             val old = fsReadMany(strays.map { "fm_group_$it.json" })
             for (id in strays) putRecord(Keys.group(id), parse("fm_group_$id.json", old))
         }
+        refreshGrant()
     }
 
     /** An index's ids as stored (strings only). */
     internal fun ids(indexKey: String): List<String> = read(indexKey).asArray().mapNotNull { it.str() }
+
+    /**
+     * Whether a folder is chosen and its grant still held, as last checked off the main thread:
+     * at the end of each [load], by [refreshGrant], and by every write (a NO_FOLDER_SELECTED
+     * failure clears it, a success sets it). The widget push and the reminder pass read this
+     * instead of querying the folder's provider on the main thread; with no grant they publish
+     * nothing of the user's (SPEC §9). A granted folder that is gone still counts as granted.
+     */
+    @Volatile var hasGrant: Boolean = true
+        private set
+
+    suspend fun refreshGrant(): Boolean = withContext(io) { fs.hasGrant() }.also { hasGrant = it }
 
     companion object {
         /** Paths per readFiles call: the bridge's bound in the JS, kept to bound one call's memory. */

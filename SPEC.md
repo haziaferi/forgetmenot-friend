@@ -412,7 +412,7 @@ added to `RECORD_DIRS` rather than given its own branch, and to `RecordKind`
 
 ### The two backends
 
-The cache talks to the folder only through `FolderFs` (`FolderFs.kt:38-56`): `status`,
+The cache talks to the folder only through `FolderFs` (`FolderFs.kt:38-59`): `status`,
 `writeFile`, `readFile`, `readFiles`, `deleteFile` and `readdir`, on `/`-separated paths relative
 to the folder, failing with the codes in `FolderError` (`FolderFs.kt:11`). Every method blocks;
 `CachedStore` wraps each in `withContext(io)` (`CachedStore.kt:121-134`).
@@ -442,7 +442,7 @@ splash on API 31+ (`MainActivity.kt:53-55`). It runs again on pull-to-refresh, a
 `flushWrites()` (`refreshFromDisk()`, `SyncSession.kt:73-76`), and when a picked folder already
 holds data. It reads the three index files and settings, then reads every record by exact name
 from its index in one batch: `fsReadMany()` (`CachedStore.kt:130`) sends up to `READ_BATCH = 100`
-paths (`CachedStore.kt:279`) per `readFiles()` call, which lists each directory once per call
+paths (`CachedStore.kt:295`) per `readFiles()` call, which lists each directory once per call
 rather than once per record (`SafFolder.kt:257-261`; section 6 has the measurements). Avatars are
 a second batch, because they are sibling files rather than records.
 
@@ -1486,7 +1486,7 @@ per-record layout exists to avoid. At a few dozen friends the load is a fraction
 The listing is deliberately **call-scoped**, built and dropped within one `readFiles()` call: the
 folder is written by another app while forgetmenot runs, and a longer-lived listing would be a
 window for reading a directory that has since changed — the risk `currentRoot()` refuses by
-re-deriving the grant on every call. `fsReadMany()` chunks at `READ_BATCH` (`CachedStore.kt:279`),
+re-deriving the grant on every call. `fsReadMany()` chunks at `READ_BATCH` (`CachedStore.kt:295`),
 100 paths, so one call's memory stays bounded; 500 avatar sidecars at ~10 KB would be 5 MB of text
 held at once.
 
@@ -2405,9 +2405,11 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 - **Nothing is saved until a folder is picked.** Until then every write fails harmlessly and
   quietly (no error is logged for it, `CachedStore.kt:164`), the
   starter tags are seeded afresh on each launch (`seedIfEmpty()`, `Records.kt:213-220`), backup
-  export refuses (`Backup.kt:68`), and neither the widgets' summary nor the reminder plan is
-  written to the app's own preferences (`WidgetPusher.kt:39`, `ReminderScheduler.kt:53`). Only
-  which onboarding steps were seen is kept there, which is not the user's data. The upside:
+  export refuses (`Backup.kt:68`), and the widgets' summary and the reminder plan are written
+  empty (`WidgetPusher.kt:41`, `ReminderScheduler.kt:57`), which also clears what a folder whose
+  grant was revoked left behind. Both read `hasGrant` (`CachedStore.kt:288`), checked off the
+  main thread at each load and set by every write, not the folder's provider. Only which
+  onboarding steps were seen is kept in the app's own preferences, which is not the user's data. The upside:
   uninstalling the app does not delete the data, because it was never in app-private storage.
 - **An unreadable or vanished sync folder makes the session read-only** until restart
   (`start()`, `SyncSession.kt:59-70`; `writesBlocked`, `CachedStore.kt:56`; section 2): the user
