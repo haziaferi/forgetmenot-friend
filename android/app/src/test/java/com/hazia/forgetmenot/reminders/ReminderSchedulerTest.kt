@@ -117,6 +117,15 @@ class ReminderSchedulerTest {
         assertEquals(before, alarms.map { it.triggerAtMs })
     }
 
+    // SPEC §9 "Nothing is saved until a folder is picked": no alarms and no saved plan for friends
+    // that will not be there after a restart.
+    @Test fun withNoFolderNothingIsArmedOrKept() {
+        (store.fs as FakeFolder).picked = false
+        records.saveFriend(ana()); records.saveFriend(bo())
+        assertEquals(0, alarms.size)
+        assertEquals(0, scheduler.currentPlan().size)
+    }
+
     @Test fun withNotificationsOffNothingIsCancelledOrArmed() {
         records.saveFriend(ana())
         notifications.setNotificationsEnabled(false)

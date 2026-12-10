@@ -94,6 +94,14 @@ class WidgetDataPathTest {
         assertFalse(readWidgetTheme(context) == DEFAULT_WIDGET_THEME)
     }
 
+    // SPEC §9 "Nothing is saved until a folder is picked": the widgets' prefs are the app's own storage too.
+    @Test fun withNoFolderNothingIsPushed() {
+        fs.picked = false
+        records.saveFriend(Friend(id = "ana", name = "Ana"))
+        assertEquals(null, prefs(WIDGET_PREFS_KEY))
+        assertEquals(0, updates)
+    }
+
     @Test fun readOnlyKeepsTheLastGoodSummary() {
         records.saveFriend(Friend(id = "ana", name = "Ana"))
         val before = prefs(WIDGET_PREFS_KEY)

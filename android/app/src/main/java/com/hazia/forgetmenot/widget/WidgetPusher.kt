@@ -22,8 +22,8 @@ import java.time.ZonedDateTime
  * then all three widgets update. Called through [Records.pushWidgets] after every friend save,
  * load, refresh and folder adoption, and on the main thread like every Records read.
  *
- * A read-only session's cache may be partial, so then nothing is pushed and the widgets keep
- * the last good summary (I6).
+ * A read-only session's cache may be partial (I6), and with no folder nothing may be kept, even
+ * here (SPEC §9), so then nothing is pushed and the widgets keep what they had.
  */
 class WidgetPusher(
     private val context: Context,
@@ -36,7 +36,7 @@ class WidgetPusher(
 
     override fun pushWidgets() {
         val r = records()
-        if (r.store.writesBlocked) return
+        if (r.store.writesBlocked || !r.store.fs.status().granted) return
         val now = clock()
         val summaries = encodeSummaries(summarise(r.activeFriends(), now))
         val theme = encodeTheme(widgetTheme(r.getSettings()))

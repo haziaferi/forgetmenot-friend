@@ -48,9 +48,9 @@ class ReminderScheduler(
 
     override fun rescheduleReminders() {
         val r = records()
-        // Every pass cancels everything first; from a partial cache that would drop the reminders
-        // of every friend that did not load. A read-only session leaves the schedule as it was (I6).
-        if (r.store.writesBlocked) return
+        // Every pass cancels everything first; from a partial cache that would drop the reminders of
+        // every friend that did not load (I6). With no folder the plan is not kept either (SPEC §9).
+        if (r.store.writesBlocked || !r.store.fs.status().granted) return
         // As the JS: without the notification grant the pass returns before cancelling anything.
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val plan = try {

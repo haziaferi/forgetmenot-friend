@@ -351,8 +351,11 @@ build round-trips.
 **Settings** is one object read through `getSettings()` (`Records.kt:113`), which decodes it over
 the defaults `{ skin: 'blue', mode: 'light', quietMode: false, smallHome: false }` (`Settings`,
 `Models.kt:127`). It also holds `onboarded`, a map of step key to `true` written when an
-onboarding card is dismissed (`finish()`, `Onboarding.kt:94-96`). `saveSettings()`
-(`Records.kt:115`) merges over the stored object like every other save.
+onboarding card is dismissed (`finish()`, `Onboarding.kt:94-98`). `saveSettings()`
+(`Records.kt:115`) merges over the stored object like every other save. The device keeps its own
+copy of the seen steps in the app's preferences (`PrefsOnboardingMemory`, `Onboarding.kt:123`),
+since with no folder picked the settings write is lost at restart; a step counts as seen when
+either says so (`seen()`, `Onboarding.kt:102`).
 
 ### Ids
 
@@ -2401,9 +2404,11 @@ are static images, drawn once, and a placed widget switches to the app's skin at
   analytics, remote fonts or update checks, ever. Backup is a file in the user's own folder.
 - **Nothing is saved until a folder is picked.** Until then every write fails harmlessly and
   quietly (no error is logged for it, `CachedStore.kt:164`), the
-  starter tags are seeded afresh on each launch (`seedIfEmpty()`, `Records.kt:213-220`), and backup
-  export refuses (`Backup.kt:68`). The upside: uninstalling the app does not delete the data,
-  because it was never in app-private storage.
+  starter tags are seeded afresh on each launch (`seedIfEmpty()`, `Records.kt:213-220`), backup
+  export refuses (`Backup.kt:68`), and neither the widgets' summary nor the reminder plan is
+  written to the app's own preferences (`WidgetPusher.kt:39`, `ReminderScheduler.kt:53`). Only
+  which onboarding steps were seen is kept there, which is not the user's data. The upside:
+  uninstalling the app does not delete the data, because it was never in app-private storage.
 - **An unreadable or vanished sync folder makes the session read-only** until restart
   (`start()`, `SyncSession.kt:59-70`; `writesBlocked`, `CachedStore.kt:56`; section 2): the user
   can look but not save. That is the price of never writing a half-loaded cache over good files.
