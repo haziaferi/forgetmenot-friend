@@ -266,7 +266,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 ### O-R12 · User-owned data folder
 
-**Rule:** There is no app-private database. Every write updates an in-memory cache at once and is queued to a file in a Storage Access Framework folder the user picks, laid out as below, and the app keeps a persistable grant to that folder. Until a folder is picked nothing persists.
+**Rule:** There is no app-private database. Every write updates an in-memory cache at once and is queued to a file in a Storage Access Framework folder the user picks, laid out as below, and the app keeps a persistable grant to that folder. Until a folder is picked no record persists. The one thing the app keeps on the device itself is which first-run steps were seen, so a step dismissed before a folder is picked is not asked again; the widget summary and the reminder plan are also kept on the device, but they are built from the folder and are empty when there is none.
 
 **Why:** The user owns the data. The intended folder is one a Syncthing fork already watches, which is how the same data reaches a second device.
 
@@ -286,7 +286,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 The files are overwritten in place, not added beside the old ones, and the app settles Syncthing's `.sync-conflict-` copies itself (section 3).
 
-**Evidence:** `CachedStore.write()` (`CachedStore.kt:67-71`); `RECORD_DIRS` and `INDEX_FILES`, `StoragePaths.kt:21-32`; `avatarPath()` (`StoragePaths.kt:49`); the system folder picker, `pickContract()` (`SafFolder.kt:42`); the grant at `SafFolder.kt:83`; the backup name at `Backup.kt:71`; the lost copy at `Conflicts.kt:145`; the swap through `.tmp` and `.bak` at `SafFolder.kt:185-187`; the older group files at `CachedStore.kt:272`. Sections 2 and 3 hold the storage layer and conflict handling until they are migrated.
+**Evidence:** `CachedStore.write()` (`CachedStore.kt:67-71`); `RECORD_DIRS` and `INDEX_FILES`, `StoragePaths.kt:21-32`; `avatarPath()` (`StoragePaths.kt:49`); the system folder picker, `pickContract()` (`SafFolder.kt:42`); the grant at `SafFolder.kt:83`; the backup name at `Backup.kt:71`; the lost copy at `Conflicts.kt:145`; the swap through `.tmp` and `.bak` at `SafFolder.kt:185-187`; the older group files at `CachedStore.kt:272`; the seen steps, `PrefsOnboardingMemory` (`Onboarding.kt:123`); the empty summary and plan, `WidgetPusher.kt:41` and `ReminderScheduler.kt:57`. Sections 2 and 3 hold the storage layer and conflict handling until they are migrated.
 
 **Acceptance:** With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage.
 
@@ -378,11 +378,11 @@ The files are overwritten in place, not added beside the old ones, and the app s
 
 ### D-R17 · No-folder banner
 
-**Rule:** Until a folder is chosen, home shows a banner saying nothing is saved, which opens the folder picker. Home checks when its data changes, on resume and after a pick, until it has seen a folder, then stops checking for the rest of the process.
+**Rule:** Until a folder is chosen, home shows a banner saying nothing is saved, which opens the folder picker. Home checks when its data changes until it has seen a folder, and on every resume and after every pick even after that, so the banner comes back when the grant is lost (revoked, or the folder deleted). A check that fails shows no banner and does not count as a folder seen.
 
-**Evidence:** The check, `HomeScreen.kt:195-204`; the banner, `HomeScreen.kt:289-291`; `folderSeen`, `HomeModel.kt:114-115`.
+**Evidence:** The check, `HomeScreen.kt:195-204`; the banner, `HomeScreen.kt:289-291`; `folderSeen`, `HomeModel.kt:114-115`; the grant is read afresh by `refreshGrant()` (`CachedStore.kt:291`) through `folderGranted` (`HomeScreen.kt:117`).
 
-**Acceptance:** With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes and does not come back before the process ends.
+**Acceptance:** With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes; if the grant is then lost, the banner is back on the next resume.
 
 **Since:** 2026-12-10 · owner · migrated
 
@@ -2814,7 +2814,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 - R14 · Android API levels: `android/variables.gradle` holds these three values and `android/app/build.gradle` sets none of its own.
 - R15 · Confirmations and undo: Each "asks first" action shows the question and changes nothing when it is cancelled; each "acts at once" action shows no question, shows a toast with Undo, and can be undone from Settings, "Recent changes".
 - R16 · First-run permission asks: On a fresh install with both permissions missing, home shows the folder step and then the notifications step, once each; a step that was dismissed does not come back after a restart; no first-run step asks for exact alarms.
-- R17 · No-folder banner: With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes and does not come back before the process ends.
+- R17 · No-folder banner: With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes; if the grant is then lost, the banner is back on the next resume.
 - R18 · Package layout: No file under `domain/` imports from `android.` or `androidx.`.
 - R19 · Dependency wiring: The manifest names no custom `Application` class, and nothing outside `AppContainer` constructs the members it holds.
 - R20 · Single activity: The manifest declares one activity, and tapping a widget row while the app is open shows that friend without a second activity instance.
