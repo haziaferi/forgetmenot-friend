@@ -176,6 +176,17 @@ class HomeModelTest {
         assertEquals(emptyList<OnboardingStep>(), onboardingQueue(emptyMap(), { error("boom") }) { true })
     }
 
+    @Test fun aSeenStepOutlivesSettingsThatWereNeverSaved() = runBlocking {
+        val memory = OnboardingMemory.InMemory()
+        val first = OnboardingController(TestEnv().records, memory)
+        first.start(OnboardingStep.entries.toList())
+        first.dismiss(); first.dismiss()
+        // A restart with no folder: the settings are gone, the device's memory is not.
+        val restarted = OnboardingController(TestEnv().records, memory)
+        assertEquals(mapOf("syncFolder" to true, "notifications" to true), restarted.seen())
+        assertEquals(emptyList<OnboardingStep>(), onboardingQueue(restarted.seen(), { false }) { false })
+    }
+
     @Test fun onboardingMarksEachStepSeenHoweverItEnds() {
         val env = TestEnv()
         val c = OnboardingController(env.records)

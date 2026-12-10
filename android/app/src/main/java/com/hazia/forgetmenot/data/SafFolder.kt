@@ -295,4 +295,10 @@ class SafFolder(private val context: Context) : FolderFs {
         val dir = resolveDirs(root.uri, segments(path), create = false)
         return dir?.let { children(it).keys.toList() } ?: emptyList()
     }
+
+    // currentRoot()'s first half: the stored folder and its grant, with no query to the provider.
+    override fun hasGrant(): Boolean {
+        val uri = prefs().getString(KEY_TREE_URI, null)?.toUri() ?: return false
+        return context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
+    }
 }

@@ -114,7 +114,7 @@ class HomeDeps(
     val platform: SettingsPlatform,
     val pickFolder: ActivityResultContract<Uri?, Uri?>,
     val adoptPick: suspend (Uri?) -> Unit,
-    val folderGranted: suspend () -> Boolean = { records.store.fsStatus().granted },
+    val folderGranted: suspend () -> Boolean = { records.store.refreshGrant(); records.store.fsStatus().granted },
     val now: () -> ZonedDateTime = ZonedDateTime::now,
     val runOnboarding: Boolean = true,
 )
@@ -192,15 +192,15 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
         buildHome(records.activeFriends(), { tags[it] }, search, settings.smallHome, HomeSession.showAll, now)
     }
 
-    // The no-folder banner: checked on each render until a folder has been seen.
+    // The no-folder banner: checked on each data change until a folder has been seen, and on every
+    // resume and pick even after that, since a grant can die mid-session (revoked, folder deleted).
     var noFolder by remember { mutableStateOf(false) }
     var folderChecks by remember { mutableIntStateOf(0) }
-    LaunchedEffect(rev, resumes, folderChecks) {
-        if (HomeSession.folderSeen) { noFolder = false; return@LaunchedEffect }
-        // A cancelled check (home left meanwhile) must not count as "folder seen".
-        val granted = try { deps.folderGranted() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { true }
-        HomeSession.folderSeen = granted
-        noFolder = !granted
+    LaunchedEffect(if (HomeSession.folderSeen) Unit else rev, resumes, folderChecks) {
+        // A failed check shows no banner and is not "folder seen"; a cancelled one is no result at all.
+        val granted = try { deps.folderGranted() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        if (granted != null) HomeSession.folderSeen = granted
+        noFolder = granted == false
     }
 
     // "N sync conflicts resolved automatically", once per scan, from whichever scan ran.
@@ -212,7 +212,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
     }
 
     // ── onboarding, queued behind home ───────────────────────────────────────
-    val onboarding = remember(records) { HomeSession.onboarding(records) }
+    val onboarding = LocalContext.current.let { ctx -> remember(records) { HomeSession.onboarding(records, PrefsOnboardingMemory(ctx)) } }
     val folderLauncher = rememberLauncherForActivityResult(deps.pickFolder) { uri ->
         scope.launch {
             deps.adoptPick(uri)
@@ -228,7 +228,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
     LaunchedEffect(Unit) {
         // Read-only, the settings are unread, so every step would look unseen and none could be saved.
         if (!deps.runOnboarding || HomeSession.onboardingRan || records.store.writesBlocked) return@LaunchedEffect
-        val steps = onboardingQueue(records.getSettings().onboarded, deps.folderGranted) { deps.platform.notifications() == NotifStatus.ON }
+        val steps = onboardingQueue(onboarding.seen(), deps.folderGranted) { deps.platform.notifications() == NotifStatus.ON }
         // No suspension between the check above and here once the queue is known: marked and started together.
         if (HomeSession.onboardingRan) return@LaunchedEffect
         HomeSession.onboardingRan = true
@@ -294,7 +294,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
             }
             // Reminders off stops the nudges the app exists for. Shown once the onboarding ask has been
             // seen, so a first launch is not asked twice; re-read on every resume.
-            if (remindersOff && settings.onboarded[OnboardingStep.NOTIFICATIONS.key] == true && !readOnly) {
+            if (remindersOff && onboarding.seen()[OnboardingStep.NOTIFICATIONS.key] == true && !readOnly) {
                 Banner({ Glyph(AppIcon.WARN, 16.dp, it) }, "Reminders are off, so no nudges will come. Tap to turn on notifications.", "notif-banner") {
                     when {
                         deps.platform.canAskNotifications() -> askNotifications()

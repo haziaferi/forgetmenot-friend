@@ -20,7 +20,7 @@ import kotlinx.coroutines.CancellationException
 
 // Port of www/js/ui/onboarding.js (SPEC:R16, an owner rule): the two permission
 // asks, queued behind home rather than in front of it. Each step checks its own status and skips
-// itself if satisfied, and is marked seen in settings.onboarded however it is dismissed, so it is
+// itself if satisfied, and is marked seen on the device however it is dismissed, so it is
 // asked once per install. Settings keeps a tap-to-fix row for each; exact alarms are asked for
 // only there.
 
@@ -58,7 +58,7 @@ suspend fun onboardingQueue(
  * permission dialog is up; the step is marked seen when that returns ([primaryDone]), so the
  * settings write lands after an adopted folder's own settings, as the JS awaited run() first.
  */
-class OnboardingController(val records: Records) {
+class OnboardingController(val records: Records, private val memory: OnboardingMemory = OnboardingMemory.InMemory()) {
     var current by mutableStateOf<OnboardingStep?>(null)
         private set
     private val queue = ArrayDeque<OnboardingStep>()
@@ -94,10 +94,38 @@ class OnboardingController(val records: Records) {
     private fun finish(step: OnboardingStep) {
         val s = records.getSettings()
         records.saveSettings(s.copy(onboarded = s.onboarded + (step.key to true)))
+        memory.mark(step.key)
         advance()
     }
 
+    /** The steps seen: on this device, or in a synced folder's settings. */
+    fun seen(): Map<String, Boolean> = records.getSettings().onboarded + memory.seen().associateWith { true }
+
     private fun advance() { current = queue.removeFirstOrNull() }
+}
+
+/**
+ * Which onboarding steps this install has shown. Kept on the device, not only in the folder's
+ * settings: with no folder picked a settings write is lost at restart, so a "Not now" on the
+ * folder step brought both steps back on every launch. A seen mark is not the user's data.
+ */
+interface OnboardingMemory {
+    fun seen(): Set<String>
+    fun mark(key: String)
+
+    class InMemory : OnboardingMemory {
+        private val keys = mutableSetOf<String>()
+        override fun seen(): Set<String> = keys.toSet()
+        override fun mark(key: String) { keys += key }
+    }
+}
+
+class PrefsOnboardingMemory(context: android.content.Context) : OnboardingMemory {
+    private val prefs = context.getSharedPreferences("forgetmenot_onboarding", android.content.Context.MODE_PRIVATE)
+    override fun seen(): Set<String> = prefs.getStringSet(SEEN_KEY, null).orEmpty().toSet()
+    override fun mark(key: String) { prefs.edit().putStringSet(SEEN_KEY, seen() + key).apply() }
+
+    private companion object { const val SEEN_KEY = "seen" }
 }
 
 @Composable

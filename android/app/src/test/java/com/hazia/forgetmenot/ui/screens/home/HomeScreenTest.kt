@@ -30,7 +30,12 @@ import com.hazia.forgetmenot.ui.sheets.TestEnv
 import com.hazia.forgetmenot.ui.sheets.setThemed
 import com.hazia.forgetmenot.ui.sheets.settle
 import com.hazia.forgetmenot.ui.sheets.toastText
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CompletableDeferred
@@ -289,6 +294,40 @@ class HomeScreenTest {
         assertTrue(HomeSession.folderSeen)
     }
 
+    // A grant can die mid-session (revoked, the folder deleted): a resume checks again even after
+    // a folder was seen, so the user is asked to choose one instead of losing edits silently.
+    @Test fun noFolderBannerComesBackOnResumeWhenTheGrantIsLost() {
+        val owner = ResumableOwner()
+        val d = deps()
+        compose.setThemed { CompositionLocalProvider(LocalLifecycleOwner provides owner) { HomeScreen(d, nav) } }
+        compose.waitForIdle()
+        assertTrue(HomeSession.folderSeen)
+        compose.onNodeWithTag("folder-banner").assertDoesNotExist()
+        env.fs.picked = false
+        r.saveFriend(Friend(id = "x", name = "Xan")) // a data change alone does not check once a folder was seen
+        compose.waitForIdle()
+        compose.onNodeWithTag("folder-banner").assertDoesNotExist()
+        compose.runOnIdle { owner.leaveAndReturn() }
+        waitForText("Nothing is saved until you choose a folder")
+        assertFalse(HomeSession.folderSeen)
+    }
+
+    @Test fun aFailedFolderCheckIsNotAFolderSeen() {
+        showRebuildable(deps(folderGranted = { error("boom") }))
+        compose.onNodeWithTag("folder-banner").assertDoesNotExist()
+        assertFalse(HomeSession.folderSeen)
+    }
+
+    /** The screen's lifecycle, so a test can leave home and come back. */
+    private class ResumableOwner : LifecycleOwner {
+        private val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+        override val lifecycle: Lifecycle get() = registry
+        fun leaveAndReturn() {
+            registry.currentState = Lifecycle.State.STARTED
+            registry.currentState = Lifecycle.State.RESUMED
+        }
+    }
+
     @Test fun pullToRefreshReadsTheFolderAgain() {
         seedThree()
         runBlocking { env.store.flushWrites() }
@@ -350,6 +389,28 @@ class HomeScreenTest {
         compose.waitUntil(5000) { r.getSettings().onboarded["notifications"] == true }
         compose.onNodeWithText("Get a nudge when it’s time to reach out").assertDoesNotExist()
         assertTrue(HomeSession.onboardingRan)
+    }
+
+    // With no folder the settings never reach a file, so the seen marks were lost at each restart
+    // and a "Not now" brought both steps back on every launch. The device keeps its own copy.
+    @Test fun dismissedStepsStayDismissedAfterARestartWithNoFolder() {
+        env.fs.picked = false
+        platform.notif = NotifStatus.NOT_ENABLED
+        showRebuildable(deps(onboarding = true))
+        waitForText("Choose where to save your data")
+        compose.onNodeWithText("Not now").performClick()
+        compose.settle()
+        waitForText("Get a nudge when it’s time to reach out")
+        compose.onNodeWithText("Not now").performClick()
+        compose.settle()
+        // A restart: the settings never reached a folder, and the process state is new.
+        r.saveSettings(r.getSettings().copy(onboarded = emptyMap()))
+        HomeSession.reset()
+        rebuildHome()
+        assertTrue(HomeSession.onboardingRan)
+        compose.onNodeWithText("Choose where to save your data").assertDoesNotExist()
+        compose.onNodeWithText("Get a nudge when it’s time to reach out").assertDoesNotExist()
+        compose.onNodeWithTag("folder-banner").assertExists()
     }
 
     @Test fun onboardingFolderStepLaunchesThePicker() {

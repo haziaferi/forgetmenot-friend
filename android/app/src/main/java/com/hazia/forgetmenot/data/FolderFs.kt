@@ -53,4 +53,7 @@ interface FolderFs {
 
     /** Bare names; a missing directory is empty. Throws NO_FOLDER_SELECTED. */
     fun readdir(path: String = ""): List<String>
+
+    /** A folder is chosen and its grant held; unlike [status], true for a granted folder that is gone. */
+    fun hasGrant(): Boolean = status().granted
 }
