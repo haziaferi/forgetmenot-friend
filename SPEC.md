@@ -380,7 +380,7 @@ The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.p
 | 1 | sync folder |
 | 2 | notifications |
 
-**Evidence:** `HomeScreen.kt:239-247`; `OnboardingStep`, `Onboarding.kt:27-40`; `onboardingQueue()` (`Onboarding.kt:43-54`); `SettingsScreen.kt:202`; the first-run ask, `HomeScreen.kt:232-237`. Exact alarms left the queue 2026-10-14 (appendix A.3). Section 4 holds the rest of the permission handling until it is migrated.
+**Evidence:** `HomeScreen.kt:239-247`; `OnboardingStep`, `Onboarding.kt:27-40`; `onboardingQueue()` (`Onboarding.kt:43-54`); `SettingsScreen.kt:202`; the first-run ask, `HomeScreen.kt:232-237`, tested by `aFirstRunAskLeftWithBackOpensNoSettings` and, for the banner that does open the settings, `theBannerAskOpensSettingsWhenNoDialogShows` (both in `HomeScreenTest`). Exact alarms left the queue 2026-10-14 (appendix A.3). Section 4 holds the rest of the permission handling until it is migrated.
 
 **Acceptance:** On a fresh install with both permissions missing, home shows the folder step and then the notifications step, once each; a step that was dismissed does not come back after a restart; no first-run step asks for exact alarms; closing the notification dialog with Back opens no settings screen.
 

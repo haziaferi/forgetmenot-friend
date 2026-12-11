@@ -2,7 +2,12 @@ package com.hazia.forgetmenot.ui.screens.home
 
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityOptionsCompat
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,6 +30,8 @@ import com.hazia.forgetmenot.data.FolderError
 import com.hazia.forgetmenot.domain.Friend
 import com.hazia.forgetmenot.domain.Tag
 import com.hazia.forgetmenot.ui.screens.settings.FakePlatform
+import com.hazia.forgetmenot.ui.screens.settings.NOTIF_BLOCKED_TOAST
+import com.hazia.forgetmenot.ui.screens.settings.NOTIF_OFF_TOAST
 import com.hazia.forgetmenot.ui.screens.settings.NotifStatus
 import com.hazia.forgetmenot.ui.sheets.TestEnv
 import com.hazia.forgetmenot.ui.sheets.setThemed
@@ -155,6 +162,48 @@ class HomeScreenTest {
         compose.onNodeWithTag("notif-banner").assertExists()
         compose.onNodeWithTag("notif-banner").performClick()
         assertEquals(listOf("notifications"), platform.opened)
+    }
+
+    /**
+     * Home with every permission request answered "refused" at once. Robolectric shows no
+     * rationale before or after, which is what Back on the dialog (or a block for good) looks like.
+     */
+    private fun showWithRefusingAsk(onboarding: Boolean) {
+        val owner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                    dispatchResult(requestCode, false)
+                }
+            }
+        }
+        val d = deps(onboarding)
+        compose.setThemed { CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) { HomeScreen(d, nav) } }
+        compose.waitForIdle()
+    }
+
+    // PERM-024: Back on the first-run dialog means "not now", so no settings screen opens.
+    @Test fun aFirstRunAskLeftWithBackOpensNoSettings() {
+        platform.notif = NotifStatus.NOT_ENABLED
+        platform.canAsk = true
+        showWithRefusingAsk(onboarding = true)
+        waitForText("Get a nudge when it’s time to reach out")
+        compose.onNodeWithText("Enable notifications").performClick()
+        compose.settle()
+        compose.waitUntil(5000) { r.getSettings().onboarded["notifications"] == true }
+        assertEquals(emptyList<String>(), platform.opened)
+        assertEquals(NOTIF_OFF_TOAST, toastText())
+    }
+
+    // The banner is a "tap to fix": with no dialog shown, the settings are where the toggle is.
+    @Test fun theBannerAskOpensSettingsWhenNoDialogShows() {
+        r.saveSettings(r.getSettings().copy(onboarded = mapOf("notifications" to true)))
+        platform.notif = NotifStatus.BLOCKED
+        platform.canAsk = true
+        showWithRefusingAsk(onboarding = false)
+        compose.onNodeWithTag("notif-banner").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("notifications"), platform.opened)
+        assertEquals(NOTIF_BLOCKED_TOAST, toastText())
     }
 
     @Test fun noRemindersOffBannerBeforeTheAskIsSeen() {
