@@ -152,10 +152,10 @@ fun SettingsScreen(deps: SettingsDeps, onBack: () -> Unit, onGoHome: () -> Unit)
     var folder by remember { mutableStateOf<FolderStatus?>(null) }
     LaunchedEffect(rev, resumes) { folder = runCatching { records.store.fsStatus() }.getOrElse { FolderStatus(false, null) } }
 
-    val askNotifications = rememberNotificationAsk(deps.platform) { granted ->
+    val askNotifications = rememberNotificationAsk(deps.platform) { answer, settingsOpened ->
         resumes++
-        if (granted) { Toaster.show("Notifications on"); records.rescheduleReminders() }
-        else Toaster.show("Notifications blocked in system settings")
+        Toaster.show(notifToast(answer, settingsOpened))
+        if (answer == NotifAnswer.GRANTED) records.rescheduleReminders()
     }
     val folderLauncher = rememberLauncherForActivityResult(deps.pickFolder) { uri ->
         scope.launch { actions.adoptPick { deps.takeGrant(uri) }; folder = records.store.fsStatus() }
@@ -193,8 +193,8 @@ fun SettingsScreen(deps: SettingsDeps, onBack: () -> Unit, onGoHome: () -> Unit)
                     ValueRow("Notifications", if (notifOff) "${notif.label} — tap to fix" else notif.label, warn = notifOff) {
                         when {
                             deps.platform.canAskNotifications() -> askNotifications()
-                            notif == com.hazia.forgetmenot.ui.screens.settings.NotifStatus.ON -> { Toaster.show("Notifications on"); records.rescheduleReminders() }
-                            else -> { Toaster.show("Notifications blocked in system settings"); deps.platform.openNotificationSettings() }
+                            notif == com.hazia.forgetmenot.ui.screens.settings.NotifStatus.ON -> { Toaster.show(NOTIF_ON_TOAST); records.rescheduleReminders() }
+                            else -> { Toaster.show(NOTIF_BLOCKED_TOAST); deps.platform.openNotificationSettings() }
                         }
                     }
                     Divider()

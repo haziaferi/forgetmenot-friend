@@ -52,3 +52,6 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-10 · R12 · changed · the device state kept outside the folder listed (folder pointer, install tag, seen first-run steps, widget and reminder state, share cache) · owner
 - 2026-12-10 · R17 · changed · home checks again on every resume and pick, so a lost grant brings the banner back · owner
 - 2026-12-11 · R12 · changed · acceptance adds DeviceStateTest, which holds the preference names and local storage to the device table · owner
+- 2026-12-11 · R13 · changed · the Gradle wrapper files added to the tool-drawn inputs; the daemon JDK pinned to 21 · owner
+- 2026-12-11 · R15 · changed · deleting a group asks through AskState like the other questions; the stand-in dialog is gone · owner
+- 2026-12-11 · R16 · changed · no first-run step opens a settings screen unasked; Back on the notification dialog means "not now" (PERM-024) · owner

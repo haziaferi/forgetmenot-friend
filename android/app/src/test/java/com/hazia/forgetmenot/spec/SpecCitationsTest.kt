@@ -12,9 +12,9 @@ import java.io.File
 internal fun repoRoot(): File =
     generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "SPEC.md").isFile }
 
-/** SPEC.md sections 1-9 against the real tree. */
+/** SPEC.md above its appendix against the real tree. */
 class SpecCitationsTest {
-    @Test fun everyCitationInSections1to9Holds() {
+    @Test fun everyCitationAboveTheAppendixHolds() {
         val report = SpecCitations.check(repoRoot())
         assertTrue("SPEC.md citation drift, ${report.problems.size} problem(s). Fix the line number in SPEC.md, " +
             "or the claim it was making:\n" + report.problems.joinToString("\n"), report.problems.isEmpty())

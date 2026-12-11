@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -263,19 +262,3 @@ private const val TITLE_MISSING = "Give the event a title"
 private const val DATE_MISSING = "Pick a date"
 
 private fun parseIso(s: String): LocalDate? = runCatching { LocalDate.parse(s) }.getOrNull()
-
-/**
- * The delete-group question. A minimal stand-in for the app's ask() sheet (SPEC §7 "Dialogs and
- * focus"), which P5 settings is building in ui/sheets/: switch to that once it lands.
- */
-@Composable
-internal fun ConfirmDeleteDialog(title: String, body: String, confirmLabel: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title, style = MaterialTheme.typography.titleMedium) },
-        text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel, style = MaterialTheme.typography.labelLarge) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", style = MaterialTheme.typography.labelLarge) } },
-        containerColor = MaterialTheme.colorScheme.surface,
-    )
-}

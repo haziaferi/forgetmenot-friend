@@ -2,7 +2,12 @@ package com.hazia.forgetmenot.ui.screens.home
 
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityOptionsCompat
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,6 +30,8 @@ import com.hazia.forgetmenot.data.FolderError
 import com.hazia.forgetmenot.domain.Friend
 import com.hazia.forgetmenot.domain.Tag
 import com.hazia.forgetmenot.ui.screens.settings.FakePlatform
+import com.hazia.forgetmenot.ui.screens.settings.NOTIF_BLOCKED_TOAST
+import com.hazia.forgetmenot.ui.screens.settings.NOTIF_OFF_TOAST
 import com.hazia.forgetmenot.ui.screens.settings.NotifStatus
 import com.hazia.forgetmenot.ui.sheets.TestEnv
 import com.hazia.forgetmenot.ui.sheets.setThemed
@@ -155,6 +162,48 @@ class HomeScreenTest {
         compose.onNodeWithTag("notif-banner").assertExists()
         compose.onNodeWithTag("notif-banner").performClick()
         assertEquals(listOf("notifications"), platform.opened)
+    }
+
+    /**
+     * Home with every permission request answered "refused" at once. Robolectric shows no
+     * rationale before or after, which is what Back on the dialog (or a block for good) looks like.
+     */
+    private fun showWithRefusingAsk(onboarding: Boolean) {
+        val owner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                    dispatchResult(requestCode, false)
+                }
+            }
+        }
+        val d = deps(onboarding)
+        compose.setThemed { CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) { HomeScreen(d, nav) } }
+        compose.waitForIdle()
+    }
+
+    // PERM-024: Back on the first-run dialog means "not now", so no settings screen opens.
+    @Test fun aFirstRunAskLeftWithBackOpensNoSettings() {
+        platform.notif = NotifStatus.NOT_ENABLED
+        platform.canAsk = true
+        showWithRefusingAsk(onboarding = true)
+        waitForText("Get a nudge when it’s time to reach out")
+        compose.onNodeWithText("Enable notifications").performClick()
+        compose.settle()
+        compose.waitUntil(5000) { r.getSettings().onboarded["notifications"] == true }
+        assertEquals(emptyList<String>(), platform.opened)
+        assertEquals(NOTIF_OFF_TOAST, toastText())
+    }
+
+    // The banner is a "tap to fix": with no dialog shown, the settings are where the toggle is.
+    @Test fun theBannerAskOpensSettingsWhenNoDialogShows() {
+        r.saveSettings(r.getSettings().copy(onboarded = mapOf("notifications" to true)))
+        platform.notif = NotifStatus.BLOCKED
+        platform.canAsk = true
+        showWithRefusingAsk(onboarding = false)
+        compose.onNodeWithTag("notif-banner").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("notifications"), platform.opened)
+        assertEquals(NOTIF_BLOCKED_TOAST, toastText())
     }
 
     @Test fun noRemindersOffBannerBeforeTheAskIsSeen() {
@@ -298,9 +347,16 @@ class HomeScreenTest {
     // a folder was seen, so the user is asked to choose one instead of losing edits silently.
     @Test fun noFolderBannerComesBackOnResumeWhenTheGrantIsLost() {
         val owner = ResumableOwner()
-        val d = deps()
+        var started = 0
+        var finished = 0
+        val d = deps(folderGranted = { started++; try { env.store.fsStatus().granted } finally { finished++ } })
         compose.setThemed { CompositionLocalProvider(LocalLifecycleOwner provides owner) { HomeScreen(d, nav) } }
         compose.waitForIdle()
+        // Seeing the folder changes the check's key, which runs it once more on the io thread, out
+        // of waitForIdle()'s sight. Left running, it would see the folder taken away below.
+        compose.waitUntil(5000) { HomeSession.folderSeen && started == finished }
+        compose.waitForIdle()
+        compose.waitUntil(5000) { started == finished }
         assertTrue(HomeSession.folderSeen)
         compose.onNodeWithTag("folder-banner").assertDoesNotExist()
         env.fs.picked = false
@@ -458,7 +514,8 @@ class HomeScreenTest {
         rebuildHome()
         compose.onNodeWithText("Choose where to save your data").assertDoesNotExist()
         // The picker's result reaches the rebuilt screen's launcher, which reports to the same queue.
-        compose.runOnIdle { HomeSession.onboarding(r).primaryDone(OnboardingStep.SYNC_FOLDER) }
+        // The screen made the queue already, so the memory passed here is not used.
+        compose.runOnIdle { HomeSession.onboarding(r, OnboardingMemory.InMemory()).primaryDone(OnboardingStep.SYNC_FOLDER) }
         compose.waitUntil(5000) { r.getSettings().onboarded["syncFolder"] == true }
         waitForText("Get a nudge when it’s time to reach out")
         compose.onNodeWithText("Choose where to save your data").assertDoesNotExist()

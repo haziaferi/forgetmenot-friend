@@ -127,7 +127,7 @@ object HomeSession {
      * The one onboarding queue, outliving home's composition: a rotation, or leaving home while
      * the picker is up, keeps the step in flight, so the picker's result still marks it seen.
      */
-    fun onboarding(records: Records, memory: OnboardingMemory = OnboardingMemory.InMemory()): OnboardingController =
+    fun onboarding(records: Records, memory: OnboardingMemory): OnboardingController =
         onboarding?.takeIf { it.records === records } ?: OnboardingController(records, memory).also { onboarding = it }
 
     /** Tests only. */

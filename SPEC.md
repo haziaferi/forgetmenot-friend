@@ -311,8 +311,11 @@ The files are overwritten in place, not added beside the old ones, and the app s
 |---|---|
 | widget picker previews | `tools/widget-previews.py`, run by hand |
 | Roborazzi goldens under `src/test/screenshots/` | Roborazzi's record mode; its verify mode compares against them |
+| `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar` | Gradle's `wrapper` task, rerun only to move Gradle; `gradle-wrapper.properties` beside them is edited by hand |
 
-**Evidence:** `android/settings.gradle:1`; `.gitignore:20-28`; `tools/widget-previews.py:2-5`.
+The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.properties`, the JDK CI uses, so a machine whose default JDK is newer still builds on 21.
+
+**Evidence:** `android/settings.gradle:1`; `.gitignore:20-28`; `tools/widget-previews.py:2-5`; `android/gradle/gradle-daemon-jvm.properties:2`.
 
 **Acceptance:** After a full build, `git status` shows no new untracked files, and `BuildHygieneTest` passes `theWebBuildIsGone()`.
 
@@ -356,7 +359,7 @@ The files are overwritten in place, not added beside the old ones, and the app s
 | Remove a reach-out | acts at once; on recent changes |
 | Remove a gift idea, a date or the next thing to ask | acts at once; on recent changes |
 
-**Evidence:** The question is `AskState`, `AskSheet.kt:42-48`; it is asked at `ListSheets.kt:175`, `SettingsActions.kt:65` and `ConflictsSheet.kt:101`. The delete-group question is a separate stand-in dialog, `ConfirmDeleteDialog()` (`GroupSheets.kt:272`), shown at `GroupDetailScreen.kt:191-203`. `archiveFriend()` (`DetailActions.kt:97-109`); `deleteEvent()` (`GroupDetailScreen.kt:88-99`); `clearAskNext()`, `removeGift()`, `removeDate()` and `removeContact()` (`DetailActions.kt:26-77`); `RecentChanges`, `Feedback.kt:83-84`; the toast's Undo, `Toaster.showWithUndo()` at `DetailActions.kt:108`. The owner chose the recent-changes list on scored mockups, 2026-10-14 (appendix A.3). Section 9, "Non-goals", holds what the list keeps until it is migrated.
+**Evidence:** The question is `AskState`, `AskSheet.kt:42-48`; it is asked at `ListSheets.kt:175`, `SettingsActions.kt:65`, `ConflictsSheet.kt:101` and, for deleting a group, `GroupDetailScreen.kt:146-156`. `archiveFriend()` (`DetailActions.kt:97-109`); `deleteEvent()` (`GroupDetailScreen.kt:93-104`); `clearAskNext()`, `removeGift()`, `removeDate()` and `removeContact()` (`DetailActions.kt:26-77`); `RecentChanges`, `Feedback.kt:83-84`; the toast's Undo, `Toaster.showWithUndo()` at `DetailActions.kt:108`. The owner chose the recent-changes list on scored mockups, 2026-10-14 (appendix A.3). Section 9, "Non-goals", holds what the list keeps until it is migrated.
 
 **Acceptance:** Each "asks first" action shows the question and changes nothing when it is cancelled; each "acts at once" action shows no question, shows a toast with Undo, and can be undone from Settings, "Recent changes".
 
@@ -366,7 +369,7 @@ The files are overwritten in place, not added beside the old ones, and the app s
 
 ### O-R16 · First-run permission asks
 
-**Rule:** The permission asks are queued behind the home screen: home starts the onboarding queue once per process, after it is first up, and runs the steps below in order. Each step checks its own status, skips itself if already satisfied, and is marked seen however it is dismissed, so it is asked once per install. Settings keeps a tap-to-fix row for each, and is the only place exact alarms are asked for.
+**Rule:** The permission asks are queued behind the home screen: home starts the onboarding queue once per process, after it is first up, and runs the steps below in order. Each step checks its own status, skips itself if already satisfied, and is marked seen however it is dismissed, so it is asked once per install. No step opens a system settings screen the user did not ask for: Back on the notification dialog means "not now" (section 4). Settings keeps a tap-to-fix row for each, and is the only place exact alarms are asked for.
 
 **Why:** With one nudge per step, a few hours of reminder drift does not earn a third prompt in a row.
 
@@ -377,9 +380,9 @@ The files are overwritten in place, not added beside the old ones, and the app s
 | 1 | sync folder |
 | 2 | notifications |
 
-**Evidence:** `HomeScreen.kt:228-236`; `OnboardingStep`, `Onboarding.kt:27-40`; `onboardingQueue()` (`Onboarding.kt:43-54`); `SettingsScreen.kt:202`. Exact alarms left the queue 2026-10-14 (appendix A.3). Section 4 holds the rest of the permission handling until it is migrated.
+**Evidence:** `HomeScreen.kt:239-247`; `OnboardingStep`, `Onboarding.kt:27-40`; `onboardingQueue()` (`Onboarding.kt:43-54`); `SettingsScreen.kt:202`; the first-run ask, `HomeScreen.kt:232-237`, tested by `aFirstRunAskLeftWithBackOpensNoSettings` and, for the banner that does open the settings, `theBannerAskOpensSettingsWhenNoDialogShows` (both in `HomeScreenTest`). Exact alarms left the queue 2026-10-14 (appendix A.3). Section 4 holds the rest of the permission handling until it is migrated.
 
-**Acceptance:** On a fresh install with both permissions missing, home shows the folder step and then the notifications step, once each; a step that was dismissed does not come back after a restart; no first-run step asks for exact alarms.
+**Acceptance:** On a fresh install with both permissions missing, home shows the folder step and then the notifications step, once each; a step that was dismissed does not come back after a restart; no first-run step asks for exact alarms; closing the notification dialog with Back opens no settings screen.
 
 **Not:** An exact-alarm step in the onboarding queue: a third prompt in a row for a few hours of drift.
 
@@ -389,7 +392,7 @@ The files are overwritten in place, not added beside the old ones, and the app s
 
 **Rule:** Until a folder is chosen, home shows a banner saying nothing is saved, which opens the folder picker. Home checks when its data changes until it has seen a folder, and on every resume and after every pick even after that, so the banner comes back when the grant is lost (revoked, or the folder deleted). A check that fails shows no banner and does not count as a folder seen.
 
-**Evidence:** The check, `HomeScreen.kt:195-204`; the banner, `HomeScreen.kt:289-291`; `folderSeen`, `HomeModel.kt:114-115`; the grant is read afresh by `refreshGrant()` (`CachedStore.kt:291`) through `folderGranted` (`HomeScreen.kt:117`).
+**Evidence:** The check, `HomeScreen.kt:200-209`; the banner, `HomeScreen.kt:302-304`; `folderSeen`, `HomeModel.kt:114-115`; the grant is read afresh by `refreshGrant()` (`CachedStore.kt:291`) through `folderGranted` (`HomeScreen.kt:122`).
 
 **Acceptance:** With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes; if the grant is then lost, the banner is back on the next resume.
 
@@ -617,21 +620,21 @@ else that writes or rebuilds from the cache stands down with it:
   did not load;
 - a widget tick and a notification action, which are refused rather than logged into the cache
   (`LogReachOutAction.kt:66`; `perform()`, `ReminderActions.kt:32-41`);
-- backup export and import (below), and onboarding (`HomeScreen.kt:229-230`).
+- backup export and import (below), and onboarding (`HomeScreen.kt:240-241`).
 
 The user sees "Couldn’t read your sync folder — changes won’t be saved until the app restarts"
 once per process (`ReadOnlyNotice`, `MainActivity.kt:134-137`, shown at `MainActivity.kt:67-69`),
 not once per fresh activity: Android usually brings the app back by restoring the task after its
 process died, and that is a new load. Home shows "Couldn’t read your sync folder — nothing is
 saved until the app restarts. Tap to choose it again." in place of the choose-a-folder banner
-(`HomeScreen.kt:287-288`). The session stays read-only until the process ends or a folder that
+(`HomeScreen.kt:300-301`). The session stays read-only until the process ends or a folder that
 already holds data is picked and loads cleanly: `adoptPickedFolder()` clears the cache, lifts the
 block and loads, and puts the block back if that load fails (`Records.kt:240-243`). Picking an
 empty folder from a read-only session is refused, since copying a partial cache would seed it with
 gaps (`Records.kt:235-236`); the grant goes back to the previous folder and the toast reads
 "Couldn’t read your data — changes won’t be saved until the app restarts" (`SettingsActions.kt:83`).
 A pull-to-refresh whose load fails is different: it toasts "Couldn’t read the sync folder — try
-again in a moment" (`HomeScreen.kt:270-271`) and does not make the session read-only.
+again in a moment" (`HomeScreen.kt:283-284`) and does not make the session read-only.
 
 An index id whose record file is missing (deleted elsewhere, not synced yet) leaves no key in
 the cache rather than a `null` (`putRecord()`, `CachedStore.kt:261`): a stored `null` was
@@ -795,7 +798,7 @@ user picked, with named-file read, write, delete and list scoped to it, behind t
 interface (`FolderFs.kt:38`). The picker is `pickContract()` (`SafFolder.kt:42`), which is
 `ActivityResultContracts.OpenDocumentTree()` — the system's `ACTION_OPEN_DOCUMENT_TREE`. Home and
 Settings each register it with `rememberLauncherForActivityResult` and launch it with `null`
-(`HomeScreen.kt:216`, `SettingsScreen.kt:160`); the Activity Result API re-registers the launcher
+(`HomeScreen.kt:221`, `SettingsScreen.kt:160`); the Activity Result API re-registers the launcher
 when the activity is recreated, so a pick survives a rotation or a process trip while the picker is
 open. The returned URI goes to `takeGrant()` (`SafFolder.kt:79`), which takes a persistable read and
 write grant with `takePersistableUriPermission` and stores the tree URI as `tree_uri` in the
@@ -938,7 +941,7 @@ re-pushes the widgets and the reminders, a group only the reminders, a tag neith
 ### Resolving a record conflict
 
 `SyncSession.pendingConflicts` (`SyncSession.kt:47`) drives three surfaces: the home banner ("N
-sync conflicts found — tap to resolve", `HomeScreen.kt:292-294`), the Settings row
+sync conflicts found — tap to resolve", `HomeScreen.kt:305-307`), the Settings row
 (`SettingsScreen.kt:224-229`) and the resolution sheet, `SyncConflictsSheet()`
 (`ConflictsSheet.kt:71`). Each card offers "Keep this version" and "Keep the synced-in version",
 each labelled by `conflictSummary()` (`ConflictsSheet.kt:57`) with how long ago it was edited and
@@ -967,16 +970,16 @@ the user's last choice or by a rescan (`ConflictsSheet.kt:127-131`).
 
 `runScan()` exists so every caller reports identically: it publishes the pending list and the
 outcome (`lastScan`, which home turns into the auto-resolved toast once per scan,
-`HomeScreen.kt:207-212`) and applies the touched kinds. It runs at cold start, in the background
+`HomeScreen.kt:212-217`) and applies the touched kinds. It runs at cold start, in the background
 after the load so the first frame does not wait for its directory listings, and not at all when the
 load left the session read-only (`started`, `AppContainer.kt:53-59`); from `refreshFromDisk()`
 (`SyncSession.kt:73`); and after a stale resolution. It deliberately does **not** run on resume: a
 folder scan plus re-reading every record is real I/O, paid for a scenario — another device having
 synced changes in while this one was backgrounded — that is often not even true.
 `MainActivity.onResume()` (`MainActivity.kt:114-123`) does only the cheap work (reminders and
-widgets), and home's own resume handler only re-reads the clock (`HomeScreen.kt:169-172`). The
+widgets), and home's own resume handler only re-reads the clock (`HomeScreen.kt:174-177`). The
 expensive path sits behind a deliberate gesture: pull-to-refresh on the home list
-(`HomeScreen.kt:265-280`) runs `refreshFromDisk()`, which waits for in-flight writes, reloads,
+(`HomeScreen.kt:278-293`) runs `refreshFromDisk()`, which waits for in-flight writes, reloads,
 re-pushes widgets and reminders, then scans; it stands down in a read-only session, and a failed
 reload toasts "Couldn't read the sync folder — try again in a moment". Section 7 covers the
 gesture.
@@ -1033,7 +1036,7 @@ search typed, home shows one section, "Maybe today": the first three of "Been a 
 between", in the order above (`SMALL_HOME_COUNT`, `HomeModel.kt:36`), or a line saying nobody is
 due. Below it, "Show everyone (N)" opens the full list until the app restarts or Smaller home is
 toggled (`HomeSession.showAll`, `HomeModel.kt:111`) and moves focus to its first row
-(`HomeScreen.kt:256-261`). A search always looks through everyone. The detail screen reads the
+(`HomeScreen.kt:269-274`). A search always looks through everyone. The detail screen reads the
 cadence back as the day of the next nudge, "Next nudge around …", from the same `nextCheckIn()`
 the scheduler uses (`DetailScreen.kt:428-429`).
 
@@ -1255,18 +1258,23 @@ Reminders need two separate grants, and they behave nothing alike.
 
 `POST_NOTIFICATIONS` has a normal runtime dialog. The onboarding queue, the reminders-off banner and
 the Notifications row in Settings ask for it while it is not granted (`canAskNotifications()`,
-`SettingsPlatform.kt:44`), all through one `rememberNotificationAsk()` (`NotificationAsk.kt:28`),
+`SettingsPlatform.kt:44`), all through one `rememberNotificationAsk()` (`NotificationAsk.kt:49`),
 and reschedule on success with a "Notifications on" toast. Once it is blocked for good, Android
 answers that ask at once without showing its dialog, and `canAskNotifications()` cannot tell,
 since it only knows "not granted". So the ask reads `shouldShowRequestPermissionRationale()` before
-and after: a refusal with no rationale on either side came without a dialog
-(`refusedWithoutDialog()`, `NotificationAsk.kt:18`), and opens the app's notification settings,
-the only place the toggle still lives. A refusal the user just gave in the dialog leaves a
-rationale on one side, and only toasts. One dismissed unanswered (back, or a tap outside) at the
-first ask leaves none, so it is read as blocked and the settings open too; that is the one
-misreading, and it lands where the toggle is anyway. The "before" reading survives the activity
-being recreated while the dialog is up (`rememberSaveable`). Below Android 13 there is no dialog,
-and the row opens the notification settings directly.
+and after (`notifAnswer()`, `NotificationAsk.kt:23`). A refusal the user just gave in the dialog
+leaves a rationale on one side: `DECLINED`. A refusal with no rationale on either side
+(`refusedWithoutDialog()`, `NotificationAsk.kt:17`) is `NO_ANSWER`: either blocked for good and
+answered without a dialog, or a first dialog dismissed unanswered (back, or a tap outside), and
+the two read the same. The reminders-off banner and the Settings row are a "tap to fix", so on
+`NO_ANSWER` their ask opens the app's notification settings, the only place the toggle still
+lives. The first-run ask never does (`HomeScreen.kt:232-237`): Back on its dialog means "not
+now", and opening Settings for it was a jump the user did not ask for (PERM-024). The toast says
+"Notifications blocked in system settings" only when the settings were opened, and otherwise
+"Notifications off — you can turn them on in Settings" (`notifToast()`, `NotificationAsk.kt:34`),
+since a plain "Don't allow" blocks nothing. The "before" reading survives the activity being
+recreated while the dialog is up (`rememberSaveable`). Below Android 13 there is no dialog, and
+the row opens the notification settings directly.
 
 `SCHEDULE_EXACT_ALARM` has none. `ExactAlarms.granted()` (`ExactAlarms.kt:17-19`) is the one check,
 `SDK_INT < S || canScheduleExactAlarms()`, read by both the scheduler and the Settings row, so they
@@ -1317,7 +1325,7 @@ and return long before the user has toggled anything, so a grant only lands when
 The exact-alarm grant is also announced by broadcast (above); the notification grant is not.
 Bulk callers pass `skipSync = true` and pay once at the end rather than running a ten-member edit
 as ten full passes: the group member picker (paid when the sheet closes,
-`GroupDetailScreen.kt:160-165`), `deleteFriend` and `deleteTag`, contacts import
+`GroupDetailScreen.kt:175-180`), `deleteFriend` and `deleteTag`, contacts import
 (`importContacts()`, `ContactsImportSheet.kt:54-63`), "Next week" on a grouped nudge, and adopting a
 picked folder (`adoptPickedFolder()`, `Records.kt:231`).
 
@@ -1972,12 +1980,12 @@ first, which resolves to no (`AskSheet.kt:54`). A prompt focuses its field as it
 keyboard comes up (`AskSheet.kt:101`). `confirm()` is kept for what cannot be undone (deleting a
 friend for good, replacing data with a backup, discarding a sync conflict's other side);
 `prompt()` names a new tag and takes the short free-text fields that are one line each ("Next time,
-ask about", a gift idea). Deleting a group asks through a Material `AlertDialog` instead
-(`ConfirmDeleteDialog()`, `GroupSheets.kt:271-281`), a stand-in until the group screens move to
-`AskState`. Everything reversible acts at once and goes on the recent-changes list (section 9).
+ask about", a gift idea). Deleting a group asks the same way (`GroupDetailScreen.kt:146-156`), and
+reads the group again after the answer, since it may have changed or gone while the question was
+up. Everything reversible acts at once and goes on the recent-changes list (section 9).
 
 All sixteen sheets are Material `ModalBottomSheet`s: thirteen through `AppSheet()`
-(`SheetCore.kt:106-156`), the three group sheets through `GroupSheet()` (`GroupSheets.kt:69`),
+(`SheetCore.kt:106-156`), the three group sheets through `GroupSheet()` (`GroupSheets.kt:68`),
 which live with the groups screen because nothing else opens them. A modal sheet is its own
 window over a scrim: taps, keys and back go to it, not to the screen behind, which is what the
 web build's `inert` had to add by hand. `AppSheet()` does three things, each load-bearing:
@@ -2003,7 +2011,7 @@ web build's `inert` had to add by hand. `AppSheet()` does three things, each loa
 3. Funnels every way it closes (Close, back, a scrim tap, a swipe, or the content's own
    `close()`) into `onDismiss`, exactly once: a `closing` flag guards the two routes
    (`SheetCore.kt:117-129`). So the per-sheet hooks run however a sheet is closed: paying the
-   group-member reschedule (`GroupDetailScreen.kt:164-165`) and marking an onboarding step seen
+   group-member reschedule (`GroupDetailScreen.kt:179-180`) and marking an onboarding step seen
    (`dismiss()`, `Onboarding.kt:73-77`). `close()` animates the sheet away first and calls
    `onDismiss` when the hide finishes; with reduced motion it calls it at once
    (`SheetCore.kt:121`).
@@ -2030,7 +2038,7 @@ are two sibling targets, open and Log, never one nested in the other (`FriendRow
 **The rule this imposes on future code:** a tappable element is written with one of those
 modifiers and a `Role`, never with a bare `pointerInput` tap detector, which is invisible to the
 keyboard and to TalkBack. (The search bar's tap-to-focus is a `pointerInput` only because the
-field inside it is the real, focusable target, `HomeScreen.kt:425`.) State goes on `selectable`
+field inside it is the real, focusable target, `HomeScreen.kt:438`.) State goes on `selectable`
 for the theme and mode buttons (`PickerButton()`, `ListSheets.kt:136-149`), on Material's
 `FilterChip` for chips (`ChoiceChip()`, `SheetCore.kt:274`), on `toggleable` with
 `Role.Switch` for the switch rows (smaller home and quiet mode, `SwitchRow()`,
@@ -2044,7 +2052,7 @@ A `FilterChip` is announced as a checkbox, which is right where several can be c
 Where the chips are one choice of a set, `ChoiceChip(pickOne = true)` sets `Role.RadioButton`
 outside the chip's own `selectable`, so that role is the one TalkBack hears: cadence presets
 (the cadence sheet and tag defaults), the reach-out kinds, the note filters and "Message via",
-and the group event's recurrence (`GroupSheets.kt:226`).
+and the group event's recurrence (`GroupSheets.kt:225`).
 
 What TalkBack reads follows from four rules, each from the walk of 2026-11-01:
 
@@ -2069,7 +2077,7 @@ Every clickable row says "Button": the group rows, member rows and "Add a photo"
 
 The toast is a polite live region (`liveRegion = LiveRegionMode.Polite`, `Feedback.kt:160`). The
 only interactive element kept out of the focus order is the search-clear button
-(`canFocus = false`, `HomeScreen.kt:450`), which duplicates selecting and deleting the field's
+(`canFocus = false`, `HomeScreen.kt:463`), which duplicates selecting and deleting the field's
 text.
 
 ### Focus ring, size tiers, motion, font scale
@@ -2151,11 +2159,11 @@ Widget text is a separate problem with a separate answer (section 5).
 
 Two gestures share Home's friend list, and they must stay compatible.
 
-**Pull to refresh** is Material's `PullToRefreshBox` around the list (`HomeScreen.kt:305-310`),
+**Pull to refresh** is Material's `PullToRefreshBox` around the list (`HomeScreen.kt:318-323`),
 and only on the home screen. It works through nested scrolling, so it starts only when the list
 itself is scrolled to its top, and fires at Material's default threshold. Its indicator is the
-app's own pill (`RefreshIndicator()`, `HomeScreen.kt:509-538`): a spinner and "Pull to refresh",
-"Release to refresh" or "Refreshing…". Release runs `refreshFromDisk()` (`HomeScreen.kt:265-279`);
+app's own pill (`RefreshIndicator()`, `HomeScreen.kt:522-551`): a spinner and "Pull to refresh",
+"Release to refresh" or "Refreshing…". Release runs `refreshFromDisk()` (`HomeScreen.kt:278-292`);
 a failed read toasts "Couldn’t read the sync folder — try again in a moment", and a read-only
 session (I6) skips it. Either way the indicator is sent back up explicitly, because a refresh
 that returns within one frame never flips the box's `isRefreshing`. Section 3 says why this is
@@ -2206,8 +2214,10 @@ Read from the build files, these are the versions that have to line up:
   `JavaVersion.current()` floor (`app/build.gradle:29-39`) fails configuration with that
   instruction on an older JDK, because AGP 8.13 only enforces 17, so a 17–20 daemon would build
   and then fail every Robolectric test with an unsupported class version that names neither the
-  requirement nor this file. In Android Studio the Gradle JDK must be 21. It is a floor: a newer
-  JDK is fine.
+  requirement nor this file. The daemon itself is pinned to 21, the JDK CI runs
+  (`gradle/gradle-daemon-jvm.properties:2`): Gradle picks an installed JDK 21 whatever
+  `JAVA_HOME` says, and stops with "Unable to download toolchain" when none is installed, since
+  no download repository is configured. The floor stays for a Gradle or IDE that ignores the pin.
 - **Android SDK platform 36.** Compile and target SDK 36, minimum 30, set once in
   `android/variables.gradle` (`android/variables.gradle:4-6`) and read by `app/build.gradle:11-16`. Gradle finds the SDK through `ANDROID_HOME` or
   `android/local.properties` (`sdk.dir=...`, backslashes doubled), which is gitignored (by both
@@ -2241,7 +2251,8 @@ adds the screenshot tasks below.
 ### What is committed and what is generated
 
 `android/` is hand-written and committed in full: the Gradle wrapper (`gradlew`, `gradlew.bat`,
-`gradle-wrapper.jar`, `gradle-wrapper.properties`), `settings.gradle` (one line, `include ':app'`),
+`gradle-wrapper.jar`, `gradle-wrapper.properties`), the daemon JDK pin
+(`gradle/gradle-daemon-jvm.properties`), `settings.gradle` (one line, `include ':app'`),
 the two top-level build scripts, `gradle.properties`, `variables.gradle`, and everything
 under `android/app/` — sources, resources, manifest, keep rules, the
 JVM tests and their committed screenshot goldens. Nothing in it is generated from anything else,
@@ -2311,7 +2322,7 @@ SDK through `ANDROID_HOME`, and its debug build signs with AGP's own per-machine
 
 ### What `SpecCitationsTest` catches
 
-Sections 1–9 cite the code by `path:line`, and an insertion near the top of a cited file slides
+Everything above the appendix cites the code by `path:line`, and an insertion near the top of a cited file slides
 every later citation silently while the document goes on reading as authoritative. The preamble
 says the code wins when the two disagree; `SpecCitations` (`SpecCitations.kt:5-33`) makes the
 disagreement something you can run, and `SpecCitationsTest` runs it against the real tree on
@@ -2382,7 +2393,7 @@ cannot show: the manifest declares no INTERNET permission and keeps `allowBackup
 (`BuildHygieneTest.kt:17-20`); the three widget receivers keep their class names, because
 launchers persist widgets by receiver name and a rename drops every placed widget
 (`BuildHygieneTest.kt:22-27`); none of the web build's files is back (`BuildHygieneTest.kt:29-33`);
-and no file outside `port/` and SPEC.md names the old runtime, with SPEC.md's sections 1–9 allowed
+and no file outside `port/` and SPEC.md names the old runtime, with SPEC.md above its appendix allowed
 it on one line in total, the sentence that says where the app came from
 (`BuildHygieneTest.kt:35-64`).
 
@@ -2779,7 +2790,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 | onboarding prompt | home |
 | group edit, group members, group event | the groups screens |
 
-**Evidence:** `AppSheet()` (`SheetCore.kt:106-128`); the group sheets at `GroupSheets.kt:61-64`.
+**Evidence:** `AppSheet()` (`SheetCore.kt:106-128`); the group sheets at `GroupSheets.kt:60-63`.
 
 **Acceptance:** `SheetsUiTest.kt` and `SheetAccessibilityTest.kt` pass, and no sheet has a route in `AppNavHost.kt`.
 
@@ -2822,7 +2833,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 - R13 · One Gradle build: After a full build, `git status` shows no new untracked files, and `BuildHygieneTest` passes `theWebBuildIsGone()`.
 - R14 · Android API levels: `android/variables.gradle` holds these three values and `android/app/build.gradle` sets none of its own.
 - R15 · Confirmations and undo: Each "asks first" action shows the question and changes nothing when it is cancelled; each "acts at once" action shows no question, shows a toast with Undo, and can be undone from Settings, "Recent changes".
-- R16 · First-run permission asks: On a fresh install with both permissions missing, home shows the folder step and then the notifications step, once each; a step that was dismissed does not come back after a restart; no first-run step asks for exact alarms.
+- R16 · First-run permission asks: On a fresh install with both permissions missing, home shows the folder step and then the notifications step, once each; a step that was dismissed does not come back after a restart; no first-run step asks for exact alarms; closing the notification dialog with Back opens no settings screen.
 - R17 · No-folder banner: With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes; if the grant is then lost, the banner is back on the next resume.
 - R18 · Package layout: No file under `domain/` imports from `android.` or `androidx.`.
 - R19 · Dependency wiring: The manifest names no custom `Application` class, and nothing outside `AppContainer` constructs the members it holds.
