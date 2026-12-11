@@ -127,9 +127,10 @@ class CachedStore(
     /**
      * A change to one key that the folder did not get. [base] is the updatedAt of the version the
      * folder last got from this device (0.0 when none), so a folder copy with another stamp was
-     * changed elsewhere since. [deleted]: the last change was a delete.
+     * changed elsewhere since. [deleted]: the last change was a delete. [replaced]: the first
+     * change replaced a value the cache held, not one made before any folder was read.
      */
-    data class Unsaved(val base: Double, val deleted: Boolean)
+    data class Unsaved(val base: Double, val deleted: Boolean, val replaced: Boolean = true)
 
     private val unsaved = LinkedHashMap<String, Unsaved>()
 
@@ -138,7 +139,7 @@ class CachedStore(
 
     // The first failure keeps its base: later changes build on the same folder version.
     private fun noteUnsaved(key: String, previous: JsonElement?, deleted: Boolean) = synchronized(lock) {
-        unsaved[key] = (unsaved[key] ?: Unsaved((previous as? JsonObject)?.get("updatedAt").stamp(), deleted)).copy(deleted = deleted)
+        unsaved[key] = (unsaved[key] ?: Unsaved((previous as? JsonObject)?.get("updatedAt").stamp(), deleted, previous != null)).copy(deleted = deleted)
     }
 
     private fun noteSaved(key: String) = synchronized(lock) { unsaved.remove(key) }

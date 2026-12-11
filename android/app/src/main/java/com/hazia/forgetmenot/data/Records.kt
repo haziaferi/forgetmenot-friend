@@ -248,22 +248,39 @@ class Records(
         try { store.load() } catch (e: Exception) { store.blockWrites(); throw e }
         store.forgetUnsaved()
         seedIfEmpty()
-        if (Keys.SETTINGS !in store) before[Keys.SETTINGS]?.let { store.write(Keys.SETTINGS, it) }
+        // Settings changed here win over the folder's; settings first written before any folder
+        // was read (the onboarding steps of a first run) do not, so a reinstall keeps its own.
+        val mySettings = before[Keys.SETTINGS]
+        val settingsChanged = unsaved[Keys.SETTINGS]?.let { it.replaced && !it.deleted } == true
+        if (mySettings != null && (Keys.SETTINGS !in store || settingsChanged)) store.write(Keys.SETTINGS, mySettings)
+
+        // A delete the folder did not get goes through, unless the folder's copy changed since;
+        // then the record stays, and so do its places in groups (a friend) or on friends (a tag).
+        val deletes = unsaved.filter { (k, u) -> u.deleted && k !in before && kindOf(k) != null }
+        val kept = deletes.filter { (k, u) -> (store.read(k) as? JsonObject)?.let { it["updatedAt"].stamp() != u.base } == true }.keys
+        fun keptIds(kind: RecordKind) = kept.filter { it.startsWith(kind.prefix) }.map { it.removePrefix(kind.prefix) }.toSet()
+        val keptFriends = keptIds(RecordKind.FRIEND)
+        val keptTags = keptIds(RecordKind.TAG)
+
         for ((k, v) in before) {
             val kind = kindOf(k) ?: continue
             if (v !is JsonObject) continue
             val theirs = store.read(k) as? JsonObject
             when {
                 theirs == null -> if (kind != RecordKind.TAG || v["id"].str() !in _seededTagIds) saveRecord(kind, v)
-                k in unsaved -> catchUp(kind, k, v, theirs, unsaved.getValue(k).base)
+                k in unsaved -> {
+                    val mine = when (kind) {
+                        RecordKind.GROUP -> putBack(v, theirs, "memberIds", keptFriends)
+                        RecordKind.FRIEND -> putBack(v, theirs, "tags", keptTags)
+                        RecordKind.TAG -> v
+                    }
+                    catchUp(kind, k, mine, theirs, unsaved.getValue(k).base)
+                }
             }
         }
-        // A delete the folder did not get goes through, unless the folder's copy changed since.
-        for ((k, u) in unsaved) {
+        for (k in deletes.keys - kept) {
             val kind = kindOf(k) ?: continue
-            if (!u.deleted || k in before) continue
-            val theirs = store.read(k) as? JsonObject ?: continue
-            if (theirs["updatedAt"].stamp() != u.base) continue
+            if (k !in store) continue
             val id = k.removePrefix(kind.prefix)
             when (kind) {
                 RecordKind.FRIEND -> deleteFriend(id)
@@ -271,6 +288,14 @@ class Records(
                 RecordKind.GROUP -> deleteGroup(id)
             }
         }
+    }
+
+    /** [mine] with the ids among [ids] that [theirs] lists in [field] and a delete here took out. */
+    private fun putBack(mine: JsonObject, theirs: JsonObject, field: String, ids: Set<String>): JsonObject {
+        if (ids.isEmpty()) return mine
+        val have = mine[field].asArray().mapNotNull { it.str() }.toSet()
+        val back = theirs[field].asArray().filter { it.str()?.let { id -> id in ids && id !in have } == true }
+        return if (back.isEmpty()) mine else JsonObject(mine + (field to JsonArray(mine[field].asArray() + back)))
     }
 
     private fun kindOf(key: String): RecordKind? = RecordKind.entries.firstOrNull { key.startsWith(it.prefix) }
@@ -285,8 +310,8 @@ class Records(
      * [mine] changed here while no folder was granted, and the picked folder holds [theirs]. When
      * theirs is the version this device last gave the folder ([base]), mine goes on top. When it
      * changed elsewhere since, it is settled as the conflict scan settles a conflict (section 3):
-     * the later updatedAt wins, the other is kept beside it as <id>.lost-<updatedAt>.json, and a
-     * friend keeps both sides' logs.
+     * the later updatedAt wins, the other is kept beside it as <id>.lost-<updatedAt>.json (its
+     * photo as avatars/<id>.lost-<updatedAt>.b64), and a friend keeps both sides' logs.
      */
     private suspend fun catchUp(kind: RecordKind, key: String, mine: JsonObject, theirs: JsonObject, base: Double) {
         val a = mine["updatedAt"].stamp()
@@ -304,9 +329,16 @@ class Records(
     // A failed write here must not fail the adoption: the cache already holds the new folder.
     private suspend fun keepLost(kind: RecordKind, id: String, loser: JsonObject) {
         val stamp = (loser["updatedAt"] as? JsonPrimitive)?.content ?: "0"
-        // The photo stays out: its sidecar belongs to the record that won.
-        val copy = if (loser["avatar"].str()?.startsWith("data:") == true) JsonObject(loser + ("avatar" to JsonNull)) else loser
-        try { store.fsWrite("${kind.dir}/$id.lost-$stamp.json", copy.toJsonText()) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+        try {
+            // The photo gets a sidecar of its own: avatars/<id>.b64 belongs to the record that won.
+            val photo = loser["avatar"].str()?.takeIf { it.startsWith("data:") }
+            val copy = if (photo == null) loser else {
+                val path = "avatars/$id.lost-$stamp.b64"
+                store.fsWrite(path, photo.substringAfter(','))
+                JsonObject(loser + ("avatar" to JsonPrimitive(StoragePaths.AVATAR_MARKER + path)))
+            }
+            store.fsWrite("${kind.dir}/$id.lost-$stamp.json", copy.toJsonText())
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
             logError("could not keep the losing copy of $id", e)
         }
     }

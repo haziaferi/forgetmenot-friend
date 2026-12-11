@@ -437,6 +437,57 @@ class StorageTest {
         assertEquals(200L, stampOf(onDisk("friends/f2.json")))
     }
 
+    @Test fun aFriendWhoseDeleteDoesNotGoThroughKeepsTheirGroup() = runBlocking {
+        put("group_index.json", listOf("g1"))
+        put("groups/g1.json", mapOf("id" to "g1", "name" to "Team", "memberIds" to listOf("f1", "f2"), "updatedAt" to 100))
+        val r = loseTheGrant()
+        r.deleteFriend("f1") // also takes f1 out of g1, an unsaved change of its own
+        store.flushWrites()
+        put("friends/f1.json", friend("f1", "updatedAt" to 300)) // edited elsewhere meanwhile
+
+        fs.picked = true
+        r.adoptPickedFolder()
+        store.flushWrites()
+        assertEquals(listOf("f1", "f2"), ids(onDisk("friend_index.json")))
+        assertEquals(listOf("f2", "f1"), onDisk("groups/g1.json")!!.jsonObject["memberIds"]!!.jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test fun settingsChangedWhileTheGrantWasLostWinButFirstRunSettingsDoNot() = runBlocking {
+        put("settings.json", mapOf("skin" to "blue"))
+        val r = loseTheGrant()
+        r.saveSettings(r.getSettings().copy(skin = "rose"))
+        store.flushWrites()
+        fs.picked = true
+        r.adoptPickedFolder()
+        store.flushWrites()
+        assertEquals("rose", onDisk("settings.json")!!.jsonObject["skin"]!!.jsonPrimitive.content)
+
+        // A first run writes settings (its onboarding steps) before any folder was read.
+        val fresh = CachedStore(fs)
+        val first = Records(fresh)
+        fs.picked = false
+        first.saveSettings(first.getSettings().copy(skin = "sage"))
+        fresh.flushWrites()
+        fs.picked = true
+        first.adoptPickedFolder()
+        fresh.flushWrites()
+        assertEquals("the folder keeps its own", "rose", onDisk("settings.json")!!.jsonObject["skin"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun theLosingCopyKeepsItsPhotoInASidecarOfItsOwn() = runBlocking {
+        val r = loseTheGrant()
+        val f = store.read(Keys.friend("f1"))!!.jsonObject
+        r.saveFriendJson(JsonObject(f + ("avatar" to JsonPrimitive("data:image/jpeg;base64,TUlORQ=="))), skipSync = true)
+        store.flushWrites()
+        put("friends/f1.json", friend("f1", "updatedAt" to 5000))
+
+        fs.picked = true
+        r.adoptPickedFolder()
+        store.flushWrites()
+        assertEquals("file:avatars/f1.lost-1000.b64", onDisk("friends/f1.lost-1000.json")!!.jsonObject["avatar"]!!.jsonPrimitive.content)
+        assertEquals("TUlORQ==", fs.disk["avatars/f1.lost-1000.b64"])
+    }
+
     @Test fun aReadOnlySessionPushesNothingToTheWidgetsAndLeavesTheRemindersAlone() = runBlocking {
         val effects = RecordingEffects()
         records.effects = effects
