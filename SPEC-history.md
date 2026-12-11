@@ -55,3 +55,4 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-11 · R13 · changed · the Gradle wrapper files added to the tool-drawn inputs; the daemon JDK pinned to 21 · owner
 - 2026-12-11 · R15 · changed · deleting a group asks through AskState like the other questions; the stand-in dialog is gone · owner
 - 2026-12-11 · R16 · changed · no first-run step opens a settings screen unasked; Back on the notification dialog means "not now" (PERM-024) · owner
+- 2026-12-11 · R16 · changed · Why added: set up once, in one batch, with no extra step while using the app · owner
