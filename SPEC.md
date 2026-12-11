@@ -2365,46 +2365,50 @@ SDK through `ANDROID_HOME`, and its debug build signs with AGP's own per-machine
 
 Everything above the appendix cites the code by `path:line`, and an insertion near the top of a cited file slides
 every later citation silently while the document goes on reading as authoritative. The preamble
-says the code wins when the two disagree; `SpecCitations` (`SpecCitations.kt:5-33`) makes the
+says the code wins when the two disagree; `SpecCitations` (`SpecCitations.kt:5-35`) makes the
 disagreement something you can run, and `SpecCitationsTest` runs it against the real tree on
 every `testDebugUnitTest` (the test is `SpecCitationsTest.kt:15-25`), finding the repository as the first
 directory above the test's working directory that holds SPEC.md (`SpecCitationsTest.kt:11-13`).
 
 It checks every citation of a file with a source, config or markup extension — `.html`, `.css`,
 `.kts`, `.kt`, `.mjs`, `.js`, `.gradle`, `.pro`, `.xml`, `.json`, `.properties`, `.md`, `.java`,
-`.yml`, `.py`, `.toml`, and `.gitignore` (`SpecCitations.kt:42-45`) — and names each problem:
+`.yml`, `.py`, `.toml`, and `.gitignore` (`SpecCitations.kt:44-47`) — and names each problem:
 
 - **Resolves** — the path names a file, by exact case against the walked tree rather than
   `File.exists()`, so a citation that resolves on Windows also resolves on Linux
-  (`SpecCitations.kt:79-85`). Citations may use a repo-relative path or the shortest
+  (`SpecCitations.kt:83-89`). Citations may use a repo-relative path or the shortest
   unambiguous tail (`SettingsPlatform.kt:74`); `AMBIGUOUS PATH` means a tail now matches two
   files, which is why this file writes `app/build.gradle`, `values/styles.xml` and
   `android/.gitignore` in full, and `ELIDED PATH` means someone wrote a `...` path
-  (`SpecCitations.kt:105-111`). Build output, `.gradle`, `.kotlin`, `.idea`, `node_modules` and
-  other sessions' worktrees are not indexed (`SpecCitations.kt:37-40`), or every basename would
+  (`SpecCitations.kt:109-115`). Build output, `.gradle`, `.kotlin`, `.idea`, `node_modules` and
+  other sessions' worktrees are not indexed (`SpecCitations.kt:39-42`), or every basename would
   be ambiguous. Test sources are indexed, so they count for ambiguity too.
 - **In range** — the line is inside the file and not 0, and a range does not run backwards
-  (`SpecCitations.kt:117-119`), including a range written as two backticked halves
-  (`SpecCitations.kt:46-48`).
+  (`SpecCitations.kt:121-123`), including a range written as two backticked halves
+  (`SpecCitations.kt:48-50`).
 - **Bare citation** — a line number given with only a colon and no path fails outright: it
-  could never be checked, and such citations went stale unnoticed (`SpecCitations.kt:97-101`).
+  could never be checked, and such citations went stale unnoticed (`SpecCitations.kt:101-105`).
 - **Moved** — the strong check. Where the prose names a symbol immediately before a citation, as
-  in ``​`classify()` (`Classify.kt:51`)``, that symbol must still own the cited line: the line
-  falls inside the symbol's top-level declaration, its leading comment and annotations included
-  (`topLevelRanges()`, `SpecCitations.kt:155-169`), or the name appears as a whole word within
-  three lines (`SpecCitations.kt:121-140`). This is what catches a slide. It applies to
-  `.html`/`.js`/`.mjs`/`.kt`/`.kts` (`SpecCitations.kt:55`), only to names of six characters or
-  more (`SpecCitations.kt:56`), and only when nothing but punctuation, or "at"/"in", separates
-  symbol and citation (`SpecCitations.kt:52`): guessing which of a sentence's backticked names
+  in ``​`classify()` (`Classify.kt:51`)``, that symbol must still own the cited lines: all of them
+  fall inside one of the symbol's declarations, at any depth (a class member as much as a
+  top-level function), its leading comment and annotations included, its end found by
+  indentation (`declarationSpans()`, `SpecCitations.kt:159-189`), or the name is written as a
+  whole word on one of them (`SpecCitations.kt:128-144`). This is what catches a slide. No
+  nearby line counts: allowing the name within three lines let a three-line slide in
+  `CachedStore.kt` through, and a citation that slides into its symbol's own leading comment
+  still passes, since SPEC cites comments on purpose. It applies to
+  `.html`/`.js`/`.mjs`/`.kt`/`.kts` (`SpecCitations.kt:57`), only to names of six characters or
+  more (`SpecCitations.kt:58`), and only when nothing but punctuation, or "at"/"in", separates
+  symbol and citation (`SpecCitations.kt:54`): guessing which of a sentence's backticked names
   is the subject would cry wolf, and a checker that cries wolf gets turned off. For a call, the
-  subject is the callee (`anchorFor()`, `SpecCitations.kt:171-186`).
+  subject is the callee (`anchorFor()`, `SpecCitations.kt:191-206`).
 
 Two floors stop a blind checker from passing: the run must have found more than 150 citations
 and anchored more than 30 (`SpecCitationsTest.kt:21-24`). A checker pointed at the wrong root, or
 one whose pattern stopped matching, would otherwise pass on nothing.
 
 The appendix is exempt: everything from the first `# Appendix` heading on is a dated record, so
-a citation there may point at code that has since moved (`SpecCitations.kt:87-89`). When an
+a citation there may point at code that has since moved (`SpecCitations.kt:91-93`). When an
 edit slides the numbers, `git diff -U0` gives the hunks, and every citation below a hunk moves by
 that hunk's delta.
 
@@ -2414,19 +2418,21 @@ A checker that has only ever printed green against the real tree has not been sh
 web build's copy-over checker once reported "in sync: 0 file(s)" on a directory it had never
 opened, and what caught it was someone noticing the zero.
 
-`SpecCitationsSelfTest`, in the same file (`SpecCitationsTest.kt:28-185`), builds a small fixture
+`SpecCitationsSelfTest`, in the same file (`SpecCitationsTest.kt:28-214`), builds a small fixture
 repository in a JUnit `TemporaryFolder`: a SPEC.md with one citation of every shape the checker
-resolves, a `Classify.kt`, a `Dates.kt`, a `Foo.kt` and a `values/styles.xml`
-(`SpecCitationsTest.kt:38-90`). The clean fixture must pass with exactly eight citations checked
-and two anchored (`SpecCitationsTest.kt:110-115`), and it carries copies of `Foo.kt` under
+resolves, a `Classify.kt`, a `Dates.kt`, a `Foo.kt`, a `Store.kt` whose class has members and a
+constructor over three lines, and a `values/styles.xml` (`SpecCitationsTest.kt:38-108`). The
+clean fixture must pass with exactly eleven citations checked and five anchored
+(`SpecCitationsTest.kt:128-133`), and it carries copies of `Foo.kt` under
 `build/` and `.claude/worktrees/` that would make it ambiguous if those were indexed
-(`SpecCitationsTest.kt:87-89`). Then each test applies one known fault to a fresh copy and
-requires the right problem by name (`SpecCitationsTest.kt:117-177`): past end of file in a
+(`SpecCitationsTest.kt:105-107`). Then each test applies one known fault to a fresh copy and
+requires the right problem by name (`SpecCitationsTest.kt:135-206`): past end of file in a
 `.kt` and in a resource file, a backwards range in both written forms, an elided path, a missing
 file, a wrong-case path, an ambiguous tail created by a same-named test source, a slide of thirty
-lines in each of two files, a bare citation, and line zero. One negative proves the appendix rule:
-the same breakage inside the appendix must *not* fail (`SpecCitationsTest.kt:179-184`). A fault
-whose text is not in the fixture throws rather than passing (`SpecCitationsTest.kt:98-103`), so
+lines in each of two files, a slide of three lines under a class member, which the check before
+it let through, a bare citation, and line zero. One negative proves the appendix rule:
+the same breakage inside the appendix must *not* fail (`SpecCitationsTest.kt:208-213`). A fault
+whose text is not in the fixture throws rather than passing (`SpecCitationsTest.kt:116-121`), so
 an edit to the fixture cannot quietly turn a fault into a no-op.
 
 `BuildHygieneTest` (`BuildHygieneTest.kt:9-65`) holds the build-level invariants the code alone

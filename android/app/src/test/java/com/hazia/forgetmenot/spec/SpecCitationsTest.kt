@@ -54,6 +54,22 @@ class SpecCitationsSelfTest {
     private val datesKt = "package com.hazia.forgetmenot.domain\n// Calendar days between then and now.\n" +
         "fun daysSince(iso: String): Int {\n    return 0\n}\n"
     private val fooKt = "package com.hazia.forgetmenot\nclass Foo\n"
+    // Members, not top-level declarations, and a constructor whose `) {` opens the body.
+    private val storeKt = listOf(
+        "package com.hazia.forgetmenot.data",              // 1
+        "",                                                 // 2
+        "class Storage(",                                   // 3
+        "    private val x: Int,",                          // 4
+        ") {",                                              // 5
+        "    // ── reading ──",                              // 6
+        "",                                                 // 7
+        "    /** Reads one key. */",                        // 8
+        "    fun readOne(k: String): Int =",                // 9
+        "        k.length + x",                             // 10
+        "",                                                 // 11
+        "    fun listAll(): List<Int> = emptyList()",       // 12
+        "}",                                                // 13
+    ).joinToString("\n") + "\n"
     private val stylesXml = "<resources>\n</resources>\n"
 
     // One citation of every shape the checker resolves, all correct. The appendix carries a
@@ -68,6 +84,7 @@ class SpecCitationsSelfTest {
         "The helper spans `domain/Classify.kt:5-7`, also written `domain/Classify.kt:5`-`7`.",
         "`classify()` (`domain/Classify.kt:11`) is the anchored one.",
         "Dates too: `daysSince()` (`Dates.kt:4`), and the theme `values/styles.xml:1`.",
+        "A member: `readOne()` (`data/Store.kt:9`), its body (`readOne()`, `data/Store.kt:10`), its class `Storage` (`data/Store.kt:12`).",
         "",
         "# Appendix",
         "",
@@ -83,6 +100,7 @@ class SpecCitationsSelfTest {
         write("$pkg/domain/Classify.kt", classifyKt)
         write("$pkg/domain/Dates.kt", datesKt)
         write("$pkg/Foo.kt", fooKt)
+        write("$pkg/data/Store.kt", storeKt)
         write("android/app/src/main/res/values/styles.xml", stylesXml)
         // Build output and other worktrees are never indexed, or every basename would be ambiguous.
         write("android/app/build/tmp/Foo.kt", fooKt)
@@ -110,8 +128,8 @@ class SpecCitationsSelfTest {
     @Test fun cleanFixturePasses() {
         val report = SpecCitations.check(root)
         assertEquals(emptyList<String>(), report.problems)
-        assertEquals(8, report.checked)
-        assertEquals(2, report.anchored)
+        assertEquals(11, report.checked)
+        assertEquals(5, report.anchored)
     }
 
     @Test fun pastEndOfFile() {
@@ -159,6 +177,17 @@ class SpecCitationsSelfTest {
     @Test fun movedSymbolInAnotherFile() {
         edit("$pkg/domain/Dates.kt", "// Calendar", "\n".repeat(30) + "// Calendar")
         assertFault("MOVED.*daysSince now spans")
+    }
+
+    // Three lines above a member slide its citation onto the section comment, with the name
+    // still written three lines below it. That is how the slide in CachedStore.kt got past the
+    // old check, which allowed the name within three lines; the class citation must still hold.
+    @Test fun movedMemberThreeLines() {
+        edit("$pkg/data/Store.kt", "    // ── reading", "    private val pad = 0\n\n\n    // ── reading")
+        assertFault("MOVED.*data/Store\\.kt:9 - readOne now spans")
+        assertFault("MOVED.*data/Store\\.kt:10 - readOne now spans")
+        val problems = SpecCitations.check(root).problems
+        assertEquals(problems.toString(), 2, problems.size)
     }
 
     @Test fun pastEndOfFileInAResourceFile() {
