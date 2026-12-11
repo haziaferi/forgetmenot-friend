@@ -258,9 +258,9 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | Message links | `wa.me`, `t.me` and `signal.me` URLs are handed to another app with an intent, never fetched by this app; with no messaging app installed, the browser that opens one sees the friend's number |
 | Backup | `android:allowBackup="false"` and `data_extraction_rules.xml` keep the data out of Google Drive, `adb backup` and device-to-device transfer |
 
-**Evidence:** `android/app/src/main/AndroidManifest.xml:32-36`; `network_security_config.xml:8`; the fonts `Fredoka` (`Type.kt:20`) and `NunitoSans` (`Type.kt:25-28`); `AppIcon`, `Icons.kt:22`; `channelUrl()` (`MessageLinks.kt:11-22`), whose URL `viewIntent()` (`ShareIntents.kt:16`) hands on; the backup switches at `AndroidManifest.xml:73-74` and the exclusions at `data_extraction_rules.xml:19-29`. Section 6, "Manifest surface", holds the rest of the manifest until it is migrated. Not checked: no test reads the merged manifest of a release build, and none checks the cleartext or device-transfer rows.
+**Evidence:** `android/app/src/main/AndroidManifest.xml:32-36`; `network_security_config.xml:8`; the fonts `Fredoka` (`Type.kt:20`) and `NunitoSans` (`Type.kt:25-28`); `AppIcon`, `Icons.kt:22`; `channelUrl()` (`MessageLinks.kt:11-22`), whose URL `viewIntent()` (`ShareIntents.kt:16`) hands on; the backup switches at `AndroidManifest.xml:73-74` and the exclusions at `data_extraction_rules.xml:19-29`. `ReleaseManifestTest` reads the release build's merged manifest, which holds what libraries add at build time, and the two XML files it names. Section 6, "Manifest surface", holds the rest of the manifest until it is migrated.
 
-**Acceptance:** `BuildHygieneTest` passes `noInternetPermission()` and `backupIsOff()`, and the merged manifest of a release build has no `INTERNET` permission.
+**Acceptance:** `BuildHygieneTest` passes `noInternetPermission()` and `backupIsOff()`, and `ReleaseManifestTest` passes: the release build's merged manifest has no `INTERNET` and no permission the test does not list, backup is off, cleartext is blocked, and cloud backup and device transfer each exclude every domain.
 
 **Since:** 2026-12-10 · owner · migrated
 
@@ -1809,8 +1809,9 @@ still names `networkSecurityConfig` (`AndroidManifest.xml:80`), and
 `network_security_config.xml:8` pins `cleartextTrafficPermitted="false"` as a standing policy, in
 case a future dependency declares INTERNET unnoticed.
 
-**The shipped app holds more than those five.** Manifest merging adds, as read off a debug build's
-merged manifest and the merger's blame report:
+**The shipped app holds more than those five.** Manifest merging adds, as read off the release
+build's merged manifest and the merger's blame report. `ReleaseManifestTest` holds that manifest to
+these nine, so a permission a new library brings fails the tests until it is listed here and there:
 
 | Merged in | From | Why it arrives |
 | --- | --- | --- |
@@ -2207,7 +2208,7 @@ needed to build, test or release it.
 Read from the build files, these are the versions that have to line up:
 
 - **JDK 21 to build, bytecode 17.** `compileOptions` targets `JavaVersion.VERSION_17`
-  (`app/build.gradle:98-101`) and Kotlin's `jvmTarget` is `JVM_17` (`app/build.gradle:126-130`):
+  (`app/build.gradle:101-104`) and Kotlin's `jvmTarget` is `JVM_17` (`app/build.gradle:142-146`):
   nothing in the app needs a newer language or library level, and keeping the target below the
   build JDK means a JDK bump never changes the bytecode. The build itself needs JDK 21, though: the
   unit tests run Robolectric at SDK 35, whose `android-all` jar is Java 21 bytecode. A
@@ -2243,7 +2244,7 @@ The Compose compiler plugin is load-bearing: every screen is Compose, and the wi
 real `@Composable`s too. Since Kotlin 2.0 that compiler ships as
 `org.jetbrains.kotlin.plugin.compose`, applied at `app/build.gradle:5` on top of `kotlin-android`
 at `app/build.gradle:4` — both are needed — with `buildFeatures { compose = true }`
-(`app/build.gradle:103-105`). Without it nothing in `ui/` or `widget/` compiles. The
+(`app/build.gradle:106-108`). Without it nothing in `ui/` or `widget/` compiles. The
 serialization plugin (`app/build.gradle:6`) generates the serializers for the type-safe
 navigation routes and the sync-folder JSON, and the Roborazzi plugin (`app/build.gradle:7`)
 adds the screenshot tasks below.
@@ -2295,7 +2296,9 @@ and OLED, ten files, each drawing every token role on the component that carries
 tolerance is 1% (`PaletteScreenshotTest.kt:57-59`), which absorbs font antialiasing between
 machines; the goldens were recorded on Windows and CI renders on Linux.
 
-The test task declares two extra inputs (`app/build.gradle:114-124`): the goldens directory, so
+The test task declares three extra inputs. The third is the release build's merged manifest, which
+AGP hands over through its variant API (`app/build.gradle:129-140`), so the tests merge it first and
+`ReleaseManifestTest` gets its path; it needs no signing key. The other two (`app/build.gradle:117-127`) are the goldens directory, so
 a changed golden re-runs the tests instead of leaving them up to date or restoring them from the
 build cache; and the whole repository, minus `.git`, build output, Gradle/Kotlin/IDE state, other
 worktrees and `node_modules`, because `SpecCitationsTest` reads SPEC.md and every file it cites
@@ -2403,8 +2406,8 @@ Two keystores, with opposite rules.
 
 **The shared debug keystore is optional.** It is never committed: `.gitignore` ignores
 `android/keystores/`, and it is copied onto each development machine by hand. When `android/keystores/my-shared-debug.keystore` exists, it is the debug
-`signingConfig` (`app/build.gradle:61-69`), password `android`, alias `androiddebugkey`, and the
-debug build type uses it (`app/build.gradle:91-93`), so debug APKs from any machine that has it
+`signingConfig` (`app/build.gradle:64-72`), password `android`, alias `androiddebugkey`, and the
+debug build type uses it (`app/build.gradle:94-96`), so debug APKs from any machine that has it
 install over each other. Without it, AGP signs debug builds with the per-machine `~/.android/debug.keystore`, and
 `adb install -r` of a build from another machine fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
 The root `.gitignore` also ignores `*.keystore` and `*.jks` anywhere else. A debug key must never
@@ -2413,8 +2416,12 @@ sign a release.
 **The release keystore is never committed.** `android/keystore.properties` is ignored by the root
 `.gitignore`, so a clean checkout has none, and a release build stops immediately: once the task
 graph is ready, any `:app` task whose name ends in `Release` with no properties file throws a
-`GradleException` pointing at this section (`app/build.gradle:41-59`). Checking the task graph
-rather than the command line means `gradlew build`, or a bare `packageRelease`, stops too. That
+`GradleException` pointing at this section (`app/build.gradle:41-62`). Checking the task graph
+rather than the command line means `gradlew build`, or a bare `packageRelease`, stops too. Only
+the four tasks that merge the release manifest pass (`mergesOnly`): the unit tests read that
+manifest, and CI's test job has no key. The list names what may pass rather than what must stop,
+so a release task a newer AGP adds stops too, and a newer AGP whose manifest merge needs another
+task fails the tests loudly instead. That
 hard failure is deliberate: an unsigned or differently-signed "release" would fail later,
 confusingly, at `adb install`, and a key change forces an uninstall that loses local state. Use
 `gradlew assembleDebug` when you just want something on a device.
@@ -2434,7 +2441,7 @@ keyAlias=forgetmenot
 keyPassword=<same, unless you set a separate key password>
 ```
 
-`storeFile` is resolved with `rootProject.file(...)` (`app/build.gradle:72-74`), so paths are
+`storeFile` is resolved with `rootProject.file(...)` (`app/build.gradle:75-77`), so paths are
 relative to `android/`, where the properties file itself lives; bare `file()` would resolve
 against `android/app/` and fail with a confusing missing-keystore error. CI writes exactly this
 file, pointing at its throwaway key.
@@ -2446,7 +2453,7 @@ Switching to a distinct key later forces a full uninstall on every device that h
 
 ### R8 and the keep rules
 
-Release turns on `minifyEnabled` and `shrinkResources` (`app/build.gradle:83-86`) over
+Release turns on `minifyEnabled` and `shrinkResources` (`app/build.gradle:86-89`) over
 `proguard-android-optimize.txt` plus `proguard-rules.pro`; debug leaves minification off (AGP's
 default). With no reflection-driven bridge left, `app/proguard-rules.pro` is short, and every
 rule in it earns its place:
@@ -2599,7 +2606,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
   light's `bg` until the load is done (section 7). On Android 12+ the splash is kept up for the
   load, so the saved theme is the first thing drawn.
 - **A release build refuses to run without a keystore**, `gradlew build` included, rather than
-  produce an APK signed with a key Android would treat as a different app (`app/build.gradle:50-58`,
+  produce an APK signed with a key Android would treat as a different app (`app/build.gradle:53-61`,
   section 8). CI makes a throwaway key for its R8 release build and discards the APK.
 
 ### Open items not yet verified
@@ -2809,6 +2816,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 | the palette screenshots in `ui/theme` | Roborazzi, against the PNGs committed under `src/test/screenshots/` |
 | this spec's citations | `SpecCitationsTest`, every `file:line` above the appendix |
 | the manifest, and nothing of the web build left | `BuildHygieneTest` |
+| the release build's merged manifest, backup and cleartext rules | `ReleaseManifestTest` |
 
 **Evidence:** `nothingNamesTheOldRuntime()` (`BuildHygieneTest.kt:43-64`).
 
@@ -2828,7 +2836,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 - R08 · Starter tags: A new, empty folder gets exactly these three tags; a folder whose tag index exists but lists no tags gets none.
 - R09 · Groups: Deleting a group with two members leaves both members' records unchanged on disk.
 - R10 · Archiving: An archived friend is in no home section, search result, widget or scheduled reminder, and is listed under "Archived friends" with restore and delete.
-- R11 · No network: `BuildHygieneTest` passes `noInternetPermission()` and `backupIsOff()`, and the merged manifest of a release build has no `INTERNET` permission.
+- R11 · No network: `BuildHygieneTest` passes `noInternetPermission()` and `backupIsOff()`, and `ReleaseManifestTest` passes: the release build's merged manifest has no `INTERNET` and no permission the test does not list, backup is off, cleartext is blocked, and cloud backup and device transfer each exclude every domain.
 - R12 · User-owned data folder: With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage; `DeviceStateTest` passes, so every preferences file the code opens and every other local storage it uses is a row of the device table.
 - R13 · One Gradle build: After a full build, `git status` shows no new untracked files, and `BuildHygieneTest` passes `theWebBuildIsGone()`.
 - R14 · Android API levels: `android/variables.gradle` holds these three values and `android/app/build.gradle` sets none of its own.
