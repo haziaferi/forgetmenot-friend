@@ -19,7 +19,7 @@ import com.hazia.forgetmenot.ui.theme.AppTheme
 import kotlinx.coroutines.CancellationException
 
 // Port of www/js/ui/onboarding.js (SPEC:R16, an owner rule): the two permission
-// asks, queued behind home rather than in front of it. Each step checks its own status and skips
+// asks, queued behind home and asked together once, so using the app needs no extra step. Each step checks its own status and skips
 // itself if satisfied, and is marked seen on the device however it is dismissed, so it is
 // asked once per install. Settings keeps a tap-to-fix row for each; exact alarms are asked for
 // only there.
