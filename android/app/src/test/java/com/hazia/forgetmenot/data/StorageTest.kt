@@ -350,6 +350,144 @@ class StorageTest {
         assertEquals(0, fs.disk.size)
     }
 
+    // ── changes made while the grant was lost ────────────────────────────────
+
+    private var now = 1000L
+
+    private fun note(id: String) = mapOf("id" to id, "text" to "note $id")
+    private fun notes(e: JsonElement?) = e!!.jsonObject["notes"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }
+    private fun stampOf(e: JsonElement?) = e!!.jsonObject["updatedAt"]!!.jsonPrimitive.content.toLong()
+
+    /** A session on a folder holding f1 (stamp 100, note n1) and f2, whose grant is then lost. */
+    private suspend fun loseTheGrant(): Records {
+        val r = Records(store) { now }
+        put("friend_index.json", listOf("f1", "f2"))
+        put("friends/f1.json", friend("f1", "updatedAt" to 100, "notes" to listOf(note("n1"))))
+        put("friends/f2.json", friend("f2", "updatedAt" to 100))
+        put("tag_index.json", emptyList<String>())
+        store.load()
+        fs.picked = false
+        return r
+    }
+
+    private suspend fun edit(r: Records, id: String, vararg notes: String) {
+        val f = store.read(Keys.friend(id))!!.jsonObject
+        r.saveFriendJson(JsonObject(f + ("notes" to json(notes.map(::note)))), skipSync = true)
+        store.flushWrites()
+    }
+
+    @Test fun anEditMadeWhileTheGrantWasLostReachesTheFolderWhenItIsPickedAgain() = runBlocking {
+        val r = loseTheGrant()
+        edit(r, "f1", "n1", "n2")
+        assertEquals(CachedStore.Unsaved(base = 100.0, deleted = false), store.unsavedChanges()[Keys.friend("f1")])
+
+        fs.picked = true
+        fs.calls.clear()
+        r.adoptPickedFolder()
+        store.flushWrites()
+        assertEquals(listOf("n1", "n2"), notes(onDisk("friends/f1.json")))
+        assertEquals(1000L, stampOf(onDisk("friends/f1.json")))
+        assertTrue("an untouched friend is not rewritten", "write" to "friends/f2.json" !in fs.calls)
+        assertEquals(emptyList<String>(), fs.listing("friends").filter { ".lost-" in it })
+        assertTrue(store.unsavedChanges().isEmpty())
+    }
+
+    @Test fun anEditMadeHereThatIsLaterThanOneFromElsewhereWinsAndKeepsBothSidesNotes() = runBlocking {
+        val r = loseTheGrant()
+        edit(r, "f1", "n1", "mine")
+        put("friends/f1.json", friend("f1", "updatedAt" to 500, "name" to "Renamed elsewhere", "notes" to listOf(note("n1"), note("theirs"))))
+
+        fs.picked = true
+        r.adoptPickedFolder()
+        store.flushWrites()
+        val f1 = onDisk("friends/f1.json")!!.jsonObject
+        assertEquals("F f1", f1["name"]!!.jsonPrimitive.content)
+        assertEquals(listOf("n1", "mine", "theirs"), notes(f1))
+        assertEquals("Renamed elsewhere", onDisk("friends/f1.lost-500.json")!!.jsonObject["name"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun anEditFromElsewhereThatIsLaterWinsAndThisDevicesCopyIsKeptBesideIt() = runBlocking {
+        val r = loseTheGrant()
+        edit(r, "f1", "n1", "mine")
+        put("friends/f1.json", friend("f1", "updatedAt" to 5000, "name" to "Renamed elsewhere", "notes" to listOf(note("n1"))))
+
+        fs.picked = true
+        r.adoptPickedFolder()
+        store.flushWrites()
+        val f1 = onDisk("friends/f1.json")!!.jsonObject
+        assertEquals("Renamed elsewhere", f1["name"]!!.jsonPrimitive.content)
+        assertEquals("the later copy keeps its stamp", 5000L, stampOf(f1))
+        assertEquals(listOf("n1", "mine"), notes(f1))
+        assertEquals(listOf("n1", "mine"), notes(onDisk("friends/f1.lost-1000.json")))
+    }
+
+    @Test fun aDeleteMadeWhileTheGrantWasLostReachesTheFolderUnlessItsCopyChangedSince() = runBlocking {
+        val r = loseTheGrant()
+        r.deleteFriend("f1")
+        r.deleteFriend("f2")
+        store.flushWrites()
+        assertEquals(CachedStore.Unsaved(base = 100.0, deleted = true), store.unsavedChanges()[Keys.friend("f1")])
+        put("friends/f2.json", friend("f2", "updatedAt" to 200))
+
+        fs.picked = true
+        r.adoptPickedFolder()
+        store.flushWrites()
+        assertNull(onDisk("friends/f1.json"))
+        assertEquals("a copy changed elsewhere since is kept", listOf("f2"), ids(onDisk("friend_index.json")))
+        assertEquals(200L, stampOf(onDisk("friends/f2.json")))
+    }
+
+    @Test fun aFriendWhoseDeleteDoesNotGoThroughKeepsTheirGroup() = runBlocking {
+        put("group_index.json", listOf("g1"))
+        put("groups/g1.json", mapOf("id" to "g1", "name" to "Team", "memberIds" to listOf("f1", "f2"), "updatedAt" to 100))
+        val r = loseTheGrant()
+        r.deleteFriend("f1") // also takes f1 out of g1, an unsaved change of its own
+        store.flushWrites()
+        put("friends/f1.json", friend("f1", "updatedAt" to 300)) // edited elsewhere meanwhile
+
+        fs.picked = true
+        r.adoptPickedFolder()
+        store.flushWrites()
+        assertEquals(listOf("f1", "f2"), ids(onDisk("friend_index.json")))
+        assertEquals(listOf("f2", "f1"), onDisk("groups/g1.json")!!.jsonObject["memberIds"]!!.jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test fun settingsChangedWhileTheGrantWasLostWinButFirstRunSettingsDoNot() = runBlocking {
+        put("settings.json", mapOf("skin" to "blue"))
+        val r = loseTheGrant()
+        r.saveSettings(r.getSettings().copy(skin = "rose"))
+        store.flushWrites()
+        fs.picked = true
+        r.adoptPickedFolder()
+        store.flushWrites()
+        assertEquals("rose", onDisk("settings.json")!!.jsonObject["skin"]!!.jsonPrimitive.content)
+
+        // A first run writes settings (its onboarding steps) before any folder was read.
+        val fresh = CachedStore(fs)
+        val first = Records(fresh)
+        fs.picked = false
+        first.saveSettings(first.getSettings().copy(skin = "sage"))
+        fresh.flushWrites()
+        fs.picked = true
+        first.adoptPickedFolder()
+        fresh.flushWrites()
+        assertEquals("the folder keeps its own", "rose", onDisk("settings.json")!!.jsonObject["skin"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun theLosingCopyKeepsItsPhotoInASidecarOfItsOwn() = runBlocking {
+        val r = loseTheGrant()
+        val f = store.read(Keys.friend("f1"))!!.jsonObject
+        r.saveFriendJson(JsonObject(f + ("avatar" to JsonPrimitive("data:image/jpeg;base64,TUlORQ=="))), skipSync = true)
+        store.flushWrites()
+        put("friends/f1.json", friend("f1", "updatedAt" to 5000))
+
+        fs.picked = true
+        r.adoptPickedFolder()
+        store.flushWrites()
+        assertEquals("file:avatars/f1.lost-1000.b64", onDisk("friends/f1.lost-1000.json")!!.jsonObject["avatar"]!!.jsonPrimitive.content)
+        assertEquals("TUlORQ==", fs.disk["avatars/f1.lost-1000.b64"])
+    }
+
     @Test fun aReadOnlySessionPushesNothingToTheWidgetsAndLeavesTheRemindersAlone() = runBlocking {
         val effects = RecordingEffects()
         records.effects = effects

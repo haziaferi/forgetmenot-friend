@@ -66,14 +66,16 @@ class CachedStore(
 
     /** Sets the key now and queues its file write. */
     fun write(key: String, value: JsonElement) {
+        val previous = read(key)
         put(key, value)
-        enqueue { persistKey(key, value) }
+        enqueue { persistKey(key, value, previous) }
     }
 
     /** Drops the key now and queues its file delete. */
     fun remove(key: String) {
+        val previous = read(key)
         drop(key)
-        enqueue { deleteKey(key) }
+        enqueue { deleteKey(key, previous) }
     }
 
     /** Cache only, no file write: for values just read from disk. */
@@ -116,6 +118,32 @@ class CachedStore(
         done.await()
     }
 
+    // ── changes the folder did not get ───────────────────────────────────────
+    // A write or delete that finds no folder granted (none picked yet, or the grant was revoked)
+    // changes the cache only. Each such key is noted, so that adopting a picked folder brings the
+    // folder up to date instead of loading its older copy over the change
+    // (Records.adoptPickedFolder). Kept in memory only, like the cache the changes live in.
+
+    /**
+     * A change to one key that the folder did not get. [base] is the updatedAt of the version the
+     * folder last got from this device (0.0 when none), so a folder copy with another stamp was
+     * changed elsewhere since. [deleted]: the last change was a delete. [replaced]: the first
+     * change replaced a value the cache held, not one made before any folder was read.
+     */
+    data class Unsaved(val base: Double, val deleted: Boolean, val replaced: Boolean = true)
+
+    private val unsaved = LinkedHashMap<String, Unsaved>()
+
+    fun unsavedChanges(): Map<String, Unsaved> = synchronized(lock) { LinkedHashMap(unsaved) }
+    internal fun forgetUnsaved() = synchronized(lock) { unsaved.clear() }
+
+    // The first failure keeps its base: later changes build on the same folder version.
+    private fun noteUnsaved(key: String, previous: JsonElement?, deleted: Boolean) = synchronized(lock) {
+        unsaved[key] = (unsaved[key] ?: Unsaved((previous as? JsonObject)?.get("updatedAt").stamp(), deleted, previous != null)).copy(deleted = deleted)
+    }
+
+    private fun noteSaved(key: String) = synchronized(lock) { unsaved.remove(key) }
+
     // ── the folder, one call at a time ───────────────────────────────────────
 
     suspend fun fsWrite(path: String, text: String) = withContext(io) { fs.writeFile(path, text) }
@@ -140,9 +168,10 @@ class CachedStore(
      * record keeps the marker "file:avatars/<id>.b64" (base64 inside a record syncs and diffs
      * badly); a null avatar deletes the sidecar, which would otherwise keep syncing forever.
      * Failures are logged, not surfaced; with no folder picked yet a write is expected to fail
-     * (SPEC §9 "Nothing is saved until a folder is picked"), so that one is not logged.
+     * (SPEC §9 "Nothing is saved until a folder is picked"), so that one is not logged but noted
+     * as unsaved, with [previous], the value the write replaced.
      */
-    suspend fun persistKey(key: String, value: JsonElement) {
+    suspend fun persistKey(key: String, value: JsonElement, previous: JsonElement? = null) {
         if (writesBlocked) return
         try {
             var toWrite = value
@@ -160,15 +189,21 @@ class CachedStore(
                     fsDelete(StoragePaths.avatarPath(friendId))
                 }
             }
-            fsWrite(StoragePaths.keyToPath(key), toWrite.toJsonText()).also { hasGrant = true }
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { if (e.isNoFolder()) hasGrant = false else logError("persist failed for $key", e) }
+            fsWrite(StoragePaths.keyToPath(key), toWrite.toJsonText()).also { hasGrant = true; noteSaved(key) }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            if (e.isNoFolder()) { hasGrant = false; noteUnsaved(key, previous, deleted = false) } else logError("persist failed for $key", e)
+        }
     }
 
-    suspend fun deleteKey(key: String) {
+    /** [previous]: the value removed, noted when no folder is granted. */
+    suspend fun deleteKey(key: String, previous: JsonElement? = null) {
         if (writesBlocked) return
+        // fsDelete passes over a missing folder, so the grant is checked first.
+        if (!refreshGrant()) { noteUnsaved(key, previous, deleted = true); return }
         try {
             fsDelete(StoragePaths.keyToPath(key))
             if (key.startsWith(Keys.FRIEND_PREFIX)) fsDelete(StoragePaths.avatarPath(key.removePrefix(Keys.FRIEND_PREFIX)))
+            noteSaved(key)
         } catch (e: CancellationException) { throw e } catch (e: Exception) { if (!e.isNoFolder()) logError("delete failed for $key", e) }
     }
 
@@ -280,8 +315,8 @@ class CachedStore(
 
     /**
      * Whether a folder is chosen and its grant still held, as last checked off the main thread:
-     * at the end of each [load], by [refreshGrant], and by every write (a NO_FOLDER_SELECTED
-     * failure clears it, a success sets it). The widget push and the reminder pass read this
+     * at the end of each [load], by [refreshGrant] (which every delete runs), and by every write
+     * (a NO_FOLDER_SELECTED failure clears it, a success sets it). The widget push and the reminder pass read this
      * instead of querying the folder's provider on the main thread; with no grant they publish
      * nothing of the user's (SPEC §9). A granted folder that is gone still counts as granted.
      */
