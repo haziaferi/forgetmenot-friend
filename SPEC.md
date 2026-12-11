@@ -83,11 +83,13 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Acceptance:** Each job can be done from the screens in R22, and its row's result holds.
 
-**Since:** 2026-12-11 · owner · agreed wording
+**Since:** 2026-12-11 · owner · agreed rewording
 
 ### D-R31 · Where each job is done
 
 **Rule:** Each job in R01 is done where its frequency puts it, as below: home serves the daily job first, and logging a reach-out stays one tap from it.
+
+**Why:** A daily job belongs on the first screen; a monthly one can sit a tap away.
 
 **Values:**
 
@@ -98,13 +100,11 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | Add notes | the friend's screen |
 | Add friend | a tap away, from home's top bar (R23) |
 
-**Why:** A daily job belongs on the first screen; a monthly one can sit a tap away.
-
 **Evidence:** Home is the start destination (`AppNavHost.kt:66`); the row's Log button at `HomeRow.kt:138-141`; the reminder's "Logged it" action at `ReminderPlan.kt:29`.
 
 **Acceptance:** `HomeScreenTest` passes `logTapLogsTodayWithUndo()`, and `ReminderActionsTest` passes `loggedItAddsAReachOutNowAndWritesItToTheFolder()`.
 
-**Since:** 2026-12-11 · owner · agreed wording
+**Since:** 2026-12-11 · owner · agreed rewording
 
 ### D-R02 · Cadence
 
@@ -190,6 +190,8 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Rule:** The home list shows each section under the title below, in the order below.
 
+**Why:** Picked on scored mockups (2026-10-14, appendix A.3): the titles say how long it has been without calling anyone overdue.
+
 **Values:**
 
 | Section | Title |
@@ -198,13 +200,11 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | `COMING` | "In between" |
 | `RECENT` | "Recently in touch" |
 
-**Why:** Picked on scored mockups (2026-10-14, appendix A.3): the titles say how long it has been without calling anyone overdue.
-
 **Evidence:** `SECTION_TITLES`, `HomeModel.kt:30-32`.
 
 **Acceptance:** Home shows these exact titles, in this order, over the matching sections, and no title over an empty section.
 
-**Since:** 2026-12-11 · owner · agreed wording
+**Since:** 2026-12-11 · owner · migrated
 
 ### D-R07 · Tags as cadence presets
 
@@ -275,7 +275,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Acceptance:** `BuildHygieneTest` passes `noInternetPermission()` and `backupIsOff()`, and `ReleaseManifestTest` passes: the release build's merged manifest has no `INTERNET` and no permission the test does not list, backup is off, cleartext is blocked, and cloud backup and device transfer each exclude every domain.
 
-**Since:** 2026-12-10 · owner · migrated
+**Since:** 2026-12-11 · owner · migrated
 
 ### O-R12 · User-owned data folder
 
@@ -312,11 +312,13 @@ The files are overwritten in place, not added beside the old ones, and the app s
 
 **Acceptance:** With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage; `DeviceStateTest` passes, so every preferences file the code opens and every other local storage it uses is a row of the device table.
 
-**Since:** 2026-12-10 · owner · migrated
+**Since:** 2026-12-11 · owner · migrated
 
 ### O-R13 · One Gradle build
 
 **Rule:** The whole app is the `:app` module, built by `./gradlew` from `android/`, with no second toolchain and no web assets to stage. Nothing generated is committed: Gradle output and machine-local settings are gitignored, and the only committed files a tool drew are the inputs below.
+
+**Why:** One build tool to set up, upgrade and run in CI; the web build it replaced needed a second, JavaScript toolchain beside Gradle.
 
 **Values:**
 
@@ -328,17 +330,17 @@ The files are overwritten in place, not added beside the old ones, and the app s
 
 The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.properties`, the JDK CI uses, so a machine whose default JDK is newer still builds on 21.
 
-**Why:** One build tool to set up, upgrade and run in CI; the web build it replaced needed a second, JavaScript toolchain beside Gradle.
-
 **Evidence:** `android/settings.gradle:1`; `.gitignore:20-28`; `tools/widget-previews.py:2-5`; `android/gradle/gradle-daemon-jvm.properties:2`.
 
 **Acceptance:** After a full build, `git status` shows no new untracked files, and `BuildHygieneTest` passes `theWebBuildIsGone()`.
 
-**Since:** 2026-12-11 · owner · agreed wording
+**Since:** 2026-12-11 · owner · migrated
 
 ### O-R14 · Android API levels
 
 **Rule:** The app's API levels are set once, in `android/variables.gradle`, and read by `android/app/build.gradle`, with the values below. Each year, before Play's August deadline for raising the target level, the target and compile levels are reviewed and raised to what Play then requires.
+
+**Why:** Minimum 30 because the oldest phone the app must run on is the Android 11 test phone; target 36 because Play requires a target within a year of the newest Android.
 
 **Values:**
 
@@ -348,13 +350,11 @@ The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.p
 | `compileSdkVersion` | 36 |
 | `targetSdkVersion` | 36 |
 
-**Why:** Minimum 30 because the oldest phone the app must run on is the Android 11 test phone; target 36 because Play requires a target within a year of the newest Android.
-
 **Evidence:** `android/variables.gradle:4-6`; `android/app/build.gradle:11-16`. Not checked: the yearly review, a working practice no test can see.
 
 **Acceptance:** `android/variables.gradle` holds these three values and `android/app/build.gradle` sets none of its own.
 
-**Since:** 2026-12-11 · owner · agreed wording
+**Since:** 2026-12-11 · owner · agreed rewording
 
 ### O-R15 · Confirmations and undo
 
@@ -382,7 +382,7 @@ The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.p
 
 **Not:** A question before archiving, deleting a tag or deleting a group event: it put a dialog in front of every tap. One toast per action as the only undo: it scored below the list on the 2026-10-14 mockups.
 
-**Since:** 2026-12-10 · owner · migrated
+**Since:** 2026-12-11 · owner · migrated
 
 ### O-R16 · First-run permission asks
 
@@ -403,7 +403,7 @@ The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.p
 
 **Not:** An exact-alarm step in the onboarding queue: a third prompt in a row for a few hours of drift.
 
-**Since:** 2026-12-10 · owner · migrated
+**Since:** 2026-12-11 · owner · migrated
 
 ### O-R17 · No-folder banner
 
@@ -415,7 +415,7 @@ The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.p
 
 **Acceptance:** With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes; if the grant is then lost, the banner is back on the next resume.
 
-**Since:** 2026-12-11 · owner · agreed wording
+**Since:** 2026-12-11 · owner · migrated
 
 ### D-R32 · Testing owner rules
 
@@ -530,7 +530,7 @@ matches before a trailing newline (`Text.kt:11-13`). The length and character-cl
 the point: an id is used verbatim both as a storage key and, through `keyToPath()`, as a path
 segment, so any id arriving from outside the app (backup import, conflict filenames, a directory
 listing, a deep link) must clear `isValidId()` before it is trusted. An index entry that fails it
-is dropped when the index is loaded (`CachedStore.kt:265`).
+is dropped when the index is loaded (`CachedStore.kt:268`).
 
 ### Keys, files and the cache
 
@@ -559,7 +559,8 @@ before it, across all keys, and two quick saves of the same record cannot land o
 `flushWrites()` (`CachedStore.kt:115`) waits for everything queued so far; pull-to-refresh,
 adopting a newly picked folder and the widget and notification actions call it, so they do not
 read back, or leave the process before, a write that has not landed. A failed write is logged,
-not surfaced. The queue lives in memory: a write still queued when the process dies is lost.
+not surfaced; one that finds no folder is noted as unsaved instead (section 3). The queue
+lives in memory: a write still queued when the process dies is lost.
 Every folder call, queued or not, runs on `io`, a one-thread view of `Dispatchers.IO`
 (`CachedStore.kt:39`), because the folder's `.tmp`/`.bak` crash recovery assumes no write of this
 app is mid-swap while a directory is listed (`CachedStore.kt:33-35`).
@@ -598,7 +599,7 @@ to the folder, failing with the codes in `FolderError` (`FolderFs.kt:11`). Every
 
 ### Loading, and what counts as absent
 
-`load()` (`CachedStore.kt:253`) runs once per process in `start()` (`SyncSession.kt:59`), which
+`load()` (`CachedStore.kt:256`) runs once per process in `start()` (`SyncSession.kt:59`), which
 `AppContainer.started` launches (`AppContainer.kt:53-60`) and the first render awaits, behind the
 splash on API 31+ (`MainActivity.kt:53-55`). It runs again on pull-to-refresh, after
 `flushWrites()` (`refreshFromDisk()`, `SyncSession.kt:73-76`), and when a picked folder already
@@ -609,21 +610,21 @@ rather than once per record (`SafFolder.kt:257-261`; section 6 has the measureme
 a second batch, because they are sibling files rather than records.
 
 The rule that keeps a failed read from becoming data loss is in `readFileStrict()`
-(`CachedStore.kt:220-226`): only `NOT_FOUND` (or `NO_FOLDER_SELECTED`) is absent. A read that
+(`CachedStore.kt:223-229`): only `NOT_FOUND` (or `NO_FOLDER_SELECTED`) is absent. A read that
 fails any other way, or a file that does not parse, throws. That distinction matters because
 absence is acted on: an absent tag index means "never set up", and `seedIfEmpty()`
 (`Records.kt:214-221`) seeds the starter tags only then — not for `[]`, which means the user
 deleted every tag. Mistaking an unreadable index for an absent one is how an empty index gets
 written over a real one. So an index that exists but cannot be read is rebuilt from its directory
-listing (`listRecordIds()`, `CachedStore.kt:229`) and written back (`hydrateIndex()`,
-`CachedStore.kt:257-263`); if the listing fails too, the load throws. `seedIfEmpty()` never
+listing (`listRecordIds()`, `CachedStore.kt:232`) and written back (`hydrateIndex()`,
+`CachedStore.kt:260-266`); if the listing fails too, the load throws. `seedIfEmpty()` never
 touches the friend index at all — writing `[]` there would replace a real index whose read had
 failed.
 
 When the cold-start load throws, `start()` calls `blockWrites()` (`SyncSession.kt:60-64`) and
 the session becomes read-only (invariant I6): `readOnly` (`CachedStore.kt:55`) makes
-`persistKey()` and `deleteKey()` return before touching the folder (`CachedStore.kt:174`,
-`CachedStore.kt:199`). Edits still reach the cache, so the screen reflects them, but none is
+`persistKey()` and `deleteKey()` return before touching the folder (`CachedStore.kt:175`,
+`CachedStore.kt:200`). Edits still reach the cache, so the screen reflects them, but none is
 saved. Writing from a half-loaded cache would overwrite good files with partial ones. Everything
 else that writes or rebuilds from the cache stands down with it:
 
@@ -656,7 +657,7 @@ A pull-to-refresh whose load fails is different: it toasts "Couldn’t read the 
 again in a moment" (`HomeScreen.kt:283-284`) and does not make the session read-only.
 
 An index id whose record file is missing (deleted elsewhere, not synced yet) leaves no key in
-the cache rather than a `null` (`putRecord()`, `CachedStore.kt:296`): a stored `null` was
+the cache rather than a `null` (`putRecord()`, `CachedStore.kt:299`): a stored `null` was
 exported into every later backup and made it unimportable. `listFriends()` (`Records.kt:120`),
 `listTags()` and `listGroups()` already map ids to records and drop the gaps.
 
@@ -677,8 +678,8 @@ the way back. Tested with `rootGone` (`FakeFolder.kt:32`) in `MissingFolderTest`
 (`MissingFolderTest.kt:44-77`).
 
 Groups predate the `groups/` directory and used to sit loose in the root, so the group index also
-tries `fm_group_index.json` (`CachedStore.kt:274`), and records not found in `groups/` are looked
-for at their old root names, `fm_group_<id>.json` (`CachedStore.kt:301-306`); the next save
+tries `fm_group_index.json` (`CachedStore.kt:277`), and records not found in `groups/` are looked
+for at their old root names, `fm_group_<id>.json` (`CachedStore.kt:305-309`); the next save
 writes them under `groups/`, and the old root file is left where it was.
 
 ### Avatar indirection
@@ -690,20 +691,20 @@ photo never sits in memory at full size. A picked photo and a contact's photo bo
 (`pickContact()`, `DeviceIntegrations.kt:57-65`), since contact photos can be full-size. In memory
 the field is always a data URI. On disk it is not.
 
-`persistKey()` (`CachedStore.kt:173-195`) intercepts any friend write whose `avatar` starts with
+`persistKey()` (`CachedStore.kt:174-196`) intercepts any friend write whose `avatar` starts with
 `data:image`, writes the base64 payload to `avatars/<id>.b64` (`avatarPath()`,
 `StoragePaths.kt:49`), and stores the marker `file:avatars/<id>.b64` in the JSON instead. The
 reason is sync behaviour: a ~10 KB base64 blob inside a record means every note edit rewrites the
 image too, and every conflict copy duplicates it; a sibling file changes only when the photo does.
 An `avatar` written as `null` deletes the `.b64` so a cleared photo stops syncing, and
-`deleteKey()` (`CachedStore.kt:197-204`) does the same when the friend goes.
+`deleteKey()` (`CachedStore.kt:199-208`) does the same when the friend goes.
 
-`hydrateAvatar(f, preread)` (`CachedStore.kt:238-245`) turns the marker back into
+`hydrateAvatar(f, preread)` (`CachedStore.kt:241-248`) turns the marker back into
 `data:image/jpeg;base64,…`, or `null` if the sidecar is unreadable; `preread` is an optional
 path-to-contents map so the cold-start load can hydrate a whole index from one batch. It is the
 only decoder of the marker, and **every path that pulls a friend record off disk into the cache
 must call it** — a path that does not renders a broken image in the avatar ring. There are four,
-and all four do: the load (`CachedStore.kt:297`), adopting a conflict copy
+and all four do: the load (`CachedStore.kt:300`), adopting a conflict copy
 (`Conflicts.kt:109-111`), records brought in by an index merge (`Conflicts.kt:195`), and
 `resolve()` (`Conflicts.kt:205-216`), the last three through `hydrate()` (`Conflicts.kt:91-92`). The
 conflict paths write the *unhydrated* record to disk and hydrate only the cached copy, so the
@@ -846,16 +847,18 @@ Four things about that grant matter for maintenance:
   reads the stored URI and checks it is still in `persistedUriPermissions` as a write grant,
   returning null otherwise; every file method then throws `NO_FOLDER_SELECTED`
   (`SafFolder.kt:65-66`). A grant can die mid-session — a reinstall, the system reclaiming grants —
-  and the store absorbs that: queued writes and deletes are logged (`persistKey()`,
-  `CachedStore.kt:173-192`), `readFileJson()` (`CachedStore.kt:212`) reads as null, the conflict
-  scan's `scanDir()` (`Conflicts.kt:88`) returns an empty list, and the Settings row reads "Not set
-  — tap to choose" the next time it is shown (`SettingsScreen.kt:220-221`). The app keeps working
-  from the in-memory cache for the session while nothing reaches disk. A grant that is still held
-  but whose folder is gone (moved, deleted, storage unmounted) or no longer writable is not "no
-  folder": `currentRoot()` throws `FOLDER_UNAVAILABLE` (`SafFolder.kt:61-62`), because read as
-  absent it loaded as empty and the first edit wrote a partial index over the real one; a load that
-  meets it makes the session read-only (I6, section 2). `Backup.export()` (`Backup.kt:60`) is the
-  one path that checks the folder first and refuses up front (`Backup.kt:67-68`).
+  and the store absorbs that: queued writes and deletes are noted as unsaved rather than logged
+  (`persistKey()`, `CachedStore.kt:174-196`; `deleteKey()`, `CachedStore.kt:199-208`) and are
+  brought over when a folder is picked again (below); `readFileJson()` (`CachedStore.kt:215`)
+  reads as null; the conflict scan's `scanDir()` (`Conflicts.kt:88`) returns an empty list; and
+  the Settings row reads "Not set — tap to choose" the next time it is shown
+  (`SettingsScreen.kt:220-221`). The app keeps working from the in-memory cache for the session
+  while nothing reaches disk. A grant that is still held but whose folder is gone (moved,
+  deleted, storage unmounted) or no longer writable is not "no folder": `currentRoot()` throws
+  `FOLDER_UNAVAILABLE` (`SafFolder.kt:61-62`), because read as absent it loaded as empty and the
+  first edit wrote a partial index over the real one; a load that meets it makes the session
+  read-only (I6, section 2). `Backup.export()` (`Backup.kt:60`) is the one path that checks the
+  folder first and refuses up front (`Backup.kt:67-68`).
 
 The picker's result is reported in one place, `SettingsActions.adoptPick()`
 (`SettingsActions.kt:78`), which toasts "No folder chosen" for a refused or cancelled pick
@@ -1554,7 +1557,7 @@ The widgets wear the app's active skin and mode. Each push stores the four widge
 `settings.skin`/`settings.mode` as `#RRGGBB` strings under `theme_json`:
 `ThemeTokens.widget(ThemeTokens.resolve(skin, mode))` (`ui/theme/ThemeTokens.kt`), that is
 `bg`, `text`, `textMuted` and `primary` of the same palette the app draws with. An unknown skin
-or mode resolves to the whole of Cyanotype light, as the app's own fallback does (§7).
+or mode resolves to the whole of Cyanotype light, as the app's own fallback does (section 7).
 `Records.saveSettings` has no effects, so `pushOnThemeChange()` (`WidgetPusher.kt`, started by
 `AppContainer.started`) watches `store.revision` and pushes when the (skin, mode) pair changes.
 Other settings saves do not push.
@@ -1626,7 +1629,7 @@ is being created.
 
 **Failures carry a code where the caller branches on them, and a toast everywhere else.** The
 sync folder throws `FolderException` with one of the `FolderError` codes (`FolderFs.kt:11-27`);
-`readFileStrict()` (`CachedStore.kt:220`) treats only `NOT_FOUND` and `NO_FOLDER_SELECTED` as
+`readFileStrict()` (`CachedStore.kt:223`) treats only `NOT_FOUND` and `NO_FOLDER_SELECTED` as
 absent and rethrows everything else, and that test is what separates "absent" from "failed" in
 section 2. The device integrations have no caller that branches: each one toasts its own failure
 and returns null or false, so the screen has nothing to apply (`DeviceIntegrations.kt:22-27`).
@@ -1643,10 +1646,10 @@ access. Section 3 covers the picker (`pickContract()`, `SafFolder.kt:42`), the l
 | --- | --- | --- | --- | --- |
 | `status()` | none | `FolderStatus(granted, name)` | nothing — always answers | `fsStatus()` (`CachedStore.kt:155`) |
 | `writeFile()` | `path` (`/`-separated, relative to the root), `data` (written UTF-8) | nothing | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE`, `MISSING_PATH`, `WRITE_FAILED` | `CachedStore` |
-| `readFile()` | `path` | the text | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE`, `MISSING_PATH`, `NOT_FOUND`, `READ_FAILED` | `readFileStrict()` (`CachedStore.kt:220`), `readFileJson()` (`CachedStore.kt:212`) |
+| `readFile()` | `path` | the text | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE`, `MISSING_PATH`, `NOT_FOUND`, `READ_FAILED` | `readFileStrict()` (`CachedStore.kt:223`), `readFileJson()` (`CachedStore.kt:215`) |
 | `readFiles()` | `paths` | `Map<path, text>` — absent and unreadable paths are omitted, not reported | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE` | `fsReadMany()` (`CachedStore.kt:158`) |
 | `deleteFile()` | `path` | nothing | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE` | `CachedStore` |
-| `readdir()` | `path` (default `""`, the root) | bare names | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE` | `fsReaddir()` (`CachedStore.kt:154`), `listRecordIds()` (`CachedStore.kt:229`) |
+| `readdir()` | `path` (default `""`, the root) | bare names | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE` | `fsReaddir()` (`CachedStore.kt:154`), `listRecordIds()` (`CachedStore.kt:232`) |
 
 Every method blocks; `CachedStore` runs them one at a time on a one-thread view of
 `Dispatchers.IO` (`CachedStore.kt:33-40`).
@@ -2607,6 +2610,12 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 - **A change made with no folder waits only in memory.** Picking a folder in the same session
   brings it over (section 3, "The SAF grant"); ending the process first loses it, with the
   cache it lives in.
+- **A record deleted on another device while this one had no folder comes back** when the
+  folder is picked again. Adoption adds every record in memory that the folder lacks, except
+  the starter tags (`Records.kt:270`), and nothing tells a record deleted elsewhere from one
+  created here; telling them apart would need the folder to carry an identity. A load that fails
+  during that adoption also drops the changes waiting in memory, with the rest of the cache
+  (`Records.kt:246-248`), and leaves the session read-only (section 2).
 - **An unreadable or vanished sync folder makes the session read-only** until restart
   (`start()`, `SyncSession.kt:59-70`; `writesBlocked`, `CachedStore.kt:56`; section 2): the user
   can look but not save. That is the price of never writing a half-loaded cache over good files.
@@ -2623,7 +2632,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
   leaves a few milliseconds in which `<name>` is absent; a Syncthing scan that lands there sees a
   delete followed by a re-create, which the next scan undoes.
 - **The swap's leftovers sync too.** `<name>.tmp` and `<name>.bak` exist only during a write or
-  after a crash, and no listing in the app matches them (`.json` only, `CachedStore.kt:230`, and
+  after a crash, and no listing in the app matches them (`.json` only, `CachedStore.kt:233`, and
   `.json`/`.b64` for conflict copies), but Syncthing carries them like any other file. A
   `.stignore` with `*.tmp` and `*.bak` in the sync folder keeps them local; the app does not write
   one.
@@ -2860,7 +2869,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 
 **Acceptance:** `./gradlew testDebugUnitTest -Proborazzi.test.verify=true` passes in CI.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-11 · builder · migrated
 
 ## Acceptance list
 
