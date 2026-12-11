@@ -559,7 +559,8 @@ before it, across all keys, and two quick saves of the same record cannot land o
 `flushWrites()` (`CachedStore.kt:115`) waits for everything queued so far; pull-to-refresh,
 adopting a newly picked folder and the widget and notification actions call it, so they do not
 read back, or leave the process before, a write that has not landed. A failed write is logged,
-not surfaced. The queue lives in memory: a write still queued when the process dies is lost.
+not surfaced; one that finds no folder is noted as unsaved instead (section 3). The queue
+lives in memory: a write still queued when the process dies is lost.
 Every folder call, queued or not, runs on `io`, a one-thread view of `Dispatchers.IO`
 (`CachedStore.kt:39`), because the folder's `.tmp`/`.bak` crash recovery assumes no write of this
 app is mid-swap while a directory is listed (`CachedStore.kt:33-35`).
@@ -622,8 +623,8 @@ failed.
 
 When the cold-start load throws, `start()` calls `blockWrites()` (`SyncSession.kt:60-64`) and
 the session becomes read-only (invariant I6): `readOnly` (`CachedStore.kt:55`) makes
-`persistKey()` and `deleteKey()` return before touching the folder (`CachedStore.kt:174`,
-`CachedStore.kt:199`). Edits still reach the cache, so the screen reflects them, but none is
+`persistKey()` and `deleteKey()` return before touching the folder (`CachedStore.kt:175`,
+`CachedStore.kt:200`). Edits still reach the cache, so the screen reflects them, but none is
 saved. Writing from a half-loaded cache would overwrite good files with partial ones. Everything
 else that writes or rebuilds from the cache stands down with it:
 
@@ -678,7 +679,7 @@ the way back. Tested with `rootGone` (`FakeFolder.kt:32`) in `MissingFolderTest`
 
 Groups predate the `groups/` directory and used to sit loose in the root, so the group index also
 tries `fm_group_index.json` (`CachedStore.kt:277`), and records not found in `groups/` are looked
-for at their old root names, `fm_group_<id>.json` (`CachedStore.kt:304-309`); the next save
+for at their old root names, `fm_group_<id>.json` (`CachedStore.kt:305-309`); the next save
 writes them under `groups/`, and the old root file is left where it was.
 
 ### Avatar indirection
@@ -848,15 +849,16 @@ Four things about that grant matter for maintenance:
   (`SafFolder.kt:65-66`). A grant can die mid-session — a reinstall, the system reclaiming grants —
   and the store absorbs that: queued writes and deletes are noted as unsaved rather than logged
   (`persistKey()`, `CachedStore.kt:174-196`; `deleteKey()`, `CachedStore.kt:199-208`) and are
-  brought over when a folder is picked again (below), `readFileJson()` (`CachedStore.kt:215`) reads as null, the conflict
-  scan's `scanDir()` (`Conflicts.kt:88`) returns an empty list, and the Settings row reads "Not set
-  — tap to choose" the next time it is shown (`SettingsScreen.kt:220-221`). The app keeps working
-  from the in-memory cache for the session while nothing reaches disk. A grant that is still held
-  but whose folder is gone (moved, deleted, storage unmounted) or no longer writable is not "no
-  folder": `currentRoot()` throws `FOLDER_UNAVAILABLE` (`SafFolder.kt:61-62`), because read as
-  absent it loaded as empty and the first edit wrote a partial index over the real one; a load that
-  meets it makes the session read-only (I6, section 2). `Backup.export()` (`Backup.kt:60`) is the
-  one path that checks the folder first and refuses up front (`Backup.kt:67-68`).
+  brought over when a folder is picked again (below); `readFileJson()` (`CachedStore.kt:215`)
+  reads as null; the conflict scan's `scanDir()` (`Conflicts.kt:88`) returns an empty list; and
+  the Settings row reads "Not set — tap to choose" the next time it is shown
+  (`SettingsScreen.kt:220-221`). The app keeps working from the in-memory cache for the session
+  while nothing reaches disk. A grant that is still held but whose folder is gone (moved,
+  deleted, storage unmounted) or no longer writable is not "no folder": `currentRoot()` throws
+  `FOLDER_UNAVAILABLE` (`SafFolder.kt:61-62`), because read as absent it loaded as empty and the
+  first edit wrote a partial index over the real one; a load that meets it makes the session
+  read-only (I6, section 2). `Backup.export()` (`Backup.kt:60`) is the one path that checks the
+  folder first and refuses up front (`Backup.kt:67-68`).
 
 The picker's result is reported in one place, `SettingsActions.adoptPick()`
 (`SettingsActions.kt:78`), which toasts "No folder chosen" for a refused or cancelled pick
@@ -2609,11 +2611,11 @@ are static images, drawn once, and a placed widget switches to the app's skin at
   brings it over (section 3, "The SAF grant"); ending the process first loses it, with the
   cache it lives in.
 - **A record deleted on another device while this one had no folder comes back** when the
-  folder is picked again. Adoption adds every record in memory that the folder lacks
-  (`Records.kt:270`), and nothing tells a record deleted elsewhere from one created here; telling
-  them apart would need the folder to carry an identity. A load that fails during that adoption
-  also drops the changes waiting in memory, with the rest of the cache (`Records.kt:246-248`),
-  and leaves the session read-only (section 2).
+  folder is picked again. Adoption adds every record in memory that the folder lacks, except
+  the starter tags (`Records.kt:270`), and nothing tells a record deleted elsewhere from one
+  created here; telling them apart would need the folder to carry an identity. A load that fails
+  during that adoption also drops the changes waiting in memory, with the rest of the cache
+  (`Records.kt:246-248`), and leaves the session read-only (section 2).
 - **An unreadable or vanished sync folder makes the session read-only** until restart
   (`start()`, `SyncSession.kt:59-70`; `writesBlocked`, `CachedStore.kt:56`; section 2): the user
   can look but not save. That is the price of never writing a half-loaded cache over good files.
