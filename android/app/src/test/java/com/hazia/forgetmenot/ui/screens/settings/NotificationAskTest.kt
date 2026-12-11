@@ -21,6 +21,21 @@ class NotificationAskTest {
         assertFalse(refusedWithoutDialog(granted = false, rationaleBefore = true, rationaleAfter = false))
         assertFalse(refusedWithoutDialog(granted = true, rationaleBefore = false, rationaleAfter = false))
     }
+
+    @Test fun eachAnswerIsReadFromTheRationales() {
+        assertEquals(NotifAnswer.GRANTED, notifAnswer(granted = true, rationaleBefore = false, rationaleAfter = false))
+        assertEquals(NotifAnswer.DECLINED, notifAnswer(granted = false, rationaleBefore = false, rationaleAfter = true))
+        assertEquals(NotifAnswer.DECLINED, notifAnswer(granted = false, rationaleBefore = true, rationaleAfter = false))
+        assertEquals(NotifAnswer.NO_ANSWER, notifAnswer(granted = false, rationaleBefore = false, rationaleAfter = false))
+    }
+
+    // A plain "Don't allow" blocks nothing, so it must not say "blocked in system settings".
+    @Test fun onlyAnAskThatOpenedTheSettingsSaysBlocked() {
+        assertEquals(NOTIF_ON_TOAST, notifToast(NotifAnswer.GRANTED, settingsOpened = false))
+        assertEquals(NOTIF_OFF_TOAST, notifToast(NotifAnswer.DECLINED, settingsOpened = false))
+        assertEquals(NOTIF_OFF_TOAST, notifToast(NotifAnswer.NO_ANSWER, settingsOpened = false))
+        assertEquals(NOTIF_BLOCKED_TOAST, notifToast(NotifAnswer.NO_ANSWER, settingsOpened = true))
+    }
 }
 
 /** SPEC §2 "Backup export and import": the per-install tag in a backup's file name. */

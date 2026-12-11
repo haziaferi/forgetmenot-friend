@@ -189,7 +189,7 @@ class HomeModelTest {
 
     @Test fun onboardingMarksEachStepSeenHoweverItEnds() {
         val env = TestEnv()
-        val c = OnboardingController(env.records)
+        val c = OnboardingController(env.records, OnboardingMemory.InMemory())
         c.start(OnboardingStep.entries.toList())
         assertEquals(OnboardingStep.SYNC_FOLDER, c.current)
         val running = c.beginPrimary()

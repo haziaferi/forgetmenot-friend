@@ -81,9 +81,14 @@ import com.hazia.forgetmenot.ui.GroupsRoute
 import com.hazia.forgetmenot.ui.SettingsRoute
 import com.hazia.forgetmenot.ui.screenHeading
 import com.hazia.forgetmenot.ui.screens.settings.AndroidSettingsPlatform
+import com.hazia.forgetmenot.ui.screens.settings.NOTIF_BLOCKED_TOAST
+import com.hazia.forgetmenot.ui.screens.settings.NOTIF_ON_TOAST
+import com.hazia.forgetmenot.ui.screens.settings.NotifAnswer
 import com.hazia.forgetmenot.ui.screens.settings.NotifStatus
 import com.hazia.forgetmenot.ui.screens.settings.SettingsActions
 import com.hazia.forgetmenot.ui.screens.settings.SettingsPlatform
+import com.hazia.forgetmenot.ui.screens.settings.notifToast
+import com.hazia.forgetmenot.ui.screens.settings.rememberNotificationAsk
 import com.hazia.forgetmenot.ui.sheets.AppIcon
 import com.hazia.forgetmenot.ui.sheets.AskHost
 import com.hazia.forgetmenot.ui.sheets.Glyph
@@ -220,11 +225,17 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
             onboarding.primaryDone(OnboardingStep.SYNC_FOLDER)
         }
     }
-    val askNotifications = com.hazia.forgetmenot.ui.screens.settings.rememberNotificationAsk(deps.platform) { granted ->
-        if (granted) { Toaster.show("Notifications on"); records.rescheduleReminders() }
-        else Toaster.show("Notifications blocked in system settings")
+    val notifResult: (NotifAnswer, Boolean) -> Unit = { answer, settingsOpened ->
+        Toaster.show(notifToast(answer, settingsOpened))
+        if (answer == NotifAnswer.GRANTED) records.rescheduleReminders()
+    }
+    // The first-run ask never opens Settings: Back on its dialog means "not now" (PERM-024). The
+    // reminders-off banner is a "tap to fix", so its ask may.
+    val askAtFirstRun = rememberNotificationAsk(deps.platform, openSettingsOnNoAnswer = false) { answer, settingsOpened ->
+        notifResult(answer, settingsOpened)
         onboarding.primaryDone(OnboardingStep.NOTIFICATIONS)
     }
+    val askFromBanner = rememberNotificationAsk(deps.platform, onResult = notifResult)
     LaunchedEffect(Unit) {
         // Read-only, the settings are unread, so every step would look unseen and none could be saved.
         if (!deps.runOnboarding || HomeSession.onboardingRan || records.store.writesBlocked) return@LaunchedEffect
@@ -238,13 +249,15 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
         when (onboarding.beginPrimary()) {
             OnboardingStep.SYNC_FOLDER -> folderLauncher.launch(null)
             OnboardingStep.NOTIFICATIONS -> when {
-                deps.platform.canAskNotifications() -> askNotifications()
+                deps.platform.canAskNotifications() -> askAtFirstRun()
                 deps.platform.notifications() == NotifStatus.ON -> {
-                    Toaster.show("Notifications on"); records.rescheduleReminders()
+                    Toaster.show(NOTIF_ON_TOAST); records.rescheduleReminders()
                     onboarding.primaryDone(OnboardingStep.NOTIFICATIONS)
                 }
+                // Below Android 13, or turned off in system settings: no dialog exists, and the user
+                // just tapped "Turn on", so the settings are where that leads.
                 else -> {
-                    Toaster.show("Notifications blocked in system settings")
+                    Toaster.show(NOTIF_BLOCKED_TOAST)
                     deps.platform.openNotificationSettings()
                     onboarding.primaryDone(OnboardingStep.NOTIFICATIONS)
                 }
@@ -297,7 +310,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
             if (remindersOff && onboarding.seen()[OnboardingStep.NOTIFICATIONS.key] == true && !readOnly) {
                 Banner({ Glyph(AppIcon.WARN, 16.dp, it) }, "Reminders are off, so no nudges will come. Tap to turn on notifications.", "notif-banner") {
                     when {
-                        deps.platform.canAskNotifications() -> askNotifications()
+                        deps.platform.canAskNotifications() -> askFromBanner()
                         else -> deps.platform.openNotificationSettings()
                     }
                 }

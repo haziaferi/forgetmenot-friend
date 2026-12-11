@@ -6,7 +6,7 @@ import java.io.File
  * Checks that SPEC.md's `file:line` citations still point at what they claim. Port of the
  * web build's tools/spec.mjs, run by SpecCitationsTest so CI needs nothing but Gradle.
  *
- * Why this exists: sections 1-9 of SPEC.md carry a few hundred citations of the form
+ * Why this exists: SPEC.md above its appendix carries a few hundred citations of the form
  * `CachedStore.kt:120`, and nothing else keeps them honest. Inserting ten lines near the top
  * of a file slides every later citation by ten, and the document still reads as
  * authoritative. SPEC.md's own preamble says that where it and the code disagree the code is
@@ -28,7 +28,7 @@ import java.io.File
  * guessing at which of a sentence's five backticked names is the subject produces false
  * alarms, and a checker that cries wolf gets turned off.
  *
- * Only sections 1-9 are checked. The appendix is a dated historical record that SPEC.md
+ * Everything above the appendix is checked. The appendix is a dated historical record that SPEC.md
  * freezes on purpose, so a citation there may point at code that has since moved or gone.
  */
 object SpecCitations {

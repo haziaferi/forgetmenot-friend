@@ -37,7 +37,7 @@ class BuildHygieneTest {
 
     /**
      * No file outside port/ (the porting prompts, which describe the old build on purpose) and
-     * SPEC.md's appendix (dated history) names the old runtime. SPEC.md sections 1-9 may name it
+     * SPEC.md's appendix (dated history) names the old runtime. SPEC.md above it may name it
      * only in the one sentence that says where the app came from.
      */
     @Test fun nothingNamesTheOldRuntime() {
@@ -60,6 +60,6 @@ class BuildHygieneTest {
         val spec = File(root, "SPEC.md").readLines()
         val body = spec.take(spec.indexOfFirst { it.startsWith("# Appendix") }.takeIf { it >= 0 } ?: spec.size)
         val inBody = body.withIndex().filter { (_, l) -> needles.any { l.contains(it, ignoreCase = true) } }
-        assertTrue("SPEC.md sections 1-9 name it on lines " + inBody.map { it.index + 1 }, inBody.size <= 1)
+        assertTrue("SPEC.md above the appendix names it on lines " + inBody.map { it.index + 1 }, inBody.size <= 1)
     }
 }

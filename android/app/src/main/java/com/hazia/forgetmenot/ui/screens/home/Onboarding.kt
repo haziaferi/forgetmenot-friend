@@ -58,7 +58,7 @@ suspend fun onboardingQueue(
  * permission dialog is up; the step is marked seen when that returns ([primaryDone]), so the
  * settings write lands after an adopted folder's own settings, as the JS awaited run() first.
  */
-class OnboardingController(val records: Records, private val memory: OnboardingMemory = OnboardingMemory.InMemory()) {
+class OnboardingController(val records: Records, private val memory: OnboardingMemory) {
     var current by mutableStateOf<OnboardingStep?>(null)
         private set
     private val queue = ArrayDeque<OnboardingStep>()
@@ -121,7 +121,7 @@ interface OnboardingMemory {
 }
 
 class PrefsOnboardingMemory(context: android.content.Context) : OnboardingMemory {
-    private val prefs = context.getSharedPreferences(com.hazia.forgetmenot.DevicePrefs.ONBOARDING,android.content.Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(com.hazia.forgetmenot.DevicePrefs.ONBOARDING, android.content.Context.MODE_PRIVATE)
     override fun seen(): Set<String> = prefs.getStringSet(SEEN_KEY, null).orEmpty().toSet()
     override fun mark(key: String) { prefs.edit().putStringSet(SEEN_KEY, seen() + key).apply() }
 

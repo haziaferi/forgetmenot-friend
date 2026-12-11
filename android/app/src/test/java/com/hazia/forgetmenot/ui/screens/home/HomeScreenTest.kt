@@ -458,7 +458,8 @@ class HomeScreenTest {
         rebuildHome()
         compose.onNodeWithText("Choose where to save your data").assertDoesNotExist()
         // The picker's result reaches the rebuilt screen's launcher, which reports to the same queue.
-        compose.runOnIdle { HomeSession.onboarding(r).primaryDone(OnboardingStep.SYNC_FOLDER) }
+        // The screen made the queue already, so the memory passed here is not used.
+        compose.runOnIdle { HomeSession.onboarding(r, OnboardingMemory.InMemory()).primaryDone(OnboardingStep.SYNC_FOLDER) }
         compose.waitUntil(5000) { r.getSettings().onboarded["syncFolder"] == true }
         waitForText("Get a nudge when it’s time to reach out")
         compose.onNodeWithText("Choose where to save your data").assertDoesNotExist()

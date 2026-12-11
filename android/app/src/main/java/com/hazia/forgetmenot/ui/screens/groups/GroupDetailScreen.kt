@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,11 +37,14 @@ import com.hazia.forgetmenot.data.Records
 import com.hazia.forgetmenot.domain.Friend
 import com.hazia.forgetmenot.domain.GroupEvent
 import com.hazia.forgetmenot.domain.uid
+import com.hazia.forgetmenot.ui.sheets.AskHost
 import com.hazia.forgetmenot.ui.sheets.RecentChanges
 import com.hazia.forgetmenot.ui.sheets.Toaster
+import com.hazia.forgetmenot.ui.sheets.rememberAskState
 import com.hazia.forgetmenot.ui.theme.AppTheme
 import com.hazia.forgetmenot.ui.theme.RowHitArea
 import com.hazia.forgetmenot.ui.theme.bottomInsetPadding
+import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
 /** Which sheet is up. Saved as a plain string so it survives recreation. */
@@ -70,7 +74,8 @@ fun GroupDetailScreen(
     val group = remember(revision, groupId) { records.getGroup(groupId) }
     var deletedHere by remember { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
-    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberAskState()
+    val scope = rememberCoroutineScope()
     // Saveable like [sheet]: the members sheet survives a rotation, so the debt it owes must too.
     var membersDirty by rememberSaveable { mutableStateOf(false) }
 
@@ -138,7 +143,17 @@ fun GroupDetailScreen(
             }
             SectionTextButton("Add event", plus = true) { sheet = Sheet.ADD_EVENT }
 
-            InlineTextButton("Delete group") { confirmingDelete = true }
+            InlineTextButton("Delete group") {
+                scope.launch {
+                    val title = "Delete “" + group.name + "”?"
+                    if (!ask.confirm(title, "The group and its events go; its members stay. This can’t be undone.", "Delete")) return@launch
+                    // Read again: the group may have changed or gone while the question was up.
+                    val name = records.getGroup(groupId)?.name ?: return@launch
+                    deletedHere = true
+                    records.deleteGroup(groupId)
+                    onDeleted(name)
+                }
+            }
             Spacer(Modifier.padding(bottom = 8.dp))
         }
     }
@@ -189,21 +204,7 @@ fun GroupDetailScreen(
         }
     }
 
-    if (confirmingDelete) {
-        ConfirmDeleteDialog(
-            title = "Delete “" + group.name + "”?",
-            body = "The group and its events go; its members stay. This can’t be undone.",
-            confirmLabel = "Delete",
-            onConfirm = {
-                confirmingDelete = false
-                deletedHere = true
-                val name = group.name
-                records.deleteGroup(groupId)
-                onDeleted(name)
-            },
-            onDismiss = { confirmingDelete = false },
-        )
-    }
+    AskHost(ask)
 }
 
 @Composable
