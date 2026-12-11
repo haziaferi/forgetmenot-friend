@@ -58,3 +58,9 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-11 · R11 · changed · ReleaseManifestTest reads the release build's merged manifest, the cleartext and the backup and transfer rules · owner
 - 2026-12-11 · R27 · changed · ReleaseManifestTest added to the tests · builder
 - 2026-12-11 · R16 · changed · Why added: set up once, in one batch, with no extra step while using the app · owner
+- 2026-12-11 · R01 · changed · a how-often column: daily, a few times a week, weekly, monthly or less · owner
+- 2026-12-11 · R31 · kind · Q → D: each job placed by its frequency, home first, logging one tap away · owner
+- 2026-12-11 · R06 · kind · D → O: Why added · owner
+- 2026-12-11 · R13 · kind · D → O: Why added · owner
+- 2026-12-11 · R14 · kind · D → O: Why added; target and compile levels reviewed each year before Play's August deadline · owner
+- 2026-12-11 · R17 · kind · D → O: Why added · owner
