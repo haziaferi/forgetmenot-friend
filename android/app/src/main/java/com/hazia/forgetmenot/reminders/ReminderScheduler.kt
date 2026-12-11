@@ -159,7 +159,7 @@ class ReminderScheduler(
 
     companion object {
         private const val TAG = "forgetmenot"
-        private const val PREFS = "reminders"
+        private const val PREFS = com.hazia.forgetmenot.DevicePrefs.REMINDERS
         private const val KEY_PLAN = "plan"
         internal const val EXTRA_REMINDER = "reminder"
 

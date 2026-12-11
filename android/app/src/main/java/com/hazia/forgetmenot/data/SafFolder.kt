@@ -27,7 +27,7 @@ import java.io.IOException
 class SafFolder(private val context: Context) : FolderFs {
 
     companion object {
-        const val PREFS = "sync_folder"
+        const val PREFS = com.hazia.forgetmenot.DevicePrefs.SYNC_FOLDER
         const val KEY_TREE_URI = "tree_uri"
         private const val RW = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         private const val TMP = ".tmp"

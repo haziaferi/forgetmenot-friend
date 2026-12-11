@@ -2,7 +2,7 @@ package com.hazia.forgetmenot
 
 // The widgets' SharedPreferences file and keys. widget/WidgetPusher.kt writes them; the widgets
 // read them through widget/FriendSummaryState.kt.
-const val WIDGET_PREFS_NAME = "forgetmenot_widget_data"
+const val WIDGET_PREFS_NAME = DevicePrefs.WIDGET
 // The active friends' summaries: a JSON array of {id, name, code, weight, paused}.
 const val WIDGET_PREFS_KEY = "friends_json"
 // The active skin's colours as JSON {background, text, muted, accent}; read by readWidgetTheme().
