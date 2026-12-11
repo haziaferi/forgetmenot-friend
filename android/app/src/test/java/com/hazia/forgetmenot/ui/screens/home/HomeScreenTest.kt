@@ -347,9 +347,16 @@ class HomeScreenTest {
     // a folder was seen, so the user is asked to choose one instead of losing edits silently.
     @Test fun noFolderBannerComesBackOnResumeWhenTheGrantIsLost() {
         val owner = ResumableOwner()
-        val d = deps()
+        var started = 0
+        var finished = 0
+        val d = deps(folderGranted = { started++; try { env.store.fsStatus().granted } finally { finished++ } })
         compose.setThemed { CompositionLocalProvider(LocalLifecycleOwner provides owner) { HomeScreen(d, nav) } }
         compose.waitForIdle()
+        // Seeing the folder changes the check's key, which runs it once more on the io thread, out
+        // of waitForIdle()'s sight. Left running, it would see the folder taken away below.
+        compose.waitUntil(5000) { HomeSession.folderSeen && started == finished }
+        compose.waitForIdle()
+        compose.waitUntil(5000) { started == finished }
         assertTrue(HomeSession.folderSeen)
         compose.onNodeWithTag("folder-banner").assertDoesNotExist()
         env.fs.picked = false
