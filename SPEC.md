@@ -371,7 +371,7 @@ The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.p
 
 **Rule:** The permission asks are queued behind the home screen: home starts the onboarding queue once per process, after it is first up, and runs the steps below in order. Each step checks its own status, skips itself if already satisfied, and is marked seen however it is dismissed, so it is asked once per install. No step opens a system settings screen the user did not ask for: Back on the notification dialog means "not now" (section 4). Settings keeps a tap-to-fix row for each, and is the only place exact alarms are asked for.
 
-**Why:** With one nudge per step, a few hours of reminder drift does not earn a third prompt in a row.
+**Why:** The user sets the app up once, in one batch, and is not stopped by an extra step while actually using it, logging a reach-out or adding a friend (owner, 2026-12-11). Exact alarms stay out of the batch: with one nudge per step, a few hours of reminder drift does not earn a third prompt in a row.
 
 **Values:**
 
