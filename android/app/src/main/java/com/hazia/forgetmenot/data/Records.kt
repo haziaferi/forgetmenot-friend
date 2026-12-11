@@ -8,6 +8,7 @@ import com.hazia.forgetmenot.domain.Keys
 import com.hazia.forgetmenot.domain.Settings
 import com.hazia.forgetmenot.domain.Tag
 import com.hazia.forgetmenot.domain.uid
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -222,11 +223,13 @@ class Records(
     // ── adopting a newly picked folder ───────────────────────────────────────
 
     /**
-     * A newly picked folder either already holds forgetmenot data (a reinstall, a second device)
-     * or does not. Existing data wins and is loaded; anything created in memory before the pick
-     * is added to it, except the starter tags, since the folder has its own. An empty folder
-     * receives everything currently in memory. Throws if the folder cannot be read; a load that
-     * fails partway leaves the session read-only.
+     * A newly picked folder either already holds forgetmenot data (a reinstall, a second device,
+     * the same folder picked again after its grant was lost) or does not. Existing data is
+     * loaded. Records in memory that the folder lacks are added to it, except the starter tags,
+     * since the folder has its own. Records changed or deleted here while no folder was granted
+     * are brought over the folder's copies ([catchUp]). An empty folder receives everything
+     * currently in memory. Throws if the folder cannot be read; a load that fails partway leaves
+     * the session read-only.
      */
     suspend fun adoptPickedFolder() {
         store.flushWrites()
@@ -234,22 +237,77 @@ class Records(
         if (!hasData) {
             // A read-only session's cache is partial; copying it would seed the new folder with gaps.
             if (store.writesBlocked) throw ReadOnlySessionException("read-only session: not copying a partial cache")
+            store.forgetUnsaved() // all of it is written below, and an empty folder has nothing to delete
             for ((k, v) in store.snapshot()) store.persistKey(k, v)
             return
         }
         val before = store.snapshot()
+        val unsaved = store.unsavedChanges()
         store.clear()
         store.unblockWrites()
         try { store.load() } catch (e: Exception) { store.blockWrites(); throw e }
+        store.forgetUnsaved()
         seedIfEmpty()
         if (Keys.SETTINGS !in store) before[Keys.SETTINGS]?.let { store.write(Keys.SETTINGS, it) }
         for ((k, v) in before) {
-            if (k in store || v !is JsonObject) continue
+            val kind = kindOf(k) ?: continue
+            if (v !is JsonObject) continue
+            val theirs = store.read(k) as? JsonObject
             when {
-                k.startsWith(Keys.FRIEND_PREFIX) -> saveFriendJson(v, skipSync = true)
-                k.startsWith(Keys.GROUP_PREFIX) -> saveGroupJson(v, skipSync = true)
-                k.startsWith(Keys.TAG_PREFIX) && v["id"].str() !in _seededTagIds -> saveTagJson(v)
+                theirs == null -> if (kind != RecordKind.TAG || v["id"].str() !in _seededTagIds) saveRecord(kind, v)
+                k in unsaved -> catchUp(kind, k, v, theirs, unsaved.getValue(k).base)
             }
+        }
+        // A delete the folder did not get goes through, unless the folder's copy changed since.
+        for ((k, u) in unsaved) {
+            val kind = kindOf(k) ?: continue
+            if (!u.deleted || k in before) continue
+            val theirs = store.read(k) as? JsonObject ?: continue
+            if (theirs["updatedAt"].stamp() != u.base) continue
+            val id = k.removePrefix(kind.prefix)
+            when (kind) {
+                RecordKind.FRIEND -> deleteFriend(id)
+                RecordKind.TAG -> deleteTag(id)
+                RecordKind.GROUP -> deleteGroup(id)
+            }
+        }
+    }
+
+    private fun kindOf(key: String): RecordKind? = RecordKind.entries.firstOrNull { key.startsWith(it.prefix) }
+
+    private fun saveRecord(kind: RecordKind, record: JsonObject) = when (kind) {
+        RecordKind.FRIEND -> saveFriendJson(record, skipSync = true)
+        RecordKind.GROUP -> saveGroupJson(record, skipSync = true)
+        RecordKind.TAG -> saveTagJson(record)
+    }
+
+    /**
+     * [mine] changed here while no folder was granted, and the picked folder holds [theirs]. When
+     * theirs is the version this device last gave the folder ([base]), mine goes on top. When it
+     * changed elsewhere since, it is settled as the conflict scan settles a conflict (section 3):
+     * the later updatedAt wins, the other is kept beside it as <id>.lost-<updatedAt>.json, and a
+     * friend keeps both sides' logs.
+     */
+    private suspend fun catchUp(kind: RecordKind, key: String, mine: JsonObject, theirs: JsonObject, base: Double) {
+        val a = mine["updatedAt"].stamp()
+        val b = theirs["updatedAt"].stamp()
+        if (a == b) return
+        if (b == base) { saveRecord(kind, mine); return }
+        val mineWins = a > b
+        val winner = if (mineWins) mine else theirs
+        val loser = if (mineWins) theirs else mine
+        keepLost(kind, key.removePrefix(kind.prefix), loser)
+        val merged = if (kind == RecordKind.FRIEND) mergeFriendLogsJson(winner, loser) else winner
+        if (mineWins) saveRecord(kind, merged) else if (merged != theirs) store.write(key, merged)
+    }
+
+    // A failed write here must not fail the adoption: the cache already holds the new folder.
+    private suspend fun keepLost(kind: RecordKind, id: String, loser: JsonObject) {
+        val stamp = (loser["updatedAt"] as? JsonPrimitive)?.content ?: "0"
+        // The photo stays out: its sidecar belongs to the record that won.
+        val copy = if (loser["avatar"].str()?.startsWith("data:") == true) JsonObject(loser + ("avatar" to JsonNull)) else loser
+        try { store.fsWrite("${kind.dir}/$id.lost-$stamp.json", copy.toJsonText()) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            logError("could not keep the losing copy of $id", e)
         }
     }
 }
