@@ -46,7 +46,8 @@ class ReleaseManifestTest {
     )
 
     @Test fun noInternetAndNoPermissionNobodyKnowsAbout() {
-        val asked = manifest.children("uses-permission").map { it.android("name") }.toSet()
+        // A library can also ask through uses-permission-sdk-23, granted the same on API 23 and up.
+        val asked = (manifest.children("uses-permission") + manifest.children("uses-permission-sdk-23")).map { it.android("name") }.toSet()
         assertTrue("INTERNET is in the release manifest", "android.permission.INTERNET" !in asked)
         assertEquals("permissions the release manifest asks for", known.keys.sorted(), asked.sorted())
     }

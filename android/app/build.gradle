@@ -47,11 +47,11 @@ android {
         keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
     }
     // Checked on the task graph, not the command line, so `build` or a bare packageRelease counts too.
-    // Only the tasks that make or install a release APK or bundle need the key: the unit tests
-    // merge the release manifest (extractDeepLinksRelease and the like), which signs nothing.
-    def releaseOutputs = ['packageRelease', 'packageReleaseBundle', 'bundleRelease', 'assembleRelease', 'installRelease', 'signReleaseBundle']
+    // The unit tests merge the release manifest, which signs nothing, so its four tasks pass; any
+    // other release task stops, including ones a newer AGP adds.
+    def mergesOnly = ['preReleaseBuild', 'generateReleaseResValues', 'extractDeepLinksRelease', 'processReleaseMainManifest']
     gradle.taskGraph.whenReady { graph ->
-        if (!hasKeystore && graph.allTasks.any { it.project == project && it.name in releaseOutputs }) {
+        if (!hasKeystore && graph.allTasks.any { it.project == project && it.name.endsWith('Release') && !(it.name in mergesOnly) }) {
             throw new GradleException(
                 "keystore.properties not found in android/ — can't build a signed release APK " +
                 "without it. See SPEC.md section 8 to generate your keystore once (this is a " +

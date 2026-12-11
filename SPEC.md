@@ -2415,12 +2415,13 @@ sign a release.
 
 **The release keystore is never committed.** `android/keystore.properties` is ignored by the root
 `.gitignore`, so a clean checkout has none, and a release build stops immediately: once the task
-graph is ready, any `:app` task that makes or installs a release APK or bundle (`releaseOutputs`:
-`packageRelease`, `assembleRelease`, `bundleRelease` and the like) with no properties file throws a
+graph is ready, any `:app` task whose name ends in `Release` with no properties file throws a
 `GradleException` pointing at this section (`app/build.gradle:41-62`). Checking the task graph
-rather than the command line means `gradlew build`, or a bare `packageRelease`, stops too. Tasks
-that sign nothing pass: the unit tests merge the release manifest, which runs
-`extractDeepLinksRelease` and the like, and CI's test job has no key. That
+rather than the command line means `gradlew build`, or a bare `packageRelease`, stops too. Only
+the four tasks that merge the release manifest pass (`mergesOnly`): the unit tests read that
+manifest, and CI's test job has no key. The list names what may pass rather than what must stop,
+so a release task a newer AGP adds stops too, and a newer AGP whose manifest merge needs another
+task fails the tests loudly instead. That
 hard failure is deliberate: an unsigned or differently-signed "release" would fail later,
 confusingly, at `adb install`, and a key change forces an uninstall that loses local state. Use
 `gradlew assembleDebug` when you just want something on a device.
