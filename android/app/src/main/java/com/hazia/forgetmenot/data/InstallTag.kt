@@ -11,7 +11,7 @@ import java.security.SecureRandom
  * keeps from inheriting it) gets a new one.
  */
 object InstallTag {
-    private const val PREFS = "install"
+    private const val PREFS = com.hazia.forgetmenot.DevicePrefs.INSTALL
     private const val KEY = "tag"
     private const val ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789" // no 0/o or 1/l
     const val LENGTH = 4

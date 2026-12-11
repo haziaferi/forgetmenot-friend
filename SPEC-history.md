@@ -49,3 +49,6 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-10 · R13 · changed · skill check: .gitignore citation corrected to lines 20-28 · owner
 - 2026-12-10 · R15 · changed · skill check: Undo toast and detail-screen removals stated; delete-group dialog cited · owner
 - 2026-12-10 · R17 · changed · skill check: when home checks for a folder, stated as the code does it · owner
+- 2026-12-10 · R12 · changed · the device state kept outside the folder listed (folder pointer, install tag, seen first-run steps, widget and reminder state, share cache) · owner
+- 2026-12-10 · R17 · changed · home checks again on every resume and pick, so a lost grant brings the banner back · owner
+- 2026-12-11 · R12 · changed · acceptance adds DeviceStateTest, which holds the preference names and local storage to the device table · owner
