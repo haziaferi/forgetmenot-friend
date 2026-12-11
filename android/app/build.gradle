@@ -47,8 +47,11 @@ android {
         keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
     }
     // Checked on the task graph, not the command line, so `build` or a bare packageRelease counts too.
+    // Only the tasks that make or install a release APK or bundle need the key: the unit tests
+    // merge the release manifest (extractDeepLinksRelease and the like), which signs nothing.
+    def releaseOutputs = ['packageRelease', 'packageReleaseBundle', 'bundleRelease', 'assembleRelease', 'installRelease', 'signReleaseBundle']
     gradle.taskGraph.whenReady { graph ->
-        if (!hasKeystore && graph.allTasks.any { it.project == project && it.name.endsWith('Release') }) {
+        if (!hasKeystore && graph.allTasks.any { it.project == project && it.name in releaseOutputs }) {
             throw new GradleException(
                 "keystore.properties not found in android/ — can't build a signed release APK " +
                 "without it. See SPEC.md section 8 to generate your keystore once (this is a " +
@@ -121,6 +124,19 @@ tasks.withType(Test).configureEach {
     inputs.files(fileTree("$rootDir/..") {
         exclude '.git/**', '**/build/**', '**/.gradle/**', '**/.kotlin/**', '.idea/**', '.claude/worktrees/**', 'node_modules/**'
     }).withPropertyName("repositoryFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// spec/ReleaseManifestTest reads the release build's merged manifest (SPEC R11): what a library
+// adds at build time is in it, and not in src/main. AGP hands over the file, and asking for it
+// makes the unit tests merge it first. Merging needs no signing key, so CI can run it.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        def merged = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST.INSTANCE)
+        tasks.withType(Test).configureEach { t ->
+            t.inputs.file(merged).withPropertyName("releaseMergedManifest").withPathSensitivity(PathSensitivity.NONE)
+            t.jvmArgumentProviders.add({ ["-Dforgetmenot.releaseManifest=" + merged.get().asFile.absolutePath] } as CommandLineArgumentProvider)
+        }
+    }
 }
 
 kotlin {

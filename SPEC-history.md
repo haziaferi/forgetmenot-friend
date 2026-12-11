@@ -55,3 +55,5 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-11 · R13 · changed · the Gradle wrapper files added to the tool-drawn inputs; the daemon JDK pinned to 21 · owner
 - 2026-12-11 · R15 · changed · deleting a group asks through AskState like the other questions; the stand-in dialog is gone · owner
 - 2026-12-11 · R16 · changed · no first-run step opens a settings screen unasked; Back on the notification dialog means "not now" (PERM-024) · owner
+- 2026-12-11 · R11 · changed · ReleaseManifestTest reads the release build's merged manifest, the cleartext and the backup and transfer rules · owner
+- 2026-12-11 · R27 · changed · ReleaseManifestTest added to the tests · builder
