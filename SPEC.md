@@ -15,23 +15,23 @@ Sections 1 and 10 and the out-of-scope list are written as rules. Sections 2 to 
 | ID | Name | Section |
 |---|---|---|
 | D-R01 | Jobs | 1. Purpose and jobs |
-| Q-R31 | How often each job is done | 1. Purpose and jobs |
+| D-R31 | Where each job is done | 1. Purpose and jobs |
 | D-R02 | Cadence | 1. Purpose and jobs |
 | D-R03 | Reach-out log | 1. Purpose and jobs |
 | D-R04 | Notes | 1. Purpose and jobs |
 | D-R05 | Classification | 1. Purpose and jobs |
-| D-R06 | Home section titles | 1. Purpose and jobs |
+| O-R06 | Home section titles | 1. Purpose and jobs |
 | D-R07 | Tags as cadence presets | 1. Purpose and jobs |
 | D-R08 | Starter tags | 1. Purpose and jobs |
 | D-R09 | Groups | 1. Purpose and jobs |
 | D-R10 | Archiving | 1. Purpose and jobs |
 | O-R11 | No network | 1. Purpose and jobs |
 | O-R12 | User-owned data folder | 1. Purpose and jobs |
-| D-R13 | One Gradle build | 1. Purpose and jobs |
-| D-R14 | Android API levels | 1. Purpose and jobs |
+| O-R13 | One Gradle build | 1. Purpose and jobs |
+| O-R14 | Android API levels | 1. Purpose and jobs |
 | O-R15 | Confirmations and undo | 1. Purpose and jobs |
 | O-R16 | First-run permission asks | 1. Purpose and jobs |
-| D-R17 | No-folder banner | 1. Purpose and jobs |
+| O-R17 | No-folder banner | 1. Purpose and jobs |
 | D-R32 | Testing owner rules | 1. Purpose and jobs |
 | D-R18 | Package layout | 10. Structure and navigation |
 | D-R19 | Dependency wiring | 10. Structure and navigation |
@@ -70,30 +70,41 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 ### D-R01 · Jobs
 
-**Rule:** forgetmenot serves the jobs below, all done by the phone's one user, in the order the owner gave them.
+**Rule:** forgetmenot serves the jobs below, all done by the phone's one user, in the order the owner gave them, about as often as the table says (R31 places each job by it).
 
 **Values:**
 
-| Job | Done when |
-|---|---|
-| See who's overdue/coming up | home shows each friend in their section (R05, R06) |
-| Log reach-out | the reach-out is in the friend's log (R03) |
-| Add notes | the note is on the friend's detail screen (R04) |
-| Add friend | the friend is saved with a cadence (R02) |
+| Job | How often | Done when |
+|---|---|---|
+| See who's overdue/coming up | daily | home shows each friend in their section (R05, R06) |
+| Log reach-out | a few times a week | the reach-out is in the friend's log (R03) |
+| Add notes | weekly, after a conversation | the note is on the friend's detail screen (R04) |
+| Add friend | monthly or less | the friend is saved with a cadence (R02) |
 
 **Acceptance:** Each job can be done from the screens in R22, and its row's result holds.
 
-**Since:** 2026-12-10 · owner · own words
+**Since:** 2026-12-11 · owner · agreed wording
 
-### Q-R31 · How often each job is done
+### D-R31 · Where each job is done
 
-**Rule:** How often is each job in R01 done?
+**Rule:** Each job in R01 is done where its frequency puts it, as below: home serves the daily job first, and logging a reach-out stays one tap from it.
 
-**Default:** none proposed: the owner named the jobs but not their frequency, and neither the old spec nor the code says. The answer adds a frequency column to R01 and settles which job the home screen serves first.
+**Values:**
+
+| Job | Where |
+|---|---|
+| See who's overdue/coming up | home, the start screen (R22) |
+| Log reach-out | one tap: the Log button on a home row, or "Logged it" on the reminder |
+| Add notes | the friend's screen |
+| Add friend | a tap away, from home's top bar (R23) |
 
 **Why:** A daily job belongs on the first screen; a monthly one can sit a tap away.
 
-**Since:** 2026-12-10 · builder · own words
+**Evidence:** Home is the start destination (`AppNavHost.kt:66`); the row's Log button at `HomeRow.kt:138-141`; the reminder's "Logged it" action at `ReminderPlan.kt:29`.
+
+**Acceptance:** `HomeScreenTest` passes `logTapLogsTodayWithUndo()`, and `ReminderActionsTest` passes `loggedItAddsAReachOutNowAndWritesItToTheFolder()`.
+
+**Since:** 2026-12-11 · owner · agreed wording
 
 ### D-R02 · Cadence
 
@@ -175,7 +186,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Since:** 2026-09-02 · unrecorded · migrated
 
-### D-R06 · Home section titles
+### O-R06 · Home section titles
 
 **Rule:** The home list shows each section under the title below, in the order below.
 
@@ -187,11 +198,13 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | `COMING` | "In between" |
 | `RECENT` | "Recently in touch" |
 
-**Evidence:** `SECTION_TITLES`, `HomeModel.kt:30-32`. The owner chose this home on scored mockups, 2026-10-14 (appendix A.3).
+**Why:** Picked on scored mockups (2026-10-14, appendix A.3): the titles say how long it has been without calling anyone overdue.
+
+**Evidence:** `SECTION_TITLES`, `HomeModel.kt:30-32`.
 
 **Acceptance:** Home shows these exact titles, in this order, over the matching sections, and no title over an empty section.
 
-**Since:** 2026-10-14 · owner · migrated
+**Since:** 2026-12-11 · owner · agreed wording
 
 ### D-R07 · Tags as cadence presets
 
@@ -301,7 +314,7 @@ The files are overwritten in place, not added beside the old ones, and the app s
 
 **Since:** 2026-12-10 · owner · migrated
 
-### D-R13 · One Gradle build
+### O-R13 · One Gradle build
 
 **Rule:** The whole app is the `:app` module, built by `./gradlew` from `android/`, with no second toolchain and no web assets to stage. Nothing generated is committed: Gradle output and machine-local settings are gitignored, and the only committed files a tool drew are the inputs below.
 
@@ -315,15 +328,17 @@ The files are overwritten in place, not added beside the old ones, and the app s
 
 The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.properties`, the JDK CI uses, so a machine whose default JDK is newer still builds on 21.
 
+**Why:** One build tool to set up, upgrade and run in CI; the web build it replaced needed a second, JavaScript toolchain beside Gradle.
+
 **Evidence:** `android/settings.gradle:1`; `.gitignore:20-28`; `tools/widget-previews.py:2-5`; `android/gradle/gradle-daemon-jvm.properties:2`.
 
 **Acceptance:** After a full build, `git status` shows no new untracked files, and `BuildHygieneTest` passes `theWebBuildIsGone()`.
 
-**Since:** 2026-12-10 · owner · migrated
+**Since:** 2026-12-11 · owner · agreed wording
 
-### D-R14 · Android API levels
+### O-R14 · Android API levels
 
-**Rule:** The app's API levels are set once, in `android/variables.gradle`, and read by `android/app/build.gradle`, with the values below.
+**Rule:** The app's API levels are set once, in `android/variables.gradle`, and read by `android/app/build.gradle`, with the values below. Each year, before Play's August deadline for raising the target level, the target and compile levels are reviewed and raised to what Play then requires.
 
 **Values:**
 
@@ -333,11 +348,13 @@ The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.p
 | `compileSdkVersion` | 36 |
 | `targetSdkVersion` | 36 |
 
-**Evidence:** `android/variables.gradle:4-6`; `android/app/build.gradle:11-16`.
+**Why:** Minimum 30 because the oldest phone the app must run on is the Android 11 test phone; target 36 because Play requires a target within a year of the newest Android.
+
+**Evidence:** `android/variables.gradle:4-6`; `android/app/build.gradle:11-16`. Not checked: the yearly review, a working practice no test can see.
 
 **Acceptance:** `android/variables.gradle` holds these three values and `android/app/build.gradle` sets none of its own.
 
-**Since:** 2026-12-10 · owner · migrated
+**Since:** 2026-12-11 · owner · agreed wording
 
 ### O-R15 · Confirmations and undo
 
@@ -388,15 +405,17 @@ The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.p
 
 **Since:** 2026-12-10 · owner · migrated
 
-### D-R17 · No-folder banner
+### O-R17 · No-folder banner
 
 **Rule:** Until a folder is chosen, home shows a banner saying nothing is saved, which opens the folder picker. Home checks when its data changes until it has seen a folder, and on every resume and after every pick even after that, so the banner comes back when the grant is lost (revoked, or the folder deleted). A check that fails shows no banner and does not count as a folder seen.
+
+**Why:** Nothing is saved without a folder, so the user has to see that before entering anything they would lose.
 
 **Evidence:** The check, `HomeScreen.kt:200-209`; the banner, `HomeScreen.kt:302-304`; `folderSeen`, `HomeModel.kt:114-115`; the grant is read afresh by `refreshGrant()` (`CachedStore.kt:291`) through `folderGranted` (`HomeScreen.kt:122`).
 
 **Acceptance:** With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes; if the grant is then lost, the banner is back on the next resume.
 
-**Since:** 2026-12-10 · owner · migrated
+**Since:** 2026-12-11 · owner · agreed wording
 
 ### D-R32 · Testing owner rules
 
@@ -2819,6 +2838,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 ## Acceptance list
 
 - R01 · Jobs: Each job can be done from the screens in R22, and its row's result holds.
+- R31 · Where each job is done: `HomeScreenTest` passes `logTapLogsTodayWithUndo()`, and `ReminderActionsTest` passes `loggedItAddsAReachOutNowAndWritesItToTheFolder()`.
 - R02 · Cadence: A friend saved with no `cadenceDays`, or with 0 or a negative value, classifies and schedules as a 90-day friend; the cadence sheet offers exactly the six presets.
 - R03 · Reach-out log: Each row's control adds or removes exactly one entry in `contacts`; adding a friend with a first note, or adding a note later, leaves `contacts` unchanged.
 - R04 · Notes: The detail screen shows the three chips with "All time" selected on opening, and each chip shows the notes its row names.
