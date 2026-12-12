@@ -48,7 +48,7 @@ class Records(
 ) {
     @Volatile var effects: DataEffects = DataEffects.None
 
-    // ── derived surfaces, gated on I6 ────────────────────────────────────────
+    // ── derived surfaces, gated on SPEC:R66 ──────────────────────────────────
 
     // Not while a folder is adopted either: the cache is half loaded then, and the adoption
     // pushes and reschedules once it is over (SyncSession.adoptPick).

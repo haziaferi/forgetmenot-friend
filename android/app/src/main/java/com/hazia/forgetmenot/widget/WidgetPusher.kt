@@ -62,7 +62,7 @@ fun summaryIsStale(pushedDay: String?, now: ZonedDateTime): Boolean = pushedDay 
 /**
  * Called from each widget's provideGlance(), which runs when a widget session starts: a
  * placement, a launcher reload, the three-hourly APPWIDGET_UPDATE. A stale summary is rebuilt
- * from the records once the cold-start load is done, gated on I6 by [Records.pushWidgets].
+ * from the records once the cold-start load is done, gated on SPEC:R66 by [Records.pushWidgets].
  * Not awaited: the widget draws what it has, and the push updates it a moment later.
  */
 fun refreshIfStale(context: Context, now: ZonedDateTime = ZonedDateTime.now()) {

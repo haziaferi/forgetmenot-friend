@@ -372,3 +372,65 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-12 · R151 · changed · the web build's values are kept, not needed · builder
 - 2026-12-12 · R304 · changed · each release is tagged v<versionName> on main · owner
 - 2026-12-12 · R90 · changed · Not gains its reason: an identity file travels with copies, and a false match drops records · builder
+- 2026-12-12 · R03 · changed · rows for the widget tick and the nudge's Logged it and Wished them · builder
+- 2026-12-12 · R12 · changed · row for the lost photo an adoption-time conflict leaves (avatars/<id>.lost-<stamp>.b64) · builder
+- 2026-12-12 · R111 · changed · Values: no toast at 0, and the older-edits clause only when one was kept · builder
+- 2026-12-12 · R91 · changed · toast table keyed on the session after the failure, not before the pick · builder
+- 2026-12-12 · R03 · changed · row for the detail screen's Mark as wished on the birthday · builder
+- 2026-12-12 · R146 · changed · Mark as wished moves from Evidence into the Birthday row, pointing at R03 · builder
+- 2026-12-12 · R60 · changed · hasGrant is read by widgets and reminders, set by deletes too; plan row needs notifications on · builder
+- 2026-12-12 · R54 · changed · flushWrites also waits for an adoption's hold; adoption uses flushQueue, not flushWrites · builder
+- 2026-12-12 · R89 · changed · an empty folder gets the whole cache unless the session is read-only · builder
+- 2026-12-12 · R70 · changed · every file method, not every folder call, throws FOLDER_UNAVAILABLE · builder
+- 2026-12-12 · R98 · changed · rows for an unreadable copy and a missing canonical file, pointing at R103 · builder
+- 2026-12-12 · R112 · changed · the resume handler reads nothing from the folder; it offers the after-Message prompt (R123) · builder
+- 2026-12-12 · R117 · changed · an empty section shows no title; order points at R173, not R185 · builder
+- 2026-12-12 · R168 · kind · I → D · builder
+- 2026-12-12 · R07 · changed · a later change to the tag's cadence leaves the friend's cadence alone · builder
+- 2026-12-12 · R182 · changed · rows for deleting a friend or a worn tag; pointers to R95, R105, R80 and R20 · builder
+- 2026-12-12 · R199 · changed · row for a tick that throws: ends as the timeout does · builder
+- 2026-12-12 · R148 · changed · recent-changes list points at R322 · builder
+- 2026-12-12 · R129 · changed · the saved plan points at R127 · builder
+- 2026-12-12 · R172 · changed · the empty summary points at R60 · builder
+- 2026-12-12 · R55 · changed · noted-as-unsaved points at R89 · builder
+- 2026-12-12 · R59 · changed · the SAF grant points at R82 to R86 · builder
+- 2026-12-12 · R68 · changed · Values table replaced by pointers to R88 and R91 · builder
+- 2026-12-12 · R86 · changed · a held grant whose folder is gone throws FOLDER_UNAVAILABLE (R70) · builder
+- 2026-12-12 · R87 · changed · points at R60 for the same no-folder behaviour · builder
+- 2026-12-12 · R66 · changed · conflict-scan row points at R109 and R110 · builder
+- 2026-12-12 · R57 · changed · RecordKind points at R104, which holds its reason · builder
+- 2026-12-12 · R207 · changed · one-at-a-time folder calls point at R56 · builder
+- 2026-12-12 · R213 · changed · one-at-a-time folder calls point at R56 · builder
+- 2026-12-12 · R45 · changed · recurrence values point at R09 · builder
+- 2026-12-12 · R62 · changed · the splash points at R20 · builder
+- 2026-12-12 · R37 · changed · avatar row points at R229; paused row names own dates and points at R135 · builder
+- 2026-12-12 · R05 · changed · the pct formula is left to R114 · builder
+- 2026-12-12 · R143 · changed · read-only gate points at R66 · builder
+- 2026-12-12 · R145 · changed · read-only gate points at R66 · builder
+- 2026-12-12 · R149 · changed · read-only row points at R66 · builder
+- 2026-12-12 · R164 · changed · read-only gate points at R66; onResume cited to its last line · builder
+- 2026-12-12 · R178 · changed · the 7:1 contrast points at R245 · builder
+- 2026-12-12 · R179 · changed · the app's own mode points at R244 · builder
+- 2026-12-12 · R231 · changed · exact alarms denied by default points at R159 · builder
+- 2026-12-12 · R217 · changed · points at R144, R164 and R160 for what it restates · builder
+- 2026-12-12 · R215 · changed · rows point at R163, R143 and R141 · builder
+- 2026-12-12 · R238 · changed · no deep-link filter points at R169 · builder
+- 2026-12-12 · R173 · changed · the pct clamp points at R114 · builder
+- 2026-12-12 · R97 · changed · takes the unheaded paragraph on Syncthing's conflict copies as its Why and Evidence · builder
+- 2026-12-12 · R156 · changed · column renamed Leads to, since below Android 13 there is no ask · builder
+- 2026-12-12 · R183 · changed · Evidence: every resume pushes too (R182) · builder
+- 2026-12-12 · R79 · changed · Evidence cites validateBackupData's settings block once · builder
+- 2026-12-12 · R49 · changed · a directory listing skips a name that fails · builder
+- 2026-12-12 · R71 · changed · groups sat loose in the root before groups/ existed, not beside it · builder
+- 2026-12-12 · R196 · changed · Evidence no longer repeats the emulator-only note · builder
+- 2026-12-12 · R198 · changed · Rule no longer repeats the drained-queue Not · builder
+- 2026-12-12 · R216 · changed · the exact-alarm row it sits beside is R160, not R16 · builder
+- 2026-12-12 · R217 · changed · Rule keeps the hand-off only; broadcast, resume and swallowed failure are pointers · builder
+- 2026-12-12 · R223 · changed · Values table holds the two toasts' copy, moved from R320 · builder
+- 2026-12-12 · R310 · changed · accounts, crash reporting and analytics point at R28 and R29 · builder
+- 2026-12-12 · R320 · changed · cut to the non-goal, pointing at R221, R223 and R224; Why from appendix A.1 · builder
+- 2026-12-12 · R297 · changed · the allowBackup row points at R239 · builder
+- 2026-12-12 · R295 · changed · the checks move from bullets below the rule into its Values, reasons into Why and Not · builder
+- 2026-12-12 · R296 · changed · the fault list moves into Values, with each fault's problem and test · builder
+- 2026-12-12 · R322 · changed · moved from Out of scope to section 7, after R284 · builder
+- 2026-12-12 · R323 · changed · moved from Out of scope to section 8, after R305 · builder

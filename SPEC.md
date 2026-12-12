@@ -168,7 +168,7 @@ Every section and the out-of-scope list are written as rules; `SPEC-history.md` 
 | D-R165 | Bulk callers | 4. Reminders and notifications |
 | D-R166 | Scheduling failures | 4. Reminders and notifications |
 | D-R167 | Widgets | 5. Home screen widgets |
-| I-R168 | Widget receiver class names | 5. Home screen widgets |
+| D-R168 | Widget receiver class names | 5. Home screen widgets |
 | D-R169 | Widget friend link | 5. Home screen widgets |
 | D-R170 | What a widget tap opens | 5. Home screen widgets |
 | D-R171 | Widgets draw a stored summary | 5. Home screen widgets |
@@ -285,6 +285,7 @@ Every section and the out-of-scope list are written as rules; `SPEC-history.md` 
 | D-R282 | A drag is not a long press | 7. Theming, accessibility and interaction |
 | D-R283 | Log-date picks | 7. Theming, accessibility and interaction |
 | D-R284 | Add form draft | 7. Theming, accessibility and interaction |
+| D-R322 | Recent changes | 7. Theming, accessibility and interaction |
 | D-R285 | Build JDK and bytecode level | 8. Building, signing and releasing |
 | D-R286 | Android SDK location | 8. Building, signing and releasing |
 | D-R287 | Gradle and library versions | 8. Building, signing and releasing |
@@ -306,6 +307,7 @@ Every section and the out-of-scope list are written as rules; `SPEC-history.md` 
 | D-R303 | R8 and the keep rules | 8. Building, signing and releasing |
 | D-R304 | App version | 8. Building, signing and releasing |
 | D-R305 | Gradle daemon settings | 8. Building, signing and releasing |
+| D-R323 | Where the tests stop | 8. Building, signing and releasing |
 | I-R306 | Widget row floor on the test phone's launcher | 9. Known limitations and deliberate non-goals |
 | I-R307 | Splash screen on Android 12 and up | 9. Known limitations and deliberate non-goals |
 | I-R308 | Exact alarms on a build that hides their screen | 9. Known limitations and deliberate non-goals |
@@ -335,8 +337,6 @@ Every section and the out-of-scope list are written as rules; `SPEC-history.md` 
 | D-R319 | Telling that a reach-out happened | Out of scope |
 | D-R320 | Calendar, contacts and message hand-offs | Out of scope |
 | D-R321 | Languages | Out of scope |
-| D-R322 | Recent changes | Out of scope |
-| D-R323 | Where the tests stop | Out of scope |
 
 ## Glossary
 
@@ -430,12 +430,15 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | Detail screen | "Log today" | logs a reach-out today |
 | Detail screen | "Earlier…" | logs a reach-out on a picked date |
 | Detail screen history card | remove | deletes one wrong reach-out |
+| Detail screen dates card, on the birthday | "Mark as wished" | logs a reach-out today |
+| Spotlight and Thinking-of widgets | tap the tick | logs a reach-out at the tap (R197 to R199) |
+| A nudge | "Logged it" or "Wished them" | logs a reach-out at the press (R148) |
 
-**Evidence:** `FriendRow()` (`HomeRow.kt:134-138`) on home; `LogActions()` (`DetailScreen.kt:320`), `HistoryCard()` (`DetailScreen.kt:479`) and `HeaderBlock()` (`DetailScreen.kt:287`), which says when the user was last in touch, on the detail screen; the empty log of a friend added with a note at `AddForm.kt:213-215`.
+**Evidence:** `FriendRow()` (`HomeRow.kt:134-138`) on home; `LogActions()` (`DetailScreen.kt:320`), `HistoryCard()` (`DetailScreen.kt:479`), `DatesCard()`'s "Mark as wished" (`DetailScreen.kt:384`) and `HeaderBlock()` (`DetailScreen.kt:287`), which says when the user was last in touch, on the detail screen; the empty log of a friend added with a note at `AddForm.kt:213-215`.
 
 **Acceptance:** Each row's control adds or removes exactly one entry in `contacts`; adding a friend with a first note, or adding a note later, leaves `contacts` unchanged.
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R04 · Notes
 
@@ -457,7 +460,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 ### D-R05 · Classification
 
-**Rule:** `classify()` turns a friend into the one derived value everything else reads, a `Classification` of days, pct, section and code, with `pct = minOf(1.0, days / cadence)` and the section each case below gives. The same pct draws the ring around the avatar, so the ring filling and the friend moving up the home list are one fact shown twice.
+**Rule:** `classify()` turns a friend into the one derived value everything else reads, a `Classification` of days, pct, section and code, with pct the fill fraction of R114 and the section each case below gives. The same pct draws the ring around the avatar, so the ring filling and the friend moving up the home list are one fact shown twice.
 
 **Why:** A new friend is a fresh start, not infinitely overdue.
 
@@ -475,7 +478,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Acceptance:** With a 30-day cadence, a friend with no reach-out is `RECENT` with code `new`, and last reach-outs 9, 10, 29 and 30 days back give `RECENT`, `COMING`, `COMING` and `THINKING`; a paused friend 60 days past due is `RECENT`.
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### O-R06 · Home section titles
 
@@ -499,13 +502,13 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 ### D-R07 · Tags as cadence presets
 
-**Rule:** A tag carries its own `cadenceDays`. Picking a tag on the add screen copies its cadence onto the form, and dropping it again leaves the cadence as it is. Deleting a tag removes it from every friend and leaves their cadence as it was; undoing the deletion puts the tag back on each of them.
+**Rule:** A tag carries its own `cadenceDays`. Picking a tag on the add screen copies its cadence onto the form once: dropping it again, or a later change to the tag's cadence, leaves the friend's cadence as it is. Deleting a tag removes it from every friend and leaves their cadence as it was; undoing the deletion puts the tag back on each of them.
 
 **Evidence:** `toggleTag()` (`AddForm.kt:127-130`); `deleteTag()` (`Records.kt:167-181`); `deleteTagUndoably()` (`ListSheets.kt:51-68`).
 
 **Acceptance:** On a form with cadence 90, picking "Family" sets it to 30 and dropping "Family" leaves 30; deleting a tag two friends wear leaves both cadences unchanged, and its Undo puts the tag back on both.
 
-**Since:** 2026-10-10 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R08 · Starter tags
 
@@ -585,6 +588,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | `avatars/<id>.b64` | one friend's photo |
 | `backups/forgetmenot-backup-<date>-<install tag>.json` | one backup per device per day; a second on the same day replaces the first |
 | `<kind>/<id>.lost-<stamp>.json` | the losing side of a conflict settled without the user; nothing reads it |
+| `avatars/<id>.lost-<stamp>.b64` | the losing side's photo, when adopting a folder settles a friend's conflict (R89); nothing reads it |
 | `<name>.tmp`, `<name>.bak` | a write in progress; left behind only by a write that died, then reused or cleared |
 | `fm_group_<id>.json` at the top | read only, for a group missing from `groups/` (an older layout) |
 
@@ -603,7 +607,7 @@ The files are overwritten in place, not added beside the old ones, and the app s
 
 **Acceptance:** With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage; `DeviceStateTest` passes, so every preferences file the code opens and every other local storage it uses is a row of the device table.
 
-**Since:** 2026-12-11 · owner · migrated
+**Since:** 2026-12-12 · owner · migrated
 
 ### O-R13 · One Gradle build
 
@@ -785,7 +789,7 @@ from the add form or from contacts import, and settings are saved the same way.
 | `name` | string, non-empty | the add form refuses to save without one ("Give them a name first") |
 | `tags` | array of tag ids | may be empty; ids, not names |
 | `cadenceDays` | number | how often you want to reach out (R38, R02) |
-| `paused` | boolean | stops check-in nudges and shows a moon instead of a day code; birthday and anniversary alerts still fire |
+| `paused` | boolean | stops check-in nudges and shows a moon instead of a day code; birthdays, anniversaries and the friend's own dates still fire (R135) |
 | `pausedUntil` | `YYYY-MM-DD` or `null` | the same pause, ending that morning; set on the detail screen |
 | `askNext` | string or `null` | "Next time, ask about…": shown on the detail screen, edited by tapping it, and used as a check-in nudge's body |
 | `howWeMet` | string or `null` | free text from the add/edit form, shown on the detail screen |
@@ -797,7 +801,7 @@ from the add form or from contacts import, and settings are saved the same way.
 | `birthday` | `YYYY-MM-DD` or `null` | only month/day are used; a contact with no birth year is stored as `1900-MM-DD` |
 | `anniversary` | `YYYY-MM-DD` or `null` | same treatment as `birthday` |
 | `messageChannel` | `'sms'`, `'whatsapp'`, `'telegram'`, `'signal'`, `'email'` or `null` | preferred app for the Message button |
-| `avatar` | data URI or `null` | in memory always `data:image/jpeg;base64,…`; on disk a marker (R72) |
+| `avatar` | data URI or `null` | in memory always `data:image/jpeg;base64,…` (R229); on disk a marker (R72) |
 | `contacts` | array of `{ id, date, kind? }` | one entry per logged reach-out (R03); `date` is a full ISO timestamp, `kind` an optional `call`, `meet` or `text`, left out of the file when unset (R43) |
 | `notes` | array of `{ id, date, text }` | free text; never affects classification |
 | `gifts` | array of `{ id, text, addedAt }` | gift ideas, added and removed on the detail screen and named in the birthday reminder |
@@ -810,7 +814,7 @@ from the add form or from contacts import, and settings are saved the same way.
 field above; `AddFormModelTest` passes `aBlankNameSavesNothing()`; `LibTest` passes
 `birthdayToIsoUses1900ForAnUnknownYear()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R38 · Cadence on disk
 
@@ -936,7 +940,7 @@ says; a tag deleted while the add form is open is dropped from the form's select
 **Rule:** A group is `{ id, name, memberIds, events, createdAt, updatedAt }`; `createdAt` is set
 when the group is created, not stamped by the save. Deleting a friend removes their id from every
 group, so there are no dangling members. `events` is an array of `{ id, title, dateISO, recurring
-}`, with `recurring` one of `once`, `monthly` or `yearly`, kept as a string.
+}`, with `recurring` one of `once`, `monthly` or `yearly` (R09), kept as a string.
 
 **Why:** As a string, a `recurring` value from a newer build round-trips.
 
@@ -946,7 +950,7 @@ group, so there are no dangling members. `events` is an array of `{ id, title, d
 `savingStampsAndDeletingAFriendLeavesNoDanglingMembers()`, and `GroupDetailScreenTest` passes
 `addingAnEventSavesTitleDateAndRepeat()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R46 · Settings record
 
@@ -1013,16 +1017,16 @@ before a trailing newline.
 |---|---|
 | Backup import | the file is refused (R78) |
 | Conflict filenames | R97 |
-| A directory listing | |
+| A directory listing | the name is skipped |
 | A deep link | R21 |
 | An index entry | dropped when the index is loaded |
 
-**Evidence:** `isValidId()` (`Text.kt:35`); the pattern, `Text.kt:29`; the trailing newline, `Text.kt:11-13`; the index entry, `CachedStore.kt:361`.
+**Evidence:** `isValidId()` (`Text.kt:35`); the pattern, `Text.kt:29`; the trailing newline, `Text.kt:11-13`; the directory listing, `listRecordIds()` (`CachedStore.kt:323-324`); the index entry, `CachedStore.kt:361`.
 
 **Acceptance:** `LibTest` passes `isValidIdRejectsAnythingThatCouldSteerAPath()`, `StorageTest`
 passes `loadInvalidIdsInAnIndexAreDropped()`, and `DeepLinkTest` passes `invalidIdsGiveNothing()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R50 · Storage keys
 
@@ -1099,15 +1103,16 @@ lives in memory: a write still queued when the process dies is lost.
 
 ### D-R54 · Waiting for queued writes
 
-**Rule:** `flushWrites()` waits for everything queued before the call. The callers below call it, so they
-do not read back, or leave the process before, a write that has not landed.
+**Rule:** `flushWrites()` waits for everything queued before the call and, during an adoption, for
+its hold to end (R94). The callers below call it, so they do not read back, or leave the process
+before, a write that has not landed; adopting a picked folder waits on the queue alone, with
+`flushQueue()` (R92).
 
 **Values:**
 
 | Caller |
 |---|
 | pull-to-refresh |
-| adopting a newly picked folder |
 | the widget actions |
 | the notification actions |
 
@@ -1117,18 +1122,18 @@ do not read back, or leave the process before, a write that has not landed.
 `ReminderActionsTest` passes `loggedItAddsAReachOutNowAndWritesItToTheFolder()`;
 `WidgetDataPathTest` passes `theTickWritesTheReachOutToTheFolder()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R55 · A write that fails
 
 **Rule:** A failed write is logged, not surfaced. A write that finds no folder is not logged; it
-is noted as unsaved instead (R60).
+is noted as unsaved instead (R89).
 
 **Acceptance:** `NoFolderLogTest` passes `aWriteThatFailsInAPickedFolderIsStillLogged()` and
 `aWriteWithNoFolderPickedIsNotLogged()`; `StorageTest` passes
 `aWriteTheFolderRefusesIsNotedAsUnsaved()`.
 
-**Since:** 2026-12-11 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R56 · One thread for folder calls
 
@@ -1148,10 +1153,9 @@ limited to one thread.
 ### D-R57 · Key to path
 
 **Rule:** `keyToPath()` maps a key to a path relative to the folder, as below. A new record type
-is added to `RECORD_DIRS` rather than given its own branch, and to `RecordKind` too.
+is added to `RECORD_DIRS` rather than given its own branch, and to `RecordKind` too (R104).
 
-**Why:** A key outside `RECORD_DIRS` skips `isValidId()` entirely, and a record type missing from
-`RecordKind` has its conflict copies go unscanned.
+**Why:** A key outside `RECORD_DIRS` skips `isValidId()` entirely.
 
 **Values:**
 
@@ -1166,7 +1170,7 @@ is added to `RECORD_DIRS` rather than given its own branch, and to `RecordKind` 
 **Acceptance:** `StorageTest` passes
 `keyToPathRecordsGoInTheirDirectoryIndexesAtTheRootBadIdsThrow()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R58 · Folder interface
 
@@ -1182,7 +1186,7 @@ folder, failing with the codes in `FolderError`. Every method blocks.
 
 ### D-R59 · Folder implementations
 
-**Rule:** `FolderFs` has the implementations below; R86 and R207 cover the SAF folder's grant
+**Rule:** `FolderFs` has the implementations below; R82 to R86 and R207 cover the SAF folder's grant
 and provider details. The unit tests drive `CachedStore`, `Records`,
 `SyncSession` and `Backup` through the two test folders unchanged.
 
@@ -1199,25 +1203,26 @@ and provider details. The unit tests drive `CachedStore`, `Records`,
 **Acceptance:** `StorageTest`, `MissingFolderTest`, `BackupAndRecordsTest` and `RoundTripTest`
 run against `FakeFolder` or `FileFolder` and pass.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R60 · Before a folder is picked
 
 **Rule:** Nothing is saved until a folder is chosen (the first onboarding step, R16): every folder
 call fails with `NO_FOLDER_SELECTED`, the cache is the whole store, and each part below behaves as
-its row says. Whether a folder is granted is `hasGrant`, checked off the main thread at each load
-and set by every write, not read from the folder's provider. Picking a folder then copies the
+its row says. The widgets' summary and the reminder plan tell whether a folder is granted from
+`hasGrant`, refreshed off the main thread at each load and set by every write and delete, rather
+than asking the folder's provider on each push. Picking a folder then copies the
 whole cache into it, or loads the data it already holds (R88).
 
 **Values:**
 
 | Part | With no folder |
 |---|---|
-| Writes | fail harmlessly and quietly: a queued write fails unlogged and is noted as unsaved |
+| Writes | fail harmlessly and quietly: a queued write fails unlogged and is noted as unsaved (R89) |
 | Starter tags | seeded into memory afresh on each launch (R08) |
 | Backup export | refuses |
 | Widgets' summary | written empty, which also clears what a folder whose grant was revoked left behind |
-| Reminder plan | written empty, which also clears what a folder whose grant was revoked left behind |
+| Reminder plan | the next pass, while notifications are on, plans nothing, which also clears what a folder whose grant was revoked left behind (R12) |
 | The app's own preferences | keep which onboarding steps were seen, which is not the user's data |
 
 **Evidence:** `adoptPickedFolder()`, `Records.kt:239`; no error logged, `CachedStore.kt:279`; `seedIfEmpty()` (`Records.kt:216-223`); backup export at `Backup.kt:68`; the empty summary and plan, `WidgetPusher.kt:41` and `ReminderScheduler.kt:57`; `hasGrant` (`CachedStore.kt:417`). R12 has every piece of device state kept outside the folder, and R17 the banner home shows meanwhile.
@@ -1232,7 +1237,7 @@ passes `exportRefusesWithoutAFolder()`; `WidgetDataPathTest` passes
 `aRevokedGrantCancelsTheOldPlan()`; `HomeScreenTest` passes
 `dismissedStepsStayDismissedAfterARestartWithNoFolder()`.
 
-**Since:** 2026-12-10 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R61 · Sync folder layout
 
@@ -1272,7 +1277,7 @@ recovered on the next listing of that directory (R213).
 
 | When | How |
 |---|---|
-| Cold start | once per process in `start()`, which `AppContainer.started` launches (R19) and the first render awaits, behind the splash on API 31+ |
+| Cold start | once per process in `start()`, which `AppContainer.started` launches (R19) and the first render awaits, behind the splash on API 31+ (R20) |
 | Pull-to-refresh | again, after `flushWrites()` |
 | A picked folder already holds data | again (R88) |
 
@@ -1281,7 +1286,7 @@ recovered on the next listing of that directory (R213).
 **Acceptance:** `MissingFolderTest` passes `aPresentFolderLoadsAsBefore()`, and `HomeScreenTest`
 passes `pullToRefreshReadsTheFolderAgain()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R63 · Reading the folder in batches
 
@@ -1353,7 +1358,7 @@ stale-widget refresh calls them too.
 | Record writes and deletes | return before touching the folder |
 | Seeding the starter tags | skipped |
 | The widget push and reminder pass at start-up | skipped: `start()` returns before them |
-| The conflict scan | not launched; finds nothing if called; a resolution writes nothing |
+| The conflict scan | not launched; finds nothing if called; a resolution writes nothing (R109, R110) |
 | Pull-to-refresh | returns `Skipped` without reading |
 | The widget push | skipped; the widgets keep the last good summary |
 | The reminder scheduler | skipped; the schedule, which every pass cancels and rebuilds, keeps the reminders of friends that did not load |
@@ -1375,7 +1380,7 @@ stale-widget refresh calls them too.
 `aReadOnlySessionSaysWhyAConflictCannotBeResolved()`; `BackupAndRecordsTest` passes
 `seedingPlantsTheStarterTagsOnlyWhenThereIsNoTagIndex()`.
 
-**Since:** 2026-10-16 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R67 · Read-only notices
 
@@ -1403,21 +1408,11 @@ that is a new load.
 ### D-R68 · Leaving a read-only session
 
 **Rule:** The session stays read-only until the process ends or a folder that already holds data
-is picked and loads cleanly. Adopting a picked folder from a read-only session goes as the rows
-below say.
+is picked and loads cleanly. A folder with data lifts the block, and an empty folder is refused
+(R88); a load that fails puts the block back, and a failure after the load leaves the session
+read-only (R91).
 
-**Why:** Copying a partial cache into an empty folder would seed it with gaps.
-
-**Values:**
-
-| Folder picked | Result |
-|---|---|
-| holds data that loads cleanly | the cache is cleared, the block lifted and the folder loaded |
-| holds data whose load fails | the cache and the block are put back as they were |
-| holds data, and a failure comes after the load | read-only again (R91) |
-| empty | refused; the grant goes back to the previous folder and the toast reads "Couldn’t read your data — changes won’t be saved until the app restarts" |
-
-**Evidence:** `adoptPickedFolder()` clears the cache, lifts the block and loads (`Records.kt:253-261`); the empty folder is refused at `Records.kt:243-244`; the toast, `SettingsActions.kt:83`.
+**Evidence:** `adoptPickedFolder()` clears the cache, lifts the block and loads (`Records.kt:253-261`).
 
 **Acceptance:** `StorageTest` passes
 `adoptALoadThatFailsPartwayLeavesTheSessionAsItWasFromAReadOnlyOne()`,
@@ -1426,7 +1421,7 @@ below say.
 `aReadOnlySessionWhosePickFailsStaysReadOnly()`; a read-only session that picks a folder with
 data that loads cleanly is writable again.
 
-**Since:** 2026-12-12 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R69 · A record file that is missing
 
@@ -1444,7 +1439,7 @@ key in the cache. The friend, tag and group lists map ids to records and drop th
 ### D-R70 · A picked folder that is gone
 
 **Rule:** A picked folder that is still granted but gone (missing, not a directory, or not
-writable) is a failure, not an absence: `currentRoot()`, and so every folder call, throws
+writable) is a failure, not an absence: `currentRoot()`, and so every file method, throws
 `FOLDER_UNAVAILABLE`, which does not count as absent, so the load throws and the session is
 read-only (R66); `status()` still
 answers, with `granted = false`, but the read-only banner takes the choose-a-folder banner's
@@ -1465,11 +1460,11 @@ look unseen, and nothing it marks could be saved.
 `anEditAfterTheFolderComesBackDoesNotOverwriteIt()` and `noFolderPickedYetIsStillAbsentNotFailed()`;
 `HomeScreenTest` passes `readOnlySessionSaysTheFolderIsUnreadableAndSkipsOnboarding()`.
 
-**Since:** 2026-10-21 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R71 · Group files of the older layout
 
-**Rule:** Groups predate the `groups/` directory, which they once sat beside in the root, so the group
+**Rule:** Groups predate the `groups/` directory, and the older layout kept them loose in the root, so the group
 index also tries `fm_group_index.json`, and records not found in `groups/` are looked for at
 their old root names, `fm_group_<id>.json`. The next save writes them under `groups/`, and the
 old root file is left where it was.
@@ -1478,7 +1473,7 @@ old root file is left where it was.
 
 **Acceptance:** `StorageTest` passes `loadAGroupMissingFromGroupsIsFoundAtItsOldRootLocation()`.
 
-**Since:** 2026-10-16 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R72 · Avatar sidecar file
 
@@ -1649,7 +1644,7 @@ to the whole of blue/light anyway.
 | in `fm_settings`, a `skin` not in `THEMES`, which lists `lavender` with the other four | `'blue'` |
 | in `fm_settings`, any `mode` other than `'light'`/`'dark'` | `'light'` |
 
-**Evidence:** `validateRecord()`, `Validate.kt:62-87`; the dates, `validateRecord()`, `Validate.kt:68-71`; the avatar check, `isValidAvatar()` (`Text.kt:37-40`); the settings, `Validate.kt:47-54`, in `validateBackupData()`, `Validate.kt:47-52`, against `THEMES` (`Config.kt:69-75`); the palette fallback, `resolveKeys()`, `ThemeTokens.kt:78`, which R251 holds.
+**Evidence:** `validateRecord()`, `Validate.kt:62-87`; the dates, `validateRecord()`, `Validate.kt:68-71`; the avatar check, `isValidAvatar()` (`Text.kt:37-40`); the settings, in `validateBackupData()`, `Validate.kt:47-54`, against `THEMES` (`Config.kt:69-75`); the palette fallback, `resolveKeys()`, `ThemeTokens.kt:78`, which R251 holds.
 
 **Acceptance:** `LibTest` passes
 `validateBackupDataSkipsNullRecordsFromOlderExportsInsteadOfRefusingTheFile()`,
@@ -1660,7 +1655,7 @@ to the whole of blue/light anyway.
 `validateBackupDataDropsAnUnknownKindButKeepsTheReachOut()`; `BackupAndRecordsTest` passes
 `importAcceptsTheLavenderSkinAndCoercesAnUnknownOne()`.
 
-**Since:** 2026-10-16 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R80 · Import replaces
 
@@ -1778,7 +1773,8 @@ grants an app may hold is capped.
 
 **Rule:** The grant is re-derived on every call, never cached. `currentRoot()` reads the stored
 URI and checks it is still in `persistedUriPermissions` as a write grant, returning null
-otherwise; every file method then throws `NO_FOLDER_SELECTED`.
+otherwise; every file method then throws `NO_FOLDER_SELECTED`. A grant still held whose folder is
+gone throws `FOLDER_UNAVAILABLE` instead (R70).
 
 **Why:** A grant can die mid-session: a reinstall, the system reclaiming grants.
 
@@ -1786,11 +1782,12 @@ otherwise; every file method then throws `NO_FOLDER_SELECTED`.
 
 **Acceptance:** `SafFolderGrantTest` passes `nothingStoredMeansNoFolder()` and `aStoredUriWhoseGrantIsGoneMeansNoFolder()`.
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R87 · A grant lost mid-session
 
-**Rule:** When the grant dies mid-session, the store absorbs it as the rows below say. The app
+**Rule:** When the grant dies mid-session, the store absorbs it as the rows below say, as it does
+before a folder is picked (R60). The app
 keeps working from the in-memory cache for the session while nothing reaches disk.
 
 **Values:**
@@ -1807,7 +1804,7 @@ keeps working from the in-memory cache for the session while nothing reaches dis
 
 **Acceptance:** `StorageTest` passes `anEditMadeWhileTheGrantWasLostReachesTheFolderWhenItIsPickedAgain()`; `NoFolderLogTest` passes `aWriteWithNoFolderPickedIsNotLogged()`; `SettingsScreenTest` passes `withoutAFolderTheRowAndNoteSayNothingIsSaved()`; `BackupAndRecordsTest` passes `exportRefusesWithoutAFolder()`.
 
-**Since:** 2026-12-11 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R88 · Adopting a picked folder
 
@@ -1835,7 +1832,7 @@ first waits for in-flight writes, then asks whether the folder already holds for
 refuses it or the session is read-only, is noted in memory with the `updatedAt` of the version
 the folder last got from this device, and that version itself: the change waits only in memory.
 Picking a folder in the same session brings it over: an empty folder receives the whole cache
-(R88), and after the load of a folder with data each noted change is brought over the folder's
+unless the session is read-only (R88), and after the load of a folder with data each noted change is brought over the folder's
 copy as its row says. The notes live as long as the cache, so a change the folder did not get is
 still lost if the process ends before a pick.
 
@@ -1855,7 +1852,7 @@ still lost if the process ends before a pick.
 
 **Acceptance:** `StorageTest` passes `adoptAnEmptyFolderReceivesEverythingInMemory()`, `adoptAFolderWithDataWinsAndFriendsMadeBeforeThePickAreAddedToIt()`, `anEditMadeWhileTheGrantWasLostReachesTheFolderWhenItIsPickedAgain()`, `anEditMadeHereThatIsLaterThanOneFromElsewhereWinsAndKeepsBothSidesNotes()`, `anEditFromElsewhereThatIsLaterWinsAndThisDevicesCopyIsKeptBesideIt()`, `aDeleteMadeWhileTheGrantWasLostReachesTheFolderUnlessItsCopyChangedSince()`, `aFriendWhoseDeleteDoesNotGoThroughKeepsTheirGroup()`, `settingsChangedWhileTheGrantWasLostWinButFirstRunSettingsDoNot()`, `aWriteTheFolderRefusesIsNotedAsUnsaved()`, `aDeleteTheFolderRefusesIsNotedAsUnsaved()` and `theLosingCopyKeepsItsPhotoInASidecarOfItsOwn()`.
 
-**Since:** 2026-12-11 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R90 · Records a same-address folder lacks
 
@@ -1900,16 +1897,16 @@ neither folder gets that cache.
 
 **Values:**
 
-| Session before the pick | Toast |
+| Session after the failure | Toast |
 |---|---|
-| writable | "Couldn't read that folder — nothing was written to it" |
-| read-only already | "Couldn't read your data — changes won't be saved until the app restarts" |
+| writable (the cache was put back) | "Couldn’t read that folder — nothing was written to it" |
+| read-only (it already was, or the failure came after the load) | "Couldn’t read your data — changes won’t be saved until the app restarts" |
 
 **Evidence:** The failed load at `Records.kt:257-261`; the toasts at `SettingsActions.kt:82-84`; the failure after the load at `Records.kt:262-264`.
 
 **Acceptance:** `SettingsActionsTest` passes `aFolderThatCannotBeReadIsReportedNothingWrittenAndTheGrantReverted()`, `aFolderWhoseLoadFailsIsRevertedAndTheSessionGoesOnAsItWas()` and `aReadOnlySessionWhosePickFailsStaysReadOnly()`; `StorageTest` passes `adoptALoadThatFailsPartwayLeavesTheSessionAsItWasFromAReadOnlyOne()`, `aLoadThatFailsDuringAnAdoptionKeepsTheChangesWaitingInMemory()` and `anAdoptionThatFailsAfterItsLoadLeavesTheSessionReadOnly()`.
 
-**Since:** 2026-12-12 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R92 · Writes held during an adoption
 
@@ -1993,14 +1990,6 @@ started it goes.
 
 **Since:** 2026-12-12 · unrecorded · migrated
 
-When the same file is edited on two offline devices, Syncthing keeps one copy under the original
-name and renames the loser, beside it, to `<name>.sync-conflict-<YYYYMMDD>-<HHMMSS>-<device>.<ext>`.
-Because no normal read path acts on a name it did not ask for, that file is invisible unless
-something goes looking. (`readFiles()` does list each directory internally to resolve names
-(`SafFolder.kt:262-281`), so a conflict copy is seen there and dropped, because it is not one of
-the names the index asked for.) The scan in `Conflicts.check()` (`Conflicts.kt:100`) is the
-app's only awareness that conflicts exist.
-
 ### D-R97 · Conflict copy pattern
 
 **Rule:** One pattern, `CONFLICT_RE`, matches the conflict copies of both records and avatar
@@ -2010,13 +1999,17 @@ Group 1 is the original base name, for a record the id, which is put through `is
 it builds any path; a record conflict whose base name is not a valid id is deleted as not one of
 ours.
 
-**Why:** The device suffix is optional because older Syncthing versions omit it.
+**Why:** When the same file is edited on two offline devices, Syncthing keeps one copy under the
+original name and renames the loser, beside it, to
+`<name>.sync-conflict-<YYYYMMDD>-<HHMMSS>-<device>.<ext>`. No normal read path acts on a name it
+did not ask for, so the scan is the app's only awareness that conflicts exist. The device suffix
+is optional because older Syncthing versions omit it.
 
-**Evidence:** `CONFLICT_RE`, `Conflicts.kt:54`; `isValidId()` (`Text.kt:35`); the deletion at `Conflicts.kt:122`.
+**Evidence:** The scan, `Conflicts.check()` (`Conflicts.kt:100`); `readFiles()` lists each directory only to resolve the names it was asked for, so a conflict copy is seen there and dropped (`SafFolder.kt:262-281`); `CONFLICT_RE`, `Conflicts.kt:54`; `isValidId()` (`Text.kt:35`); the deletion at `Conflicts.kt:122`.
 
 **Acceptance:** `StorageTest` passes `conflictAnUnreadableCopyOrOneWithAForeignIdIsDeleted()`; a copy named with no device suffix is scanned as one with it is.
 
-**Since:** 2026-10-10 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R98 · Conflict treatment by content
 
@@ -2030,12 +2023,14 @@ treats it as its row says.
 | one of the three id indexes | auto-merged (R99) |
 | `settings.json` | discarded (R100) |
 | an avatar `.b64` | discarded (R100) |
+| a friend, tag or group record whose copy is unreadable | deleted (R103) |
+| a friend, tag or group record with no canonical file on this device | adopted outright (R103) |
 | a friend, tag or group record whose stamps differ | the newest edit wins and the other is kept (R101) |
 | a friend, tag or group record whose stamps cannot decide | resolved by the user (R103) |
 
 **Acceptance:** Each row's rule passes its own Acceptance.
 
-**Since:** 2026-09-13 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R99 · Index conflicts
 
@@ -2202,7 +2197,7 @@ honouring the snapshot would discard that edit.
 
 **Rule:** The sheet's click handler awaits the resolution: the rows are disabled and taps
 ignored while a resolution is in flight, it toasts "Kept one version, discarded the other" only
-when the resolution actually happened, and it toasts "Couldn't save that choice — try again"
+when the resolution actually happened, and it toasts "Couldn’t save that choice — try again"
 rather than swallowing a failure. The sheet closes itself when the pending list empties, whether
 by the user's last choice or by a rescan.
 
@@ -2252,20 +2247,29 @@ all when the cold-start load left the session read-only.
 
 ### D-R111 · Auto-resolved toast
 
-**Rule:** Home turns a scan's outcome into one toast per scan, which says the older edits were
-kept: "N sync conflicts resolved automatically; the older edits are kept beside their records".
+**Rule:** Home turns a scan's outcome into at most one toast per scan, chosen by how many
+conflicts were settled without the user and whether an older edit was kept beside its record.
+
+**Values:**
+
+| Scan outcome | Toast |
+|---|---|
+| none settled automatically | none |
+| some settled, no older edit kept | "N sync conflicts resolved automatically" |
+| some settled, an older edit kept | "N sync conflicts resolved automatically; the older edits are kept beside their records" |
 
 **Evidence:** `autoResolvedText()`, `HomeModel.kt:99-103`.
 
 **Acceptance:** `HomeModelTest` passes `autoResolvedToastText()`, and `HomeScreenTest` passes `autoResolvedScanToastsOnce()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R112 · No scan on resume
 
 **Rule:** The scan deliberately does not run on resume. `MainActivity.onResume()` does only the
-cheap work (reminders and widgets), and home's own resume handler reads no records: it re-reads
-the clock, and the folder check of R17 runs then too. The expensive path sits behind a deliberate
+cheap work (reminders and widgets), and home's own resume handler reads nothing from the folder:
+it re-reads the clock and offers the after-Message prompt from the cache (R123), and the folder
+check of R17 runs then too. The expensive path sits behind a deliberate
 gesture, pull-to-refresh (R280), so changes synced in from another device do not appear on
 resume, only on pull-to-refresh or restart.
 
@@ -2277,7 +2281,7 @@ device having synced changes in while this one was backgrounded, that is often n
 **Acceptance:** Resuming the app runs no conflict scan and no reload of the folder, and
 `HomeScreenTest` passes `pullToRefreshReadsTheFolderAgain()`.
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ## 4. Reminders and notifications
 
@@ -2360,8 +2364,8 @@ and `20d` for 20, and `logTapLogsTodayWithUndo()`, which reads `today` after a l
 ### D-R117 · Order within a home section
 
 **Rule:** `buildHome()` buckets the active friends into the sections of R05 and emits them under
-R06's titles, in R06's order. Within a section the order is the widgets' (R185), as the rows
-below say.
+R06's titles, in R06's order; an empty section shows no title. Within a section the order is
+the widgets' uncapped weight (R173), as the rows below say.
 
 **Values:**
 
@@ -2371,13 +2375,13 @@ below say.
 | "In between" | soonest due first |
 | "Recently in touch" | `days / cadence`, highest first |
 
-**Evidence:** `buildHome()` (`HomeModel.kt:67`); the titles in fixed order (`SECTION_TITLES`, `HomeModel.kt:29-33`); the sort at `HomeModel.kt:83-87`. The owner chose this order on scored mockups, 2026-10-14 (appendix A.3).
+**Evidence:** `buildHome()` (`HomeModel.kt:67`); the titles in fixed order (`SECTION_TITLES`, `HomeModel.kt:29-33`); the sort at `HomeModel.kt:83-87`; an empty section left out at `HomeModel.kt:94`. The owner chose this order on scored mockups, 2026-10-14 (appendix A.3).
 
 **Acceptance:** `HomeModelTest` passes `sectionsUseTheWidgetsOrder()`, where a weekly friend a
 month out comes before a yearly one at 400 days, and
 `threeSectionsInFixedOrderAndEmptyOnesLeftOut()`.
 
-**Since:** 2026-10-14 · owner · migrated
+**Since:** 2026-12-12 · owner · migrated
 
 ### D-R118 · Paused row mark
 
@@ -2563,7 +2567,7 @@ every morning.
 | Once per step | a due date already past moves on by whole steps of `max(7, round(cadence / 4))` days |
 | Holds | `snoozedUntil` and `pausedUntil` move the nudge to 09:00 on that date when it is later |
 
-**Evidence:** The spread at `Reminders.kt:33-35`; the step at `Reminders.kt:39-40`; the holds at `Reminders.kt:42-44`. `JsParityTest` pins the spread the web build computed. That match is kept from the web build, not needed: a different spread would move each check-in date once, and the old alarms would still be cancelled through the saved plan (R151).
+**Evidence:** The spread at `Reminders.kt:33-35`; the step at `Reminders.kt:39-40`; the holds at `Reminders.kt:42-44`. `JsParityTest` pins the spread the web build computed. That match is kept from the web build, not needed: a different spread would move each check-in date once, and the old alarms would still be cancelled through the saved plan (R127).
 
 **Acceptance:** `RemindersTest` passes `friendsImportedTogetherAreSpreadOverUpToAWeek()`,
 `anUnansweredCheckInComesBackAStepLaterNotEveryMorning()`, `theStepGrowsWithTheCadence()` and
@@ -2781,7 +2785,7 @@ colour.
 ### D-R143 · Nightly heartbeat
 
 **Rule:** Each pass also arms one inexact heartbeat at 03:30 that rebuilds the schedule from the
-folder without the app being opened, gated on the read-only session like any other pass. A pass
+folder without the app being opened, gated on the read-only session (R66) like any other pass. A pass
 that stands down (read-only, notifications off) does not re-arm it; the next resume does.
 
 **Why:** A fired check-in has no successor until a rebuild computes its next step, and a revoked
@@ -2791,7 +2795,7 @@ exact-alarm grant cancels every exact alarm.
 
 **Acceptance:** `ReminderCatchUpTest` passes `everyPassArmsOneInexactHeartbeatForTheComingNight()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R144 · Reboot, update and exact-alarm grant
 
@@ -2823,7 +2827,7 @@ from the folder.
 ### D-R145 · Receivers wait for their pass
 
 **Rule:** The two rebuilds of R144 wait for the cold-start load and are skipped in a read-only
-session. Each receiver awaits the queued pass within 45 seconds before it finishes.
+session (R66). Each receiver awaits the queued pass within 45 seconds before it finishes.
 
 **Why:** A background process may be ended as soon as its receiver finishes.
 
@@ -2831,7 +2835,7 @@ session. Each receiver awaits the queued pass within 45 seconds before it finish
 
 **Acceptance:** `ReminderSchedulerTest` passes `awaitQueuedReturnsOnlyOnceTheQueuedPassHasArmed()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R146 · Nudge buttons
 
@@ -2844,10 +2848,10 @@ nudge for one friend carries that friend's id; a grouped nudge carries every id.
 |---|---|---|
 | One friend's check-in | "Logged it", "Next week" | |
 | Grouped check-in | "Next week" | there is no one friend to log |
-| Birthday | "Wished them", which logs a reach-out exactly as "Logged it" does | |
+| Birthday | "Wished them", which logs a reach-out exactly as "Logged it" and the detail screen's "Mark as wished" on the day do (R03) | |
 | Anniversary, a friend's date, group event | none | not something you log |
 
-**Evidence:** `Reminder.actions`, `ReminderPlan.kt:51-57`; `ReminderAction`, `ReminderPlan.kt:28-32`. The detail screen offers the same as "Mark as wished" on the day (`DetailScreen.kt:384`).
+**Evidence:** `Reminder.actions`, `ReminderPlan.kt:51-57`; `ReminderAction`, `ReminderPlan.kt:28-32`.
 
 **Acceptance:** `ReminderPlanTest` passes
 `aSingleCheckInIsTheDomainsNextCheckInAtNineWithTwoButtons()`,
@@ -2855,7 +2859,7 @@ nudge for one friend carries that friend's id; a grouped nudge carries every id.
 `pausingDropsTheCheckInButKeepsBirthdayAndAnniversary()`; `ReminderSchedulerTest` passes
 `aBirthdayNudgeHasOnlyWishedThem()`; `DetailScreenTest` passes `markAsWishedShowsOnTheDayAndLogs()`.
 
-**Since:** 2026-10-15 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R147 · A press stays in the background
 
@@ -2881,7 +2885,7 @@ undone.
 
 | Action | Effect | Toast |
 |---|---|---|
-| `LOGGED`, `WISHED` | add a contact dated at the press and save the friend, with the same save, reschedule and widget push the on-screen Log button gets; put "Logged Ana" on the recent-changes list (R15) with its undo | "Logged — nice.", a system toast with no button |
+| `LOGGED`, `WISHED` | add a contact dated at the press and save the friend, with the same save, reschedule and widget push the on-screen Log button gets; put "Logged Ana" on the recent-changes list (R322) with its undo | "Logged — nice.", a system toast with no button |
 | `LATER` | set each named friend's `snoozedUntil` `SNOOZE_DAYS` days ahead without touching the cadence, save them with `skipSync`, and reschedule once | "Next nudge for Ana in a week", or "Next nudges in a week" for several |
 
 **Evidence:** The log at `ReminderActions.kt:43-52`; `SNOOZE_DAYS` (7, `Config.kt:42`); the snooze at `ReminderActions.kt:53-61`.
@@ -2890,7 +2894,7 @@ undone.
 `loggedItCanBeUndoneFromRecentChanges()`, `wishedThemLogsExactlyAsLoggedItDoes()` and
 `nextWeekSnoozesEveryNamedFriendAndReschedulesOnce()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R149 · After a press
 
@@ -2903,14 +2907,14 @@ finishes. Ids that name no friend are skipped, and the nudge then ends as its ro
 |---|---|---|
 | Success | dismissed | the action's own (R148) |
 | No named friend is left | dismissed | |
-| Read-only session | stays, so the press can be retried once the folder is back; nothing is written | "Couldn't save — open forgetmenot to check the sync folder" |
+| Read-only session (R66) | stays, so the press can be retried once the folder is back; nothing is written | "Couldn’t save — open forgetmenot to check the sync folder" |
 
 **Evidence:** The read-only refusal at `ReminderActions.kt:41` and `ReminderReceiver.kt:72-75`.
 
 **Acceptance:** `ReminderActionsTest` passes `idsThatAreNoLongerAFriendAreSkipped()` and
 `aReadOnlySessionRefusesTheEdit()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R150 · Tapping a nudge
 
@@ -3035,14 +3039,14 @@ its dialog, and `canAskNotifications()` cannot tell, since it only knows "not gr
 
 ### D-R156 · Where a refused notification ask leads
 
-**Rule:** On `NO_ANSWER`, each ask goes where its row says.
+**Rule:** When an ask gets `NO_ANSWER`, or there is no dialog to show, it leads where its row says.
 
 **Why:** The reminders-off banner and the Settings row are a "tap to fix", and the app's
 notification settings are the only place the toggle still lives.
 
 **Values:**
 
-| Ask | On `NO_ANSWER` |
+| Ask | Leads to |
 |---|---|
 | Reminders-off banner | opens the app's notification settings |
 | Settings, Notifications row | opens the app's notification settings |
@@ -3055,7 +3059,7 @@ notification settings are the only place the toggle still lives.
 `aFirstRunAskLeftWithBackOpensNoSettings()`; `SettingsScreenTest` passes
 `statusRowsOpenWhereTheyAreFixed()`.
 
-**Since:** 2026-12-11 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R157 · Notification toasts
 
@@ -3171,7 +3175,7 @@ and the call falls through to inexact too. The OS may then delay them by hours.
 ### D-R164 · When rescheduling runs
 
 **Rule:** The rebuild runs at each trigger below, and every path goes through
-`Records.rescheduleReminders()`, which stands down in a read-only session.
+`Records.rescheduleReminders()`, which stands down in a read-only session (R66).
 
 **Why:** The rebuild is cheap and idempotent (R138), so it is called liberally. The resume case
 is load-bearing: the Notifications and Exact reminders rows open Settings screens and return long
@@ -3193,14 +3197,14 @@ grant is also announced by broadcast (R144); the notification grant is not.
 | the nightly heartbeat and `BootReceiver` |
 | every resume |
 
-**Evidence:** `SyncSession.start()`, `SyncSession.kt:63`; `applyTouched()`, `Records.kt:59-62`; `refreshFromDisk()`, `SyncSession.kt:77`; `MainActivity.onResume()`, `MainActivity.kt:114-122`; `Records.rescheduleReminders()` (`Records.kt:56`).
+**Evidence:** `SyncSession.start()`, `SyncSession.kt:63`; `applyTouched()`, `Records.kt:59-62`; `refreshFromDisk()`, `SyncSession.kt:77`; `MainActivity.onResume()`, `MainActivity.kt:114-123`; `Records.rescheduleReminders()` (`Records.kt:56`).
 
 **Acceptance:** `SettingsScreenTest` passes `theSwitchesSaveAndQuietModeReschedules()`,
 `grantedNotificationsReschedule()` and `aReadOnlySessionDoesNotReschedule()`;
 `ReminderSchedulerTest` passes `aReadOnlySessionLeavesTheScheduleAsItWas()`; each other trigger
 leaves the plan rebuilt.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R165 · Bulk callers
 
@@ -3228,7 +3232,7 @@ each other caller runs one pass for the whole edit.
 ### D-R166 · Scheduling failures
 
 **Rule:** If planning or arming throws, the failure is logged and emitted on `failures`, and the
-activity toasts "Reminders couldn't be scheduled — check notification permission in Settings";
+activity toasts "Reminders couldn’t be scheduled — check notification permission in Settings";
 the failure is never silent. A failure while the app is in the background is not toasted, but the
 next resume runs the pass again.
 
@@ -3261,7 +3265,7 @@ the widget its row names.
 
 **Since:** 2026-10-10 · unrecorded · migrated
 
-### I-R168 · Widget receiver class names
+### D-R168 · Widget receiver class names
 
 **Rule:** The receiver class names are `.widget.SpotlightWidgetReceiver`,
 `.widget.TopThreeWidgetReceiver` and `.widget.RandomWidgetReceiver`, kept from the web build.
@@ -3273,7 +3277,7 @@ the widget its row names.
 **Acceptance:** `BuildHygieneTest` passes `widgetReceiversKeepTheirNames()`, and
 `WidgetResourcesTest` passes `receiverClassNamesAreKept()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R169 · Widget friend link
 
@@ -3334,7 +3338,7 @@ the Glance state of R180.
 
 **Rule:** Each push maps `records.activeFriends()` (R10) to one compact summary per friend, with
 the five fields below, the shape the web build's `syncWidgetsNative()` built. `code` is the same
-compact string Home shows, or `new`. With no folder picked the summary is empty (R12).
+compact string Home shows, or `new`. With no folder picked the summary is empty (R60).
 
 **Values:**
 
@@ -3352,13 +3356,13 @@ compact string Home shows, or `new`. With no folder picked the summary is empty 
 `neverLoggedIsNewWithWeightZero()` and `loggedTodayReadsToday()`; `WidgetDataPathTest` passes
 `archivedFriendsLeaveTheSummary()`.
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R173 · Summary weight
 
 **Rule:** `weight` is `days / cadenceDays` uncapped, deliberately not `classify()`'s `pct`.
 
-**Why:** `pct` is clamped to 1 for the ring; as a ranking key that clamp ties every overdue
+**Why:** `pct` is clamped to 1 for the ring (R114); as a ranking key that clamp ties every overdue
 friend at 1.0, and since Kotlin's `sortedByDescending` is stable, `topByWeight` would fall back
 to index order and name whoever was added first rather than whoever is most overdue.
 
@@ -3367,7 +3371,7 @@ to index order and name whoever was added first rather than whoever is most over
 
 **Not:** `classify()`'s clamped `pct` as the ranking key: it ties every overdue friend.
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R174 · Widget store
 
@@ -3440,22 +3444,22 @@ colours below, which is also what a widget shows before the app has run.
 ### D-R178 · Widget contrast
 
 **Rule:** All three cards sit on `bg`, where text, muted and accent all clear 7:1 in all ten
-palettes.
+palettes (R245).
 
 **Acceptance:** `ThemeTokensTest` passes `widgetTokens()`.
 
-**Since:** 2026-10-17 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R179 · Day and night colours
 
 **Rule:** Every widget colour passes the same value for day and night (`fixedColor()`).
 
-**Why:** The app's own mode, not the system's, decides Light or OLED.
+**Why:** The app's own mode, not the system's, decides Light or OLED (R244).
 
 **Acceptance:** With the app in Light and the system in dark mode, a placed widget draws the app's
 Light colours.
 
-**Since:** 2026-10-15 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R180 · Widgets read the store as Glance state
 
@@ -3501,16 +3505,18 @@ a read-only session pushes nothing (R66).
 | Event | Push |
 |---|---|
 | a friend save without `skipSync` | after the save |
+| a friend deleted | after the delete |
+| a tag deleted that a friend wore | after the delete |
 | the cold-start load | after the load |
 | pull-to-refresh | after the reload |
-| folder adoption | after the adoption |
-| a conflict scan that touched a friend | after the scan |
-| a backup or contacts import | after the import |
+| folder adoption | after the adoption (R95) |
+| a conflict scan that touched a friend | after the scan (R105) |
+| a backup or contacts import | after the import (R80 for a backup) |
 | a change of the (skin, mode) pair | from `pushOnThemeChange()` |
-| every resume | after `container.started`, with the reminders |
+| every resume | after `container.started`, with the reminders (R20) |
 | a widget session starting on a summary from another local day | from `refreshIfStale()` (R183) |
 
-**Evidence:** `Records.saveSettings` has no effects, so `pushOnThemeChange()` (`WidgetPusher.kt`, started by `AppContainer.started`) watches `store.revision` and pushes when the (skin, mode) pair changes. `MainActivity.onResume` awaits `container.started`, then reschedules the reminders and pushes the widgets.
+**Evidence:** `Records.saveSettings` has no effects, so `pushOnThemeChange()` (`WidgetPusher.kt`, started by `AppContainer.started`) watches `store.revision` and pushes when the (skin, mode) pair changes. `MainActivity.onResume` awaits `container.started`, then reschedules the reminders and pushes the widgets. The deletes push from `deleteFriend()` (`Records.kt:151`) and `deleteTag()` (`Records.kt:180`).
 
 **Acceptance:** `WidgetDataPathTest` passes `aFriendSavePushesSummaryThemeAndDay()` and
 `aSkinOrModeChangePushesOtherSettingsDoNot()`; `MissingFolderTest` passes
@@ -3519,7 +3525,7 @@ a read-only session pushes nothing (R66).
 passes `importWritesFirstThenPrunesWhatTheBackupLacked()`; `SheetsUiTest` passes
 `contactsImportSelectsUnderTheSearchAndImportsTheChosen()`.
 
-**Since:** 2026-10-21 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R183 · Day-change refresh
 
@@ -3533,12 +3539,12 @@ being opened.
 **Why:** Because the widget stores a formatted string rather than a date, the label goes stale at
 midnight.
 
-**Evidence:** `refreshIfStale()`, `WidgetPusher.kt:68-75`. The web build re-pushed on every resume.
+**Evidence:** `refreshIfStale()`, `WidgetPusher.kt:68-75`. Every resume pushes too (R182).
 
 **Acceptance:** `WidgetSummaryTest` passes `summaryFromAnotherDayIsStale()`; a widget whose summary
 was pushed the day before shows codes for the new day once its session next starts.
 
-**Since:** 2026-10-21 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R184 · Updating the three widgets
 
@@ -3741,9 +3747,9 @@ there is shorter than 89 dp, the compact layout clips and needs a third bucket d
 the real height. None of the small buckets (R188) has been seen rendering on the test phone, and
 Top 3's compact layout has been reached only on the emulator's Pixel launcher.
 
-**Evidence:** `TopThreeWidget.kt:41-44`. Not checked: the compact layout has been reached only on the emulator's launcher (R195); any small bucket on the test phone, whose launcher cannot show one; R306 records what that launcher offers.
+**Evidence:** `TopThreeWidget.kt:41-44`. Not checked: Top 3's compact layout on the test phone (R195); any small bucket on the test phone, whose launcher cannot show one; R306 records what that launcher offers.
 
-**Since:** 2026-10-10 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R197 · Log tick
 
@@ -3763,8 +3769,8 @@ than none.
 
 **Rule:** The tap runs `LogReachOutAction` (`widget/LogReachOutAction.kt`), a Glance
 `ActionCallback`, in the app's own process, which writes the reach-out itself straight to the
-friend's record through the same `Records` the app uses (`WidgetTick.log()`), in the steps below;
-there is no queue for the app to drain. Only the wait in step 3 is capped; once the save
+friend's record through the same `Records` the app uses (`WidgetTick.log()`), in the steps below.
+Only the wait in step 3 is capped; once the save
 starts, it finishes.
 
 **Why:** The native app ships as a fresh install, so there is no queue for the app to drain.
@@ -3787,13 +3793,14 @@ starts, it finishes.
 **Not:** A queue for the app to drain: the web build's `pending_logs` queue, `takePendingLogs` and
 the "Logged N reach-outs from the widget" toast are gone, with `SyncSession.start()`'s drain hook.
 
-**Since:** 2026-10-21 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R199 · Tick outcomes
 
-**Rule:** A tick ends in the first case below that applies. If the tap is not saved (the first
-three rows), the old summary is put back, unless a real push has replaced the marked one since.
-There is no undo for a widget reach-out: the tap already happened.
+**Rule:** A tick ends in the first case below that applies, or as the last row says if it throws.
+If the tap is not saved (the first three rows) or the tick throws, the old summary is put back,
+unless a real push has replaced the marked one since. There is no undo for a widget reach-out:
+the tap already happened.
 
 **Why:** The 60 s window catches a second tap made while the first waited for the load. The write
 is flushed before returning since the process may end then.
@@ -3807,13 +3814,16 @@ is flushed before returning since the process may end then.
 | the id is unknown or archived | nothing | — | old summary put back, then pushed again, so a stale name goes away |
 | the friend's latest reach-out is within 60 s of this tap (`WidgetTick.DUPLICATE_WINDOW`) | nothing: it is the same reach-out again | "Already logged — nice." | — |
 | otherwise | `addContact` and `records.saveFriend`, flushed to the folder before returning | "Logged — nice." | the save pushes them (that friend reads `today`, weight 0) and reschedules the reminders, as a Log from the app does |
+| the tick throws, at any step | whatever was saved before the throw; the error is logged | "Couldn’t save — try again from the app" | old summary put back |
+
+**Evidence:** The throw ends as the timeout does in `onAction()` (`LogReachOutAction.kt:113-116`, `LogReachOutAction.kt:126`).
 
 **Acceptance:** `WidgetDataPathTest` passes `theTickWritesTheReachOutToTheFolder()`,
 `theTickWritesNothingInAReadOnlySession()`, `theTickIgnoresUnknownAndArchivedIds()`,
 `aSecondTapWithinAMinuteIsNotLoggedAgain()`, `aLoadThatNeverEndsTimesOutWithoutWriting()` and
 `aRestoreNeverClobbersANewerPush()`.
 
-**Since:** 2026-10-21 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R200 · Tick friend id
 
@@ -3963,7 +3973,7 @@ rethrows everything else; that test is what separates "absent" from "failed" (R6
 the user picked, with named-file read, write, delete and list scoped to it through the methods
 below, behind the `FolderFs` interface. No storage permission is involved, and none appears in the
 manifest: the system picker is what grants access. Every method blocks, and `CachedStore` runs
-them one at a time on a one-thread view of `Dispatchers.IO`.
+them one at a time on a one-thread view of `Dispatchers.IO` (R56).
 
 **Why:** Granting through the system picker is what makes an arbitrary user-chosen folder
 workable.
@@ -3987,7 +3997,7 @@ workable.
 no storage permission; the rest of the table is checked on a device, since the JVM tests drive
 `FakeFolder` and `FileFolder` under the same contract, not `SafFolder` (R323).
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R208 · Name lookup in a directory
 
@@ -4092,7 +4102,7 @@ exercises `SafFolder` (R323).
 **Rule:** Recovery is in the listing: `children()` calls `recoverInterrupted()`, which renames a
 `<name>.bak` with no `<name>` beside it back into place, so every read, list and write sees the old
 complete copy after a crash between the two renames. That is safe only because `CachedStore` runs
-the folder's calls one at a time (R207), so no write of this app is ever mid-swap when a listing
+the folder's calls one at a time (R56), so no write of this app is ever mid-swap when a listing
 runs. `deleteFile()` removes `<name>.tmp` and `<name>.bak` as well.
 
 **Why:** Left behind by a delete, a stray `.bak` would bring a deleted record back.
@@ -4104,7 +4114,7 @@ beside a live file; a `.bak` beside a file being deleted; a `.bak` seen only by 
 back as the old complete copy, and a deleted record does not come back; no JVM test exercises
 `SafFolder` (R323).
 
-**Since:** 2026-10-12 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R214 · Missing directories and files
 
@@ -4142,10 +4152,10 @@ not saved (R198 and R199), and why the widget opens a friend through an explicit
 
 | What | API | Where |
 |---|---|---|
-| Arm a reminder | `setExactAndAllowWhileIdle` when the exact-alarm grant allows it, else `setAndAllowWhileIdle` | `arm()` |
+| Arm a reminder | `setExactAndAllowWhileIdle` when the exact-alarm grant allows it, else `setAndAllowWhileIdle` (R163) | `arm()` |
 | Read the exact-alarm gate | `AlarmManager.canScheduleExactAlarms()`, granted below API 31 | `ExactAlarms` |
-| Nightly rebuild | an inexact `setAndAllowWhileIdle` heartbeat | `armHeartbeat()` |
-| Post a nudge | one `reminders` channel, `NotificationCompat`, immutable `PendingIntent`s for the body and buttons | `ReminderNotifications.post()` |
+| Nightly rebuild | an inexact `setAndAllowWhileIdle` heartbeat (R143) | `armHeartbeat()` |
+| Post a nudge | one `reminders` channel (R141), `NotificationCompat`, immutable `PendingIntent`s for the body and buttons | `ReminderNotifications.post()` |
 | Fire, heartbeat and button presses | the unexported `ReminderReceiver` | `ReminderReceiver` |
 | Reboot, update, exact-alarm grant | the exported `BootReceiver` | `BootReceiver` |
 | Ask for notifications | `POST_NOTIFICATIONS` runtime dialog, API 33+ only | `canAskNotifications()` |
@@ -4159,11 +4169,11 @@ not saved (R198 and R199), and why the widget opens a friend through an explicit
 `withoutTheExactGrantRemindersStillScheduleInexactly()` and
 `aFiredAlarmPostsTheNudgeWithItsButtonsOnTheRemindersChannel()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R216 · Battery limits row
 
-**Rule:** Beside the exact-alarm row (R16), Settings has a "Battery limits" row, which shows
+**Rule:** Beside the exact-alarm row (R160), Settings has a "Battery limits" row, which shows
 `isIgnoringBatteryOptimizations()`; tapping it, after a sheet that says why ("Let reminders
 through on time?"), opens what the row below says. Android's per-app dialog needs the declared
 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (R231).
@@ -4187,14 +4197,13 @@ one is sideloaded (R302), so the one-tap route wins.
 `aGrantedStatusOpensItsScreenWithoutAsking()`; which screen opens in each row's case is checked on
 a device, since those tests stand in for `SettingsPlatform`.
 
-**Since:** 2026-12-09 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R217 · Exact-alarm settings hand-off
 
 **Rule:** Opening the exact-alarm screen returns at once, long before the user has toggled
-anything; the grant lands either through `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`, which
-`BootReceiver` turns into a rebuild, or on the next resume, which reschedules. Some OEM builds lack
-that settings screen, so a failure to start it is swallowed. R158 covers the gate.
+anything; the grant lands by broadcast (R144) or on the next resume (R164). A failure to start
+that screen is swallowed: R160. R158 covers the gate.
 
 **Evidence:** `BootReceiver` turns the broadcast into a rebuild at `BootReceiver.kt:51`; the resume, `onResume()` (`MainActivity.kt:114`); the swallowed failure at `SettingsPlatform.kt:58-64`.
 
@@ -4202,7 +4211,7 @@ that settings screen, so a failure to start it is swallowed. R158 covers the gat
 reminders exact without a restart, and on a build without that screen the row's tap does not
 crash.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R218 · Share outcome
 
@@ -4290,16 +4299,23 @@ field. `messageUrl()` takes the friend's preferred channel, else SMS, else email
 **Rule:** `message()` starts `ACTION_VIEW` on the link, so the messaging app, or a browser for the
 `https` links, claims it; this app opens no connection (R11). It returns true only when something
 took the link, which is what makes the detail screen ask "Talked to …?" on return; with no
-address, or no app for the link, it toasts and returns false.
+address, or no app for the link, it toasts as below and returns false.
 
-**Evidence:** `message()` (`DeviceIntegrations.kt:100`); `viewIntent()` (`ShareIntents.kt:16`).
+**Values:**
+
+| Case | Toast |
+|---|---|
+| The friend has no address for the link | "Add a phone or email for <first name> to enable this" |
+| No app on the phone takes the link | "No app on this phone can open that" |
+
+**Evidence:** `message()` (`DeviceIntegrations.kt:100`); `viewIntent()` (`ShareIntents.kt:16`); `noAddressToast()` (`MessageLinks.kt:28`); the second toast at `DeviceIntegrations.kt:106`.
 
 **Acceptance:** `DeviceIntegrationsTest` passes `messageOpensThePreferredChannel()`,
 `messageWithoutPhoneOrEmailIsToasted()` and `messageWithNoAppToTakeItIsToasted()`, and
 `DetailScreenTest` passes `messageThenReturnOffersToLogItOnceAndLogItLogsAText()` and
 `messageThatOpensNothingIsNotAsked()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R224 · Contacts permission
 
@@ -4430,7 +4446,7 @@ a result across a process death.
 
 **Rule:** `android/app/src/main/AndroidManifest.xml` declares the five permissions below and no
 more. Declaring `SCHEDULE_EXACT_ALARM` only makes it requestable: Android 14+ denies it by default
-on a fresh install, with no runtime dialog.
+on a fresh install, with no runtime dialog (R159).
 
 **Why:** Each is declared for what its row says. A reboot drops every alarm, so without
 `RECEIVE_BOOT_COMPLETED` the schedule is lost on every restart. Play restricts
@@ -4454,7 +4470,7 @@ on a fresh install, with no runtime dialog.
 **Not:** `USE_EXACT_ALARM` alongside `SCHEDULE_EXACT_ALARM`: never
 (R162). `WRITE_CONTACTS`: the app never writes a contact.
 
-**Since:** 2026-12-09 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 R11 keeps `android.permission.INTERNET` out (`AndroidManifest.xml:32-36`): fonts are bundled and
 every outbound link is handed to another app by an implicit intent. The application still names
@@ -4588,14 +4604,14 @@ exported, and each widget receiver is exported with
 ### D-R238 · Activity intent filters
 
 **Rule:** The one activity (R20) has only the launcher intent filter, so a widget tap while the
-app runs arrives at `onNewIntent()`, and no deep-link filter exists for another app to aim at.
+app runs arrives at `onNewIntent()`, and no deep-link filter exists for another app to aim at (R169).
 
 **Evidence:** The activity, `singleTask` at `AndroidManifest.xml:87`; `onNewIntent()` (`MainActivity.kt:126`).
 
 **Acceptance:** The manifest's activity has the launcher intent filter and no other, and
 `WidgetResourcesTest` passes `aTapOpensTheFriend()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R239 · Backup and device transfer
 
@@ -5471,6 +5487,36 @@ and `savingClearsTheDraft()`, and `AddScreenTest` passes `cancelKeepsAChangedFor
 
 **Since:** 2026-10-14 · unrecorded · migrated
 
+### D-R322 · Recent changes
+
+**Rule:** Undo keeps the last five changes, in memory only, each with the function that reverses
+it, and closing the app clears the list. Settings, "Recent changes", lists all five, any of them
+undoable in any order, so each reverser works by id and does nothing if a later change already
+took its record away. The toast's Undo reverses the change it was shown for and stays 10 seconds.
+
+**Values:**
+
+| Change | On the list |
+|---|---|
+| Logging a reach-out, from Home, the detail screen, the log-date sheet or a reminder's action | yes |
+| Adding a note or a date | yes |
+| Adding or removing a gift idea | yes |
+| Clearing what to ask next time | yes |
+| Removing a date or a reach-out | yes |
+| Archiving a friend | yes |
+| Deleting a tag or a group event | yes |
+| Editing a friend's fields | no |
+| Deleting a group | no: it stays irreversible, behind a question that says so |
+| Deleting a friend for good | no: it stays irreversible, behind a question that says so |
+
+**Evidence:** `RecentChanges.record()` (`Feedback.kt:91-93`); `RecentChanges.MAX`, `Feedback.kt:84`; `ACTION_MS`, `Feedback.kt:50`; `RecentChanges.undo()`, `Feedback.kt:95-100`. The owner chose the list on scored mockups, 2026-10-14 (appendix A.3); R15 says which actions ask first and which act at once.
+
+**Acceptance:** `SheetLogicTest` passes `recentChangesKeepTheLastFiveAndUndoByIdInAnyOrder()`,
+`theUndoToastUndoesTheChangeItWasRaisedFor()` and `undoingAnAddedEntryDoesNothingOnceItIsGone()`,
+and `ReminderActionsTest` passes `loggedItCanBeUndoneFromRecentChanges()`.
+
+**Since:** 2026-12-12 · owner · migrated
+
 ## 8. Building, signing and releasing
 
 R13 makes the app one Gradle build: the one module, `:app`, under `android/`. There is no web
@@ -5728,58 +5774,46 @@ secret, and a failed run carries the `roborazzi-diffs` artifact.
 ### D-R295 · Citation check
 
 **Rule:** `SpecCitationsTest` runs the checker against the real tree on every `testDebugUnitTest`,
-and fails when a citation above the first `# Appendix` heading fails one of the checks described
-below, or when the run found 150 citations or fewer, or anchored 30 or fewer. Everything from that
-heading on is exempt.
+and fails when a citation above the first `# Appendix` heading fails a check below, or when the
+run found 150 citations or fewer, or anchored 30 or fewer. Everything from that heading on is
+exempt.
 
 **Why:** Everything above the appendix cites the code by `path:line`, and an insertion near the top
 of a cited file slides every later citation silently while the document goes on reading as
 authoritative; the spec's preamble says the code wins when the two disagree, and the check makes
 the disagreement something you can run. A checker pointed at the wrong root, or one whose pattern
 stopped matching, would otherwise pass on nothing. The appendix is a dated record, so a citation
-there may point at code that has since moved.
+there may point at code that has since moved. Paths match by exact case so that a citation that
+resolves on Windows also resolves on Linux, and build output and other worktrees stay out of the
+index or every basename would be ambiguous. A bare line number could never be checked, and such
+citations went stale unnoticed. The anchor check is narrow about what may separate symbol and
+citation: guessing which of a sentence's backticked names is the subject would cry wolf, and a
+checker that cries wolf gets turned off.
+
+**Values:**
+
+| Check | What it requires | Evidence |
+|---|---|---|
+| Cited files | every citation of a `.html`, `.css`, `.kts`, `.kt`, `.mjs`, `.js`, `.gradle`, `.pro`, `.xml`, `.json`, `.properties`, `.md`, `.java`, `.yml`, `.py` or `.toml` file, or of a `.gitignore`, is checked, and each problem is named | `SpecCitations.kt:44-47` |
+| Index | build output, `.gradle`, `.kotlin`, `.idea`, `node_modules` and other sessions' worktrees are not indexed; test sources are, so they count for ambiguity too | `SpecCitations.kt:39-42` |
+| Resolves | the path, repo-relative or the shortest unambiguous tail (`SettingsPlatform.kt:74`), names a file by exact case against the walked tree, not by `File.exists()` | `SpecCitations.kt:84-90` |
+| Ambiguous or elided path | `AMBIGUOUS PATH` when a tail has come to match two files, which is why this file writes `app/build.gradle`, `values/styles.xml` and `android/.gitignore` in full; `ELIDED PATH` when a path is written with `...` | `SpecCitations.kt:110-116` |
+| In range | the line is inside the file and not 0, and a range does not run backwards, including a range written as two backticked halves (`SpecCitations.kt:48-50`) | `SpecCitations.kt:122-124` |
+| Bare citation | a line number given with only a colon and no path fails outright | `SpecCitations.kt:102-106` |
+| Moved | where the prose names a symbol immediately before a citation, as in ``​`classify()` (`Classify.kt:51`)``, that symbol still owns the cited lines: all of them fall inside one of its declarations, at any depth (a class member as much as a top-level function, an extension on a nullable receiver too), or its name is written as a whole word on one of them; no nearby line counts. This is what catches a slide | `SpecCitations.kt:129-145` |
+| Moved: a declaration's lines | from its leading comment and annotations, so a citation that slides into that comment still passes, since SPEC cites comments on purpose, to its end, found by indentation; a closing line that opens again, such as `) {` or a signature's `): T = xs.filter { x ->`, carries on | `declarationSpans()`, `SpecCitations.kt:160-190`; `opensAgain()`, `SpecCitations.kt:192-202` |
+| Moved: which files | `.html`, `.js`, `.mjs`, `.kt` and `.kts` only | `SpecCitations.kt:57` |
+| Moved: which names | six characters or more | `SpecCitations.kt:58` |
+| Moved: what separates symbol and citation | nothing but punctuation, or "at"/"in"; for a call, the subject is the callee | `SpecCitations.kt:54`; `anchorFor()`, `SpecCitations.kt:204-219` |
 
 **Evidence:** `SpecCitations` (`SpecCitations.kt:5-35`) is the checker, and `SpecCitationsTest` runs it on every `testDebugUnitTest` (the test is `SpecCitationsTest.kt:15-25`), finding the repository as the first directory above the test's working directory that holds SPEC.md (`SpecCitationsTest.kt:11-13`); the two floors (`SpecCitationsTest.kt:21-24`); the appendix exemption (`SpecCitations.kt:92-94`).
 
 **Acceptance:** `SpecCitationsTest` passes `everyCitationAboveTheAppendixHolds()`.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Not:** Letting the name count within three lines of the cited ones: it let a three-line slide in
+`CachedStore.kt` through.
 
-It checks every citation of a file with a source, config or markup extension — `.html`, `.css`,
-`.kts`, `.kt`, `.mjs`, `.js`, `.gradle`, `.pro`, `.xml`, `.json`, `.properties`, `.md`, `.java`,
-`.yml`, `.py`, `.toml`, and `.gitignore` (`SpecCitations.kt:44-47`) — and names each problem:
-
-- Resolves: the path names a file, by exact case against the walked tree rather than
-  `File.exists()`, so a citation that resolves on Windows also resolves on Linux
-  (`SpecCitations.kt:84-90`). Citations may use a repo-relative path or the shortest
-  unambiguous tail (`SettingsPlatform.kt:74`); `AMBIGUOUS PATH` means a tail has come to match
-  two files, which is why this file writes `app/build.gradle`, `values/styles.xml` and
-  `android/.gitignore` in full, and `ELIDED PATH` means someone wrote a `...` path
-  (`SpecCitations.kt:110-116`). Build output, `.gradle`, `.kotlin`, `.idea`, `node_modules` and
-  other sessions' worktrees are not indexed (`SpecCitations.kt:39-42`), or every basename would
-  be ambiguous. Test sources are indexed, so they count for ambiguity too.
-- In range: the line is inside the file and not 0, and a range does not run backwards
-  (`SpecCitations.kt:122-124`), including a range written as two backticked halves
-  (`SpecCitations.kt:48-50`).
-- Bare citation: a line number given with only a colon and no path fails outright: it
-  could never be checked, and such citations went stale unnoticed (`SpecCitations.kt:102-106`).
-- Moved: the strong check. Where the prose names a symbol immediately before a citation, as
-  in ``​`classify()` (`Classify.kt:51`)``, that symbol must still own the cited lines: all of them
-  fall inside one of the symbol's declarations, at any depth (a class member as much as a
-  top-level function, an extension on a nullable receiver too), its leading comment and
-  annotations included, its end found by indentation
-  (`declarationSpans()`, `SpecCitations.kt:160-190`), where a closing line that opens again,
-  such as `) {` or a signature's `): T = xs.filter { x ->`, carries on
-  (`opensAgain()`, `SpecCitations.kt:192-202`), or the name is written as a whole word on one
-  of them (`SpecCitations.kt:129-145`). This is what catches a slide. No
-  nearby line counts: allowing the name within three lines let a three-line slide in
-  `CachedStore.kt` through, and a citation that slides into its symbol's own leading comment
-  still passes, since SPEC cites comments on purpose. It applies to
-  `.html`/`.js`/`.mjs`/`.kt`/`.kts` (`SpecCitations.kt:57`), only to names of six characters or
-  more (`SpecCitations.kt:58`), and only when nothing but punctuation, or "at"/"in", separates
-  symbol and citation (`SpecCitations.kt:54`): guessing which of a sentence's backticked names
-  is the subject would cry wolf, and a checker that cries wolf gets turned off. For a call, the
-  subject is the callee (`anchorFor()`, `SpecCitations.kt:204-219`).
+**Since:** 2026-12-12 · builder · migrated
 
 When an edit slides the numbers, `git diff -U0` gives the hunks, and every citation below a hunk
 moves by that hunk's delta.
@@ -5796,28 +5830,32 @@ work: the web build's copy-over checker once reported "in sync: 0 file(s)" on a 
 never opened, and what caught it was someone noticing the zero. The throw means an edit to the
 fixture cannot quietly turn a fault into a no-op.
 
-**Evidence:** `SpecCitationsSelfTest`, in the same file as `SpecCitationsTest`; the fixture, its counts and its faults are cited below.
+**Values:**
+
+| Fault applied to a fresh copy | Problem required | Test |
+|---|---|---|
+| a `.kt` citation past the end of its file | `PAST END OF FILE` | `pastEndOfFile()` |
+| a resource-file citation past the end of its file | `PAST END OF FILE` | `pastEndOfFileInAResourceFile()` |
+| a backwards range | `BACKWARDS RANGE` | `backwardsRange()` |
+| a backwards range written as two backticked halves | `BACKWARDS RANGE` | `backwardsRangeSplitForm()` |
+| an elided path | `ELIDED PATH` | `elidedPath()` |
+| a missing file | `NO SUCH FILE` | `noSuchFile()` |
+| a wrong-case path | `NO SUCH FILE` | `noSuchFileWrongCase()` |
+| an ambiguous tail, created by a same-named test source | `AMBIGUOUS PATH` | `ambiguousPath()` |
+| a slide of thirty lines | `MOVED` | `movedAnchoredSymbol()` |
+| a slide of thirty lines in a second file | `MOVED` | `movedSymbolInAnotherFile()` |
+| a slide of three lines under a class member, which the check before it let through | `MOVED` for the member, none for its class | `movedMemberThreeLines()` |
+| a range left half inside its declaration | `MOVED` | `rangeHalfOutOfItsDeclaration()` |
+| a bare citation | `BARE CITATION` | `bareCitation()` |
+| line zero | `LINE ZERO` | `lineZero()` |
+| a missing file and an elided path, inside the appendix | none | `appendixLeftAlone()` |
+
+**Evidence:** `SpecCitationsSelfTest`, in the same file (`SpecCitationsTest.kt:28-236`), builds the fixture repository in a JUnit `TemporaryFolder`: a SPEC.md with one citation of every shape the checker resolves, a `Classify.kt`, a `Dates.kt`, a `Foo.kt`, a `Store.kt` with class members, a constructor over three lines, a signature whose closing line opens a lambda and an extension on a nullable receiver, and a `values/styles.xml` (`SpecCitationsTest.kt:38-122`). The clean fixture's two counts are required at (`SpecCitationsTest.kt:142-147`), and the fixture carries copies of `Foo.kt` under `build/` and `.claude/worktrees/` that would make it ambiguous if those were indexed (`SpecCitationsTest.kt:119-121`). The faults are at `SpecCitationsTest.kt:149-228`, the appendix negative at `SpecCitationsTest.kt:230-235`, and the throw for a fault whose text is not in the fixture at `SpecCitationsTest.kt:130-135`.
 
 **Acceptance:** `SpecCitationsSelfTest` passes every test, `cleanFixturePasses()` through
 `appendixLeftAlone()`.
 
-**Since:** 2026-12-12 · unrecorded · migrated
-
-`SpecCitationsSelfTest`, in the same file (`SpecCitationsTest.kt:28-236`), builds the fixture
-repository in a JUnit `TemporaryFolder`: a SPEC.md with one citation of every shape the checker
-resolves, a `Classify.kt`, a `Dates.kt`, a `Foo.kt`, a `Store.kt` with class members, a
-constructor over three lines, a signature whose closing line opens a lambda and an extension on
-a nullable receiver, and a `values/styles.xml` (`SpecCitationsTest.kt:38-122`). The clean
-fixture's two counts are required at (`SpecCitationsTest.kt:142-147`), and the fixture carries
-copies of `Foo.kt` under `build/` and `.claude/worktrees/` that would make it ambiguous if those
-were indexed (`SpecCitationsTest.kt:119-121`). The faults (`SpecCitationsTest.kt:149-228`) are:
-past end of file in a `.kt` and in a resource file, a backwards range in both written forms, an
-elided path, a missing file, a wrong-case path, an ambiguous tail created by a same-named test
-source, a slide of thirty lines in each of two files, a slide of three lines under a class
-member, which the check before it let through, a range left half inside its declaration, a bare
-citation, and line zero. One negative proves the appendix rule: the same breakage inside the
-appendix must not fail (`SpecCitationsTest.kt:230-235`). The throw for a fault whose text is not
-in the fixture is at `SpecCitationsTest.kt:130-135`.
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R297 · Build hygiene test
 
@@ -5831,7 +5869,7 @@ show.
 | Invariant | Checked by |
 |---|---|
 | the manifest declares no INTERNET permission (R11) | `noInternetPermission()` |
-| the manifest keeps `allowBackup="false"` (R11) | `backupIsOff()` |
+| the manifest keeps `allowBackup="false"` (R239) | `backupIsOff()` |
 | the three widget receivers keep their class names (R168) | `widgetReceiversKeepTheirNames()` |
 | none of the web build's files is back | `theWebBuildIsGone()` |
 | no file outside `port/` and SPEC.md names the old runtime, and SPEC.md above its appendix names it on one line in total, the sentence that says where the app came from | `nothingNamesTheOldRuntime()` |
@@ -5840,7 +5878,7 @@ show.
 
 **Acceptance:** `BuildHygieneTest` passes the five tests in the table.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 There are two keystores, with opposite rules: the shared debug keystore (R298) and the release
 keystore (R300).
@@ -6054,6 +6092,31 @@ The release equivalent, after creating `keystore.properties`, is `./gradlew asse
 `app/build/outputs/apk/release/app-release.apk`. Opening `android/` in Android Studio works the
 same way; it writes `local.properties` for you.
 
+### D-R323 · Where the tests stop
+
+**Rule:** Tests stop at the platform: `testDebugUnitTest` runs each kind of code as its row below
+says, and CI runs it with `assembleDebug` and `-Proborazzi.test.verify=true`, then an R8
+`assembleRelease`. The fakes are only as true as the folder contract, so `SafFolder` itself (the
+atomic swap through `DocumentsContract`, SAF naming, the grant), real alarm delivery and a widget
+on a launcher are not exercised; behaviour is still verified by install-and-look on a real device.
+
+**Values:**
+
+| Code | Run against |
+|---|---|
+| The domain code | itself |
+| The storage layer and conflict scan | fake folders: `FakeFolder.kt`, and `FileFolder.kt`, a real directory that copies the `.tmp`-and-rename swap |
+| The scheduler | Robolectric's `AlarmManager` |
+| The screens and sheets | Compose's test rules |
+| The palettes | Roborazzi screenshots |
+| The widgets | their Glance layouts and resources |
+
+**Evidence:** The folder contract: R207; the tasks and CI: R291 and R294; R27. What the tests do not reach was verified on a device (appendix A.3).
+
+**Acceptance:** none: it says where the tests stop; R27's check covers what they run.
+
+**Since:** 2026-12-12 · builder · migrated
+
 ## 9. Known limitations and deliberate non-goals
 
 Everything here is working as designed or is a known open item. What is listed is what a
@@ -6107,15 +6170,15 @@ images look slightly off from the live widget; the live widget itself is unaffec
 
 ### D-R310 · Nothing server-side
 
-**Rule:** With no network (R11) there is no server-side anything: no cloud backup, account sync,
-crash reporting, analytics, remote fonts or update checks, ever. Backup is a file in the user's
-own folder.
+**Rule:** With no network (R11) there is no server-side anything: no cloud backup, remote fonts or
+update checks, ever; R28 rules out accounts and R29 crash reporting and analytics. Backup is a
+file in the user's own folder.
 
 **Evidence:** The backup file: R12; R74.
 
 **Acceptance:** none: it follows from R11, whose checks cover it.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R311 · Uninstalling
 
@@ -6658,6 +6721,7 @@ same layout, with the bottom edge left to the inset as the rows below say.
 - R282 · A drag is not a long press: A drag that starts on a row's Log neither logs nor opens the date sheet, and no gesture on the list reads raw pointer events.
 - R283 · Log-date picks: `SheetLogicTest` passes `logDatePicksAreYesterdayTwoDaysAgoAndTheLastSaturdayThatIsOver()`, and `SheetsUiTest` passes `aQuickPickLogsAtNoonWithTheChosenKind()`.
 - R284 · Add form draft: `AddFormModelTest` passes `anUntouchedFormLeavesNoDraft()`, `aChangedFormIsPickedUpWhereItWasLeft()`, `startOverEmptiesTheForm()`, `aNewFriendsDraftIsNotOfferedWhenEditingAndIsThenGone()`, `anEditDraftComesBackOnlyForThatFriend()` and `savingClearsTheDraft()`, and `AddScreenTest` passes `cancelKeepsAChangedFormForNextTime()`, `theBackButtonLeavesTheSameWay()` and `aRestoredFormOffersStartOver()`.
+- R322 · Recent changes: `SheetLogicTest` passes `recentChangesKeepTheLastFiveAndUndoByIdInAnyOrder()`, `theUndoToastUndoesTheChangeItWasRaisedFor()` and `undoingAnAddedEntryDoesNothingOnceItIsGone()`, and `ReminderActionsTest` passes `loggedItCanBeUndoneFromRecentChanges()`.
 - R285 · Build JDK and bytecode level: Configuring the build on a JDK older than 21 fails at once with the floor's message naming Java 21; `app/build.gradle` sets `JavaVersion.VERSION_17` and `JVM_17`; CI's Temurin JDK 21 run passes `testDebugUnitTest`.
 - R286 · Android SDK location: On a machine with `ANDROID_HOME` set and no `android/local.properties`, `./gradlew assembleDebug` builds; `git status` never lists `android/local.properties`.
 - R287 · Gradle and library versions: `gradle-wrapper.properties`, `android/build.gradle` and `android/variables.gradle` hold the versions in the table, and the Compose compiler and serialization plugins take the Kotlin version rather than one of their own.
@@ -6693,9 +6757,8 @@ same layout, with the bottom edge left to the inset as the rows below say.
 - R26 · Overlay sheets: `SheetsUiTest.kt` and `SheetAccessibilityTest.kt` pass, and no sheet has a route in `AppNavHost.kt`.
 - R27 · Tests: `./gradlew testDebugUnitTest -Proborazzi.test.verify=true` passes in CI.
 - R319 · Telling that a reach-out happened: `ReleaseManifestTest` passes `noInternetAndNoPermissionNobodyKnowsAbout()`, whose list of permissions holds no call-log or SMS permission.
-- R320 · Calendar, contacts and message hand-offs: `DeviceIntegrationsTest` passes `planOpensTheCalendarsNewEventScreen()`, `planWithoutACalendarSharesAnIcsFile()`, `messageOpensThePreferredChannel()` and `messageWithNoAppToTakeItIsToasted()`.
+- R320 · Calendar, contacts and message hand-offs: The source manifest declares no `READ_CALENDAR`, `WRITE_CALENDAR` or `WRITE_CONTACTS`, and no code inserts, updates or deletes through a `ContentResolver` outside the sync folder (R207).
 - R321 · Languages: `android/app/src/main/res/` holds no `values-<locale>` directory.
-- R322 · Recent changes: `SheetLogicTest` passes `recentChangesKeepTheLastFiveAndUndoByIdInAnyOrder()`, `theUndoToastUndoesTheChangeItWasRaisedFor()` and `undoingAnAddedEntryDoesNothingOnceItIsGone()`, and `ReminderActionsTest` passes `loggedItCanBeUndoneFromRecentChanges()`.
 
 ## Out of scope
 
@@ -6756,24 +6819,21 @@ list of permissions holds no call-log or SMS permission.
 
 ### D-R320 · Calendar, contacts and message hand-offs
 
-**Rule:** The app never writes to the calendar or contacts providers: it hands each action below to
-Android and has no idea what happened after the hand-off. If nothing at all can open a link, the
-app toasts "No app on this phone can open that".
+**Rule:** The app never writes to the calendar or contacts providers, and has no idea what happened
+after it hands an action to another app. "Plan something" and "Message" are hand-offs (R221,
+R223), and contacts are only read (R224).
 
-**Values:**
+**Why:** Handing the event to the calendar app needs no calendar permission and lets that app pick
+its own account; the web build's direct write failed, silently, on a phone with no calendar
+account (appendix A.1).
 
-| Action | Handed to Android as | When nothing takes it |
-|---|---|---|
-| "Plan something" | an `ACTION_INSERT` intent | an `.ics` file is shared instead |
-| "Message" | an `sms:`, `mailto:`, `wa.me`, `t.me` or `signal.me` URL | a browser claims the `https` links when no messaging app takes them |
+**Evidence:** `plan()`, `DeviceIntegrations.kt:110-127`; `message()`, `DeviceIntegrations.kt:99-108`. The manifest declares no calendar permission and no `WRITE_CONTACTS` (R231).
 
-**Evidence:** `plan()`, `DeviceIntegrations.kt:110-127`; `channelUrl()`, `MessageLinks.kt:11-23`; `message()`, `DeviceIntegrations.kt:99-108`. R11 says what a browser that opens a message link sees.
+**Acceptance:** The source manifest declares no `READ_CALENDAR`, `WRITE_CALENDAR` or
+`WRITE_CONTACTS`, and no code inserts, updates or deletes through a `ContentResolver` outside the
+sync folder (R207).
 
-**Acceptance:** `DeviceIntegrationsTest` passes `planOpensTheCalendarsNewEventScreen()`,
-`planWithoutACalendarSharesAnIcsFile()`, `messageOpensThePreferredChannel()` and
-`messageWithNoAppToTakeItIsToasted()`.
-
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R321 · Languages
 
@@ -6782,61 +6842,6 @@ and the widget-picker labels) and as literals in the composables, and there is n
 `values-<locale>` directory. `supportsRtl="true"` is declared, but no RTL locale exercises it.
 
 **Acceptance:** `android/app/src/main/res/` holds no `values-<locale>` directory.
-
-**Since:** 2026-10-22 · unrecorded · migrated
-
-### D-R322 · Recent changes
-
-**Rule:** Undo keeps the last five changes, in memory only, each with the function that reverses
-it, and closing the app clears the list. Settings, "Recent changes", lists all five, any of them
-undoable in any order, so each reverser works by id and does nothing if a later change already
-took its record away. The toast's Undo reverses the change it was shown for and stays 10 seconds.
-
-**Values:**
-
-| Change | On the list |
-|---|---|
-| Logging a reach-out, from Home, the detail screen, the log-date sheet or a reminder's action | yes |
-| Adding a note or a date | yes |
-| Adding or removing a gift idea | yes |
-| Clearing what to ask next time | yes |
-| Removing a date or a reach-out | yes |
-| Archiving a friend | yes |
-| Deleting a tag or a group event | yes |
-| Editing a friend's fields | no |
-| Deleting a group | no: it stays irreversible, behind a question that says so |
-| Deleting a friend for good | no: it stays irreversible, behind a question that says so |
-
-**Evidence:** `RecentChanges.record()` (`Feedback.kt:91-93`); `RecentChanges.MAX`, `Feedback.kt:84`; `ACTION_MS`, `Feedback.kt:50`; `RecentChanges.undo()`, `Feedback.kt:95-100`. The owner chose the list on scored mockups, 2026-10-14 (appendix A.3); R15 says which actions ask first and which act at once.
-
-**Acceptance:** `SheetLogicTest` passes `recentChangesKeepTheLastFiveAndUndoByIdInAnyOrder()`,
-`theUndoToastUndoesTheChangeItWasRaisedFor()` and `undoingAnAddedEntryDoesNothingOnceItIsGone()`,
-and `ReminderActionsTest` passes `loggedItCanBeUndoneFromRecentChanges()`.
-
-**Since:** 2026-10-14 · owner · migrated
-
-### D-R323 · Where the tests stop
-
-**Rule:** Tests stop at the platform: `testDebugUnitTest` runs each kind of code as its row below
-says, and CI runs it with `assembleDebug` and `-Proborazzi.test.verify=true`, then an R8
-`assembleRelease`. The fakes are only as true as the folder contract, so `SafFolder` itself (the
-atomic swap through `DocumentsContract`, SAF naming, the grant), real alarm delivery and a widget
-on a launcher are not exercised; behaviour is still verified by install-and-look on a real device.
-
-**Values:**
-
-| Code | Run against |
-|---|---|
-| The domain code | itself |
-| The storage layer and conflict scan | fake folders: `FakeFolder.kt`, and `FileFolder.kt`, a real directory that copies the `.tmp`-and-rename swap |
-| The scheduler | Robolectric's `AlarmManager` |
-| The screens and sheets | Compose's test rules |
-| The palettes | Roborazzi screenshots |
-| The widgets | their Glance layouts and resources |
-
-**Evidence:** The folder contract: R207; the tasks and CI: R291 and R294; R27. What the tests do not reach was verified on a device (appendix A.3).
-
-**Acceptance:** none: it says where the tests stop; R27's check covers what they run.
 
 **Since:** 2026-10-22 · unrecorded · migrated
 

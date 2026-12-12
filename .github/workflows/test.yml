@@ -16,8 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # app/build.gradle refuses anything below JDK 21 (SPEC:R285). The runner image
-      # ships the Android SDK (ANDROID_HOME); the shared debug key is used when the repository
-      # has one (SPEC:R298).
+      # ships the Android SDK (ANDROID_HOME); the shared debug key is never committed, so debug
+      # builds here sign with AGP's own per-machine key (SPEC:R298).
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

@@ -47,7 +47,7 @@ class CachedStore(
 
     private val _readOnly = MutableStateFlow(false)
     /**
-     * Invariant I6. Set when the sync folder could not be read: writing from a half-loaded cache
+     * SPEC:R66. Set when the sync folder could not be read: writing from a half-loaded cache
      * would overwrite good files with partial ones, so persisting, deleting, seeding, the widget
      * drain, pull-to-refresh, rescheduling and widget pushes all stand down until a folder with
      * data is adopted.

@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // Every resume rebuilds the reminders (the first one is init()'s): an exact-alarm or
-    // notification grant made in Settings only lands when the user comes back. Gated on I6.
+    // notification grant made in Settings only lands when the user comes back. Gated on SPEC:R66.
     override fun onResume() {
         super.onResume()
         val container = AppContainer.from(this)
@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** The I6 start toast's once-per-process guard: [claim] is true for the first read-only start only. */
+/** The read-only start toast's (SPEC:R67) once-per-process guard: [claim] is true for the first read-only start only. */
 internal object ReadOnlyNotice {
     private val shown = java.util.concurrent.atomic.AtomicBoolean(false)
 

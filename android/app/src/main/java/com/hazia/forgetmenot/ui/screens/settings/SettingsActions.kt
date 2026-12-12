@@ -25,7 +25,7 @@ class SettingsActions(
     private val session: SyncSession,
     private val backup: Backup,
 ) {
-    /** Quiet mode tears down or rebuilds every pending alarm (gated on I6 by Records). */
+    /** Quiet mode tears down or rebuilds every pending alarm (gated on SPEC:R66 by Records). */
     fun toggleQuiet() {
         val s = records.getSettings()
         records.saveSettings(s.copy(quietMode = !s.quietMode))

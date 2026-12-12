@@ -47,7 +47,7 @@ object ReminderNotifications {
 
     fun dismiss(context: Context, id: Int) = NotificationManagerCompat.from(context).cancel(id)
 
-    /** One friend's nudge opens their detail screen through the I3 deep link; the rest open home. */
+    /** One friend's nudge opens their detail screen through the widget friend link (SPEC:R169); the rest open home. */
     private fun openIntent(context: Context, r: Reminder): PendingIntent {
         val intent = r.openFriendId?.let { Intent(Intent.ACTION_VIEW, Uri.parse("forgetmenot://friend/$it")) }
             ?: Intent(Intent.ACTION_MAIN)
