@@ -319,7 +319,7 @@ Every section and the out-of-scope list are written as rules; `SPEC-history.md` 
 | D-R314 | Conflict naming | 9. Known limitations and deliberate non-goals |
 | D-R315 | Widgets show a snapshot | 9. Known limitations and deliberate non-goals |
 | D-R316 | Theme at cold start on Android 11 | 9. Known limitations and deliberate non-goals |
-| A-R317 | Edge-to-edge on Android 15 and up | 9. Known limitations and deliberate non-goals |
+| D-R317 | Edge-to-edge on Android 15 and up | 9. Known limitations and deliberate non-goals |
 | D-R18 | Package layout | 10. Structure and navigation |
 | D-R19 | Dependency wiring | 10. Structure and navigation |
 | D-R20 | Single activity | 10. Structure and navigation |
@@ -4698,7 +4698,7 @@ role pinned to a token (no baseline purple, no tonal-elevation tint), and re-app
 (R253). Every component reads the same roles, so nothing else branches on theme, and adding a skin
 means one `Skin` entry and two palette rows.
 
-**Evidence:** `ForgetmenotTheme(skin, mode)` (`Theme.kt:51`); `surfaceTint` is `surface`, `Color.kt:71`.
+**Evidence:** `ForgetmenotTheme(skin, mode)` (`Theme.kt:53`); `surfaceTint` is `surface`, `Color.kt:71`.
 
 **Acceptance:** `PaletteScreenshotTest` passes `palette()`, which draws each palette through
 `ForgetmenotTheme`; no composable outside `ui/theme/` chooses a colour by skin or mode.
@@ -4886,30 +4886,41 @@ native chrome follows the in-app theme, and it runs again on every theme change.
 | Light, every palette | dark |
 | OLED, every palette | light |
 
-**Evidence:** `enableEdgeToEdge()` in `MainActivity.kt`, then `SystemBars()` (`Theme.kt:82-94`), which sets the icon colour from `statusBarDarkIcons()`, `ThemeTokens.kt:95`. Not checked: Android 15+ edge-to-edge has been seen only on an emulator (R317).
+**Evidence:** `enableEdgeToEdge()` in `MainActivity.kt`, then `SystemBars()` (`Theme.kt:84-96`), which sets the icon colour from `statusBarDarkIcons()`, `ThemeTokens.kt:95`. Android 15 and up was seen on an Android 16 phone (R317).
 
 **Acceptance:** `SystemBarsTest` passes `lightModesGetDarkIcons()` and `oledModesGetLightIcons()`;
 after a change of mode, the bar icons follow it.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R254 · Window insets
 
-**Rule:** The app frame paints `bg` behind both bars and pads its content below the status bar and
-any cutout and clear of the side insets (cutouts, the 3-button bar in landscape), consuming them so
-a `Scaffold` inside does not pad twice. The bottom is left to each screen, so lists scroll under
-the gesture bar: a screen pads its last element, or a lazy list's content, with `bottomInsets`,
-which is the navigation bar and, when it is up, the keyboard.
+**Rule:** The app frame paints `bg` behind both bars, pads its content below the status bar and
+any cutout and clear of the side insets (cutouts, the 3-button bar in landscape), and stands above
+the keyboard, consuming all of them so a `Scaffold` inside does not pad twice. The activity asks
+for `adjustResize`, so Android reports the keyboard as an inset instead of panning the window;
+the frame pads by it, shrinks, and a scrolling screen brings its focused field into view. The
+navigation bar is left to each screen, so lists scroll under the gesture bar: a screen pads its
+last element, or a lazy list's content, with `bottomInsets`, which is the navigation bar while
+the keyboard is down and nothing while it is up.
 
-**Evidence:** `AppFrame()` (`Theme.kt:110-117`); `bottomInsets` (`Theme.kt:120-121`).
+**Evidence:** `AppFrame()` (`Theme.kt:114-122`); `bottomInsets` (`Theme.kt:127-128`);
+`adjustResize` at `AndroidManifest.xml:83`. Seen with the 1.0.0 release build on an Android 14
+phone (3-button bar) and an Android 16 phone (gesture bar), 2026-12-12: the add form's top bar
+stays on screen with the keyboard up, its last field rises above the keyboard, and Home's search
+results sit above it. Sheets are their own windows, which Material pads for the keyboard (R317).
+Not checked: the Android 11 phone with this build.
 
 **Acceptance:** On every screen the content starts below the status bar, list content scrolls under
-the gesture bar, and the last element clears the navigation bar and, when it is up, the keyboard.
+the gesture bar, and the last element clears the navigation bar. With the keyboard up, the top bar
+stays on screen and the focused field sits above the keyboard.
 
 **Not:** A `--primary` strip behind the status bar, as the web build drew: retired with the
-palettes it was solved for.
+palettes it was solved for. Panning for the keyboard (`adjustPan`, what Android picks when the
+manifest names no mode): the whole window slides up, so the top bar and its "Save" leave the screen
+and content runs under the status bar.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R255 · Questions are the app's own sheet
 
@@ -5285,7 +5296,7 @@ neighbouring hit areas from overlapping.
 | A switch | its whole row |
 | The search bar | the whole bar: a tap anywhere focuses its field |
 
-**Evidence:** `LocalMinimumInteractiveComponentSize`, `Theme.kt:72`; `RowHitArea()` (`Sizes.kt:58-65`); `chipGap`, `Sizes.kt:38`. Compose's invisible enlargement is the native form of the web build's centred `::before`.
+**Evidence:** `LocalMinimumInteractiveComponentSize`, `Theme.kt:74`; `RowHitArea()` (`Sizes.kt:58-65`); `chipGap`, `Sizes.kt:38`. Compose's invisible enlargement is the native form of the web build's centred `::before`.
 
 **Acceptance:** `SizesTest` passes `hitAreas()`.
 
@@ -5320,7 +5331,7 @@ pull-to-refresh spinner still shows, unrotated, and a sheet closes without slidi
 
 **Why:** This is vestibular safety, not taste.
 
-**Evidence:** `reducedMotion()` (`Theme.kt:36-37`).
+**Evidence:** `reducedMotion()` (`Theme.kt:38-39`).
 
 **Acceptance:** With "Remove animations" on, a sheet closes at once and the pull-to-refresh spinner
 shows without turning.
@@ -6274,11 +6285,11 @@ theme.
 
 **Since:** 2026-10-22 · unrecorded · migrated
 
-### A-R317 · Edge-to-edge on Android 15 and up
+### D-R317 · Edge-to-edge on Android 15 and up
 
-**Rule:** Edge-to-edge on Android 15 and up has been seen only on an emulator (API 36), not on a
-phone. `enableEdgeToEdge()` draws the same way on every version, so the Android 11 phone gets the
-same layout, with the bottom edge left to the inset as the rows below say.
+**Rule:** Edge-to-edge draws the same way on every version from Android 11 up, so Android 15 and
+up, where it is enforced, gets the layout the older phones get. The bottom edge is left to the
+insets as the rows below say.
 
 **Values:**
 
@@ -6287,10 +6298,20 @@ same layout, with the bottom edge left to the inset as the rows below say.
 | The last element of each screen | pads by `bottomInsets` |
 | Sheets | pad by the navigation bar |
 | List content | scrolls behind the navigation bar, which is transparent over the page rather than black |
+| A text field with the keyboard up | sits above the keyboard, the top bar still on screen (R254) |
 
-**Evidence:** `enableEdgeToEdge()` (`MainActivity.kt:58`); R253 and R254. Not checked: Android 15 and up on a phone.
+**Evidence:** `enableEdgeToEdge()` (`MainActivity.kt:58`); R253 and R254. Seen with the 1.0.0
+release build on an Android 16 phone (gesture bar) and an Android 14 phone (3-button bar),
+2026-12-12: home, friend detail, settings, groups, the add form, the theme sheet and the folder
+ask, each row above holding; with the keyboard up, the "Next time, ask about" and "New group"
+sheets sit above it, as Material pads a sheet's own window for it. The same pass found the
+keyboard panning the window, fixed under R254.
+Not checked: the Android 11 phone with this build.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Acceptance:** On a phone running Android 15 or later, every row above holds on home scrolled to
+its end, friend detail, settings, groups, the add form and a sheet, with the keyboard down and up.
+
+**Since:** 2026-12-12 · builder · migrated
 
 ## 10. Structure and navigation
 
@@ -6690,7 +6711,7 @@ same layout, with the bottom edge left to the inset as the rows below say.
 - R250 · Type and corner radii: `SizesTest` passes `typeScaleIsFourSteps()`, and the app's shapes use only 12, 14 and 16 dp corners.
 - R251 · Unrecognised theme keys: `ThemeFallbackTest` passes `unknownSkinIsWholeDefault()`, `unknownModeIsWholeDefault()`, `missingKeysAreDefault()` and `keysAreCaseSensitive()`.
 - R253 · System bars: `SystemBarsTest` passes `lightModesGetDarkIcons()` and `oledModesGetLightIcons()`; after a change of mode, the bar icons follow it.
-- R254 · Window insets: On every screen the content starts below the status bar, list content scrolls under the gesture bar, and the last element clears the navigation bar and, when it is up, the keyboard.
+- R254 · Window insets: On every screen the content starts below the status bar, list content scrolls under the gesture bar, and the last element clears the navigation bar. With the keyboard up, the top bar stays on screen and the focused field sits above the keyboard.
 - R255 · Questions are the app's own sheet: The app's code has no `AlertDialog`, and a question asked from an open sheet shows above that sheet.
 - R256 · Question answers: `AskSheetTest` passes `confirmResolvesTrueAndCancelFalse()`, `theCloseButtonAnswersNo()`, `promptReturnsTrimmedTextAndIgnoresAnEmptyConfirm()` and `aSecondQuestionReplacesTheFirstWhichAnswersNo()`, and `SheetAccessibilityTest` passes `aPromptFocusesItsFieldNotItsTitle()`.
 - R257 · What each question is for: `GroupDetailScreenTest` passes `deleteAsksFirstThenDeletesAndLeavesMembersAlone()`, `AddScreenTest` passes `newTagAsksForANameAndSelectsTheTag()` and `aCancelledNewTagSavesNothing()`, and `DetailScreenTest` passes `askAboutSavesThroughThePrompt()` and `giftIdeasAddAndRemoveWithUndo()`.
@@ -6746,6 +6767,7 @@ same layout, with the bottom edge left to the inset as the rows below say.
 - R314 · Conflict naming: `StorageTest` passes `conflictTheNewerConflictCopyWinsAndTheOlderRecordIsKeptAsLost()` on a copy named as Syncthing names it; a copy named any other way is not scanned.
 - R315 · Widgets show a snapshot: `WidgetDataPathTest` passes `aSkinOrModeChangePushesOtherSettingsDoNot()`.
 - R316 · Theme at cold start on Android 11: On Android 11 a cold start with a saved non-default theme shows Cyanotype light's `bg` until the load is done; on Android 12 and up the first frame after the splash is the saved theme.
+- R317 · Edge-to-edge on Android 15 and up: On a phone running Android 15 or later, every row above holds on home scrolled to its end, friend detail, settings, groups, the add form and a sheet, with the keyboard down and up.
 - R18 · Package layout: No file under `domain/` imports from `android.` or `androidx.`.
 - R19 · Dependency wiring: The manifest names no custom `Application` class, and nothing outside `AppContainer` constructs the members it holds.
 - R20 · Single activity: The manifest declares one activity, and tapping a widget row while the app is open shows that friend without a second activity instance.
