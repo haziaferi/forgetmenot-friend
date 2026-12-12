@@ -4,12 +4,12 @@ import kotlin.math.pow
 
 // The ten palettes as plain ARGB ints, with no Compose types, so the Glance widgets (P6) and
 // anything outside a composition can read the same values the app draws with. Retuned on
-// 2026-10-17 (SPEC §7): each skin keeps its settings key; its colours were solved
+// 2026-10-17 (SPEC:R245, R249): each skin keeps its settings key; its colours were solved
 // lightness-only to the floors ThemeTokensTest checks, with every role's hue placed on one
 // harmony template (designkit's Matsuda score over all 13 tokens, the warn pair included).
 // Light mode never uses #FFFFFF; OLED mode sits at 3-6% lightness and never uses #000000.
 
-// Keys are the settings values (SPEC §2); display names are what the theme picker shows.
+// Keys are the settings values (SPEC:R46, R240); display names are what the theme picker shows.
 enum class Skin(val key: String, val displayName: String) {
     BLUE("blue", "Cyanotype"),        // print-paper ground, Prussian ink
     GREEN("green", "Celadon"),        // Goryeo bisaek glaze #A2CDC5 and sanggam ink #202726, pinned
@@ -40,7 +40,7 @@ data class Palette(
 )
 
 // What a widget card needs: it sits on bg, where text, muted and accent all clear 7:1
-// (SPEC §5 "Colours and backgrounds").
+// (SPEC:R176, R178).
 data class WidgetTokens(val background: Int, val text: Int, val muted: Int, val accent: Int)
 
 object ThemeTokens {
@@ -69,10 +69,10 @@ object ThemeTokens {
 
     fun palette(skin: Skin, mode: Mode): Palette = palettes.getValue(skin to mode)
 
-    // Cyanotype light: the defaults (SPEC §7 "The theme matrix") and the fallback.
+    // Cyanotype light: the defaults (SPEC:R244) and the fallback.
     val DEFAULT: Palette = palette(Skin.BLUE, Mode.LIGHT)
 
-    // SPEC §7 "The unrecognised-theme fallback": a hand-edited settings file or a backup from a
+    // SPEC:R251: a hand-edited settings file or a backup from a
     // newer build can name a skin or mode this build lacks. Either unknown gives the whole of
     // blue/light, never a mix. Matched exactly, as the CSS attribute selectors were.
     fun resolveKeys(skin: String?, mode: String?): Pair<Skin, Mode> {
@@ -90,7 +90,7 @@ object ThemeTokens {
     // mode's backgrounds.
     fun swatch(skin: Skin, mode: Mode): Int = palette(skin, mode).primary
 
-    // SPEC §7 "System bars": both bars are transparent and show bg through them, so their icons
+    // SPEC:R253: both bars are transparent and show bg through them, so their icons
     // follow bg. Light modes get dark icons, OLED modes light ones.
     fun statusBarDarkIcons(p: Palette): Boolean = isLightColor(p.bg)
 

@@ -19,7 +19,7 @@ import com.hazia.forgetmenot.domain.ymd
 import kotlinx.serialization.Serializable
 import java.time.ZonedDateTime
 
-// Port of buildReminders() in www/js/features/notifications.js (SPEC §4 "The five kinds"):
+// Port of buildReminders() in www/js/features/notifications.js (SPEC:R125, R128, R132, R134, R136):
 // the whole pending set, built before anything is cancelled, as plain data.
 
 enum class ReminderKind { CHECKIN, CHECKINS, BIRTHDAY, ANNIVERSARY, DATE, GROUP_EVENT }
@@ -32,7 +32,7 @@ enum class ReminderAction(val label: String) {
 }
 
 /**
- * One scheduled notification. [id] is the hashed, namespaced id (SPEC §4 "Notification ids"), used
+ * One scheduled notification. [id] is the hashed, namespaced id (SPEC:R151), used
  * as the alarm's request code and the posted notification's id, so a rebuild replaces it in place.
  */
 @Serializable

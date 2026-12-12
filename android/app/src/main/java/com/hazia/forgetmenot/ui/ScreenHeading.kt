@@ -11,7 +11,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
 /**
- * Marks a screen's level-1 heading and moves focus to it when the screen comes up (SPEC §7,
+ * Marks a screen's level-1 heading and moves focus to it when the screen comes up (SPEC:R275,
  * goTo() in www/js/ui/nav.js). Without it focus stays on a control of the screen just left, and
  * a keyboard or TalkBack user has nowhere sensible to continue from. Going back to a screen
  * counts as coming up: Navigation disposes a screen's composition when it leaves the back stack

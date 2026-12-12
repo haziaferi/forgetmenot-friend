@@ -31,7 +31,7 @@ jobs:
             build-mode: none
     steps:
       - uses: actions/checkout@v7
-      # app/build.gradle refuses anything below JDK 21 (SPEC.md section 8).
+      # app/build.gradle refuses anything below JDK 21 (SPEC:R285).
       - if: matrix.build-mode == 'manual'
         uses: actions/setup-java@v6
         with:

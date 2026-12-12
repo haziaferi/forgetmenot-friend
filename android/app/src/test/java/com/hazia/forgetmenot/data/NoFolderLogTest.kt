@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 
 /**
- * Before a folder is picked every write fails by design (SPEC §9), and the starter tags are seeded
+ * Before a folder is picked every write fails by design (SPEC:R60), and the starter tags are seeded
  * into the cache on each launch: logged, that was six E-level stack traces per first launch.
  * A real write failure is still logged.
  */

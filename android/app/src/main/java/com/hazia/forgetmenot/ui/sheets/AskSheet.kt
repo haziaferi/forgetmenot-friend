@@ -28,7 +28,7 @@ import com.hazia.forgetmenot.ui.theme.AppTheme
 import kotlinx.coroutines.CompletableDeferred
 
 // Port of www/js/ui/ask.js: the app's own confirm() and prompt(), one more sheet on top of
-// whatever asked. Kept for what cannot be undone and for naming something (SPEC §7).
+// whatever asked. Kept for what cannot be undone and for naming something (SPEC:R255, R257).
 
 /** One open question. [input] non-null makes it a prompt, prefilled with [input]. */
 data class AskRequest(

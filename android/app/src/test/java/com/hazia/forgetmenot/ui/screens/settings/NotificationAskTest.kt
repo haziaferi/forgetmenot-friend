@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.security.SecureRandom
 
-/** SPEC §4 "The two Android permissions": when a refusal means the dialog will never show again. */
+/** SPEC:R155: when a refusal means the dialog will never show again. */
 class NotificationAskTest {
     @Test fun aRefusalWithNoRationaleEitherSideIsPermanent() {
         // Blocked for good: Android answers at once, no dialog, no rationale before or after.
@@ -38,7 +38,7 @@ class NotificationAskTest {
     }
 }
 
-/** SPEC §2 "Backup export and import": the per-install tag in a backup's file name. */
+/** SPEC:R75: the per-install tag in a backup's file name. */
 class InstallTagTest {
     @Test fun aTagIsShortAndReadable() {
         val r = SecureRandom.getInstance("SHA1PRNG").apply { setSeed(7L) }

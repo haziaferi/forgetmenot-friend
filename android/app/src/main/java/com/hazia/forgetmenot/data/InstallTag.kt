@@ -5,8 +5,8 @@ import java.security.SecureRandom
 
 /**
  * A short random tag made once per install and kept in this device's own preferences, so two
- * devices sharing a sync folder never write the same backup file name on the same day (SPEC §2
- * "Backup export and import"). Not a device identifier: it is random, never leaves the device
+ * devices sharing a sync folder never write the same backup file name on the same day (SPEC:R75).
+ * Not a device identifier: it is random, never leaves the device
  * except inside a file name, and a new install (or a new phone, which data_extraction_rules.xml
  * keeps from inheriting it) gets a new one.
  */

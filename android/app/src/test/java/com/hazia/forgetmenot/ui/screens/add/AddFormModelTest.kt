@@ -271,7 +271,7 @@ class AddFormModelTest {
         assertFalse(model().restored)
     }
 
-    // ── I6 ───────────────────────────────────────────────────────────────────
+    // ── SPEC:R66 ─────────────────────────────────────────────────────────────
 
     @Test fun aReadOnlySessionKeepsTheSaveInMemoryOnly() = runBlocking {
         env.store.flushWrites()

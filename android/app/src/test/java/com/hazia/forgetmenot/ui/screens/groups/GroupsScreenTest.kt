@@ -107,7 +107,7 @@ class GroupsScreenTest {
         compose.onNodeWithText("Deleted Book club").assertIsDisplayed()
     }
 
-    // SPEC §7: the screen's title takes focus when the screen comes up.
+    // SPEC:R275: the screen's title takes focus when the screen comes up.
     @Test fun theTitleTakesFocus() {
         show()
         compose.onNodeWithTag(GroupsTags.TITLE).assertIsFocused()

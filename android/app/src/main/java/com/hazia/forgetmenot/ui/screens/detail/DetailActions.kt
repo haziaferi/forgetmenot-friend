@@ -16,7 +16,7 @@ import java.time.ZonedDateTime
 // What the detail screen's taps write (the handlers in renderDetail(), www/js/screens/detail.js).
 // Each re-reads the friend first, so a tap never saves over a change made since the screen drew,
 // and each undo does nothing once a later change has already put things back. Saves go through
-// Records, which reschedules reminders (P3) and does nothing on disk in a read-only session (I6).
+// Records, which reschedules reminders (P3) and does nothing on disk in a read-only session (SPEC:R66).
 
 fun setAskNext(records: Records, id: String, text: String) {
     val f = records.getFriend(id) ?: return

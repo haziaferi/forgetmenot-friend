@@ -32,7 +32,7 @@ fun friend(id: String, name: String, daysAgo: Int?, cadence: Int = 30, tags: Lis
         contacts = if (daysAgo == null) emptyList() else listOf(Contact(id = "c-$id", date = isoTimestamp(NOW.minusDays(daysAgo.toLong()).toInstant()))),
     )
 
-/** SPEC:R22 (home) and §4 "Classifying a friend": what renderHome() decides. */
+/** SPEC:R22 (home) and R05 (classifying a friend): what renderHome() decides. */
 class HomeModelTest {
     private val noTags: (String) -> String? = { null }
 

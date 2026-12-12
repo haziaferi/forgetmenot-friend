@@ -11,7 +11,7 @@ import com.hazia.forgetmenot.ui.sheets.AskState
 import com.hazia.forgetmenot.ui.sheets.Toaster
 import kotlinx.coroutines.CancellationException
 
-/** Export and import in a read-only session (I6): neither would reach the folder. */
+/** Export and import in a read-only session (SPEC:R77): neither would reach the folder. */
 private const val READ_ONLY_BACKUP = "Your sync folder couldn’t be read — restart the app, then try again"
 
 /**

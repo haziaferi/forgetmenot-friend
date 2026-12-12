@@ -4,7 +4,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
 
-// Port of www/js/lib/reminders.js: check-in timing (SPEC §4). Every nudge lands at 09:00
+// Port of www/js/lib/reminders.js: check-in timing (SPEC:R124, R128, R129, R130). Every nudge lands at 09:00
 // local; P3's scheduler turns these times into alarms.
 
 /** Check-ins due within this long of the first in a run share one notification. */

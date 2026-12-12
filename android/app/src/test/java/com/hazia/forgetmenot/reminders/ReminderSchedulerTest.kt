@@ -27,7 +27,7 @@ import org.robolectric.shadows.ShadowAlarmManager
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** scheduleNativeReminders() on AlarmManager: teardown and rebuild, exactness, I6, boot re-arm, delivery. */
+/** scheduleNativeReminders() on AlarmManager: teardown and rebuild, exactness, read-only (SPEC:R125), boot re-arm, delivery. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ReminderSchedulerTest {
@@ -117,7 +117,7 @@ class ReminderSchedulerTest {
         assertEquals(before, alarms.map { it.triggerAtMs })
     }
 
-    // SPEC §9 "Nothing is saved until a folder is picked": no alarms and no saved plan for friends
+    // Nothing is saved until a folder is picked (SPEC:R60): no alarms and no saved plan for friends
     // that will not be there after a restart.
     @Test fun withNoFolderNothingIsArmedOrKept() {
         (store.fs as FakeFolder).picked = false

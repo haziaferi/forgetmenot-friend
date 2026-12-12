@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** I6's start toast: once per process, whether or not the activity was restored from saved state. */
+/** The read-only start toast (SPEC:R67): once per process, whether or not the activity was restored from saved state. */
 class ReadOnlyNoticeTest {
     @Before fun newProcess() = ReadOnlyNotice.reset()
 

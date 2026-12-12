@@ -7,7 +7,7 @@ import android.provider.ContactsContract.Data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Reads contacts; never writes them (SPEC §9). Every call needs READ_CONTACTS already granted. */
+/** Reads contacts; never writes them (SPEC:R224, R320). Every call needs READ_CONTACTS already granted. */
 interface ContactsSource {
     /** Every contact's name, phone, email and event rows. */
     suspend fun readAll(): List<DataRow>

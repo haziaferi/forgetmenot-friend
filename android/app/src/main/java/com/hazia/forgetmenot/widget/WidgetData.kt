@@ -158,7 +158,7 @@ suspend fun updateAllWidgets(context: Context) {
 /**
  * Opens the app at this friend. Explicit (the class is set), so it needs no intent-filter
  * and MainActivity accepts nothing it did not already; the URI is only a payload, read by
- * friendIdFromUrl() in ui/AppNavHost.kt. The shape is forgetmenot://friend/<id> (I3).
+ * friendIdFromUrl() in ui/AppNavHost.kt. The shape is forgetmenot://friend/<id> (SPEC:R169).
  */
 fun friendIntent(context: Context, friend: FriendSummary): Intent =
     Intent(Intent.ACTION_VIEW, Uri.parse("forgetmenot://friend/" + friend.id))

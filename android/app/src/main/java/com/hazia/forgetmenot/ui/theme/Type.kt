@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.sp
 import com.hazia.forgetmenot.R
 
 // Self-hosted (SIL OFL; licences in assets/licenses): no network, no downloadable-fonts
-// provider (I7). Chosen 2026-10-17 by designkit's typography search (pairing fitness 0.81,
+// provider (SPEC:R11). Chosen 2026-10-17 by designkit's typography search (pairing fitness 0.81,
 // palette harmony 1.0): Fredoka, a rounded display face, over Nunito Sans, a calm humanist
 // body. Both are variable fonts; one file each, one Font per weight in use.
 @OptIn(ExperimentalTextApi::class)

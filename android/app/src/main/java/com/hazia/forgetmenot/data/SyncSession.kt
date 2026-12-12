@@ -11,18 +11,18 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 // The storage half of www/js/main.js init() and refreshFromDisk(), pickSyncFolder() and
-// runSyncConflictScan() (SPEC §2 "Loading", §3 "When a scan runs"). The toasts are the UI's;
+// runSyncConflictScan() (SPEC:R62, R110). The toasts are the UI's;
 // these return what happened.
 
 /**
- * [readOnly]: the folder could not be read (I6); show "Couldn't read your sync folder — changes
+ * [readOnly]: the folder could not be read (SPEC:R66, R67); show "Couldn't read your sync folder — changes
  * won't be saved until the app restarts". The cold-start conflict scan runs after this, off the first render
  * ([SyncSession.runScan]; its outcome arrives on [SyncSession.lastScan]).
  */
 data class StartResult(val readOnly: Boolean)
 
 sealed interface RefreshResult {
-    /** Read-only session: pull-to-refresh stands down (I6). */
+    /** Read-only session: pull-to-refresh stands down (SPEC:R66). */
     data object Skipped : RefreshResult
     /** "Couldn't read the sync folder — try again in a moment". */
     data object Failed : RefreshResult

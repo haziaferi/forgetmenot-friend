@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** SPEC §5 "Sizes and the responsive layouts" and "The reverse path", composed per size bucket. */
+/** Sizes and the responsive layouts (SPEC:R188, R194, R195) and the reverse path (SPEC:R197, R200), composed per size bucket. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class WidgetLayoutTest {

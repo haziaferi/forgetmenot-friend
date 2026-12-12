@@ -18,7 +18,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 
-// The records of SPEC §2 "Records". Property names are the JSON field names and properties are
+// The records of SPEC:R33, R37, R44, R45, R46. Property names are the JSON field names and properties are
 // declared in the SPEC table's order, so an encoded record reads like one the JS wrote.
 // Read paths in the JS guard every list (`f.contacts || []`); here a missing or null list
 // decodes to empty instead (coerceInputValues), so callers never need the guard.
@@ -89,7 +89,7 @@ data class Friend(
     val gifts: List<Gift> = emptyList(),
     /** Epoch ms; the anchor for a never-logged friend's first nudge. */
     val createdAt: Long? = null,
-    /** Epoch ms; decides record conflicts (SPEC §3). */
+    /** Epoch ms; decides record conflicts (SPEC:R101). */
     val updatedAt: Long? = null,
 )
 

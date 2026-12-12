@@ -150,7 +150,7 @@ internal fun GroupMembersSheet(friends: List<Friend>, memberIds: List<String>, o
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
                 items(friends, key = { it.id }) { f ->
                     val inGroup = f.id in memberIds
-                    // The whole row is the switch's target (SPEC §7).
+                    // The whole row is the switch's target (SPEC:R266).
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -201,7 +201,7 @@ internal fun GroupEventSheet(editing: Boolean, initial: GroupEvent?, onDismiss: 
         )
         FieldError(error.takeIf { it == TITLE_MISSING })
         Spacer(Modifier.height(12.dp))
-        // The inline date field is a T2 control (SPEC §7).
+        // The inline date field is a T2 control (SPEC:R272).
         OutlinedButton(
             onClick = { picking = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = AppTheme.sizes.choice).testTag(GroupsTags.EVENT_DATE_FIELD),

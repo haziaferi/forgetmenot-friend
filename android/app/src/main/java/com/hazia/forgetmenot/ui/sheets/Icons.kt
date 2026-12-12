@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 
 // Port of www/js/ui/icons.js plus the icons the sheet and settings markup inlines: 24-unit
 // stroke paths, width 2, round caps and joins, drawn in the current content colour. Built
-// from the same path strings, so they look as they did; no icon font, nothing fetched (I7).
+// from the same path strings, so they look as they did; no icon font, nothing fetched (SPEC:R11).
 // Arc flags are spelled out ("a2 2 0 0 1 2 2", not "a2 2 0 012 2"): Compose's path parser reads
 // SVG's packed flags as one number and draws the arc garbled. AppIconPathTest guards it.
 enum class AppIcon(val path: String) {

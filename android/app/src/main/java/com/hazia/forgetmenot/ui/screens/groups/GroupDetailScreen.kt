@@ -94,7 +94,7 @@ fun GroupDetailScreen(
         val g = records.getGroup(groupId) ?: return
         records.saveGroup(g.copy(events = g.events.filter { it.id != ev.id }))
         val label = "Deleted “" + ev.title + "”"
-        // SPEC §9: on the recent-changes list, with the app-wide toast's Undo, so both outlive
+        // SPEC:R15, R322: on the recent-changes list, with the app-wide toast's Undo, so both outlive
         // this screen. Undo puts the event back unless a later change already took the group
         // away or restored it.
         RecentChanges.record(label) {

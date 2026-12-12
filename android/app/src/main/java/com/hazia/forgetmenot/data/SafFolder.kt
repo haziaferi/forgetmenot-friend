@@ -14,12 +14,12 @@ import java.io.IOException
 /**
  * The sync folder: a Storage Access Framework tree the user picked (e.g. their Syncthing-fork
  * root), with named-file read/write/delete/list scoped to it. Port of the web build's
- * SyncFolderPlugin.kt (SPEC §3 "The SAF grant"), with the JS bridge removed and
+ * SyncFolderPlugin.kt (SPEC:R82, R207), with the JS bridge removed and
  * the reject codes kept as [FolderException.code]. No storage permission is needed:
  * ACTION_OPEN_DOCUMENT_TREE grants access through the system picker.
  *
  * The grant lives where the web build kept it, prefs file "sync_folder", key "tree_uri"
- * (invariant I1). The app ships as a fresh install, so this costs nothing and is kept.
+ * (SPEC:R83). The app ships as a fresh install, so this costs nothing and is kept.
  *
  * Not thread-safe by design: CachedStore calls it one call at a time, which the .bak recovery
  * in [children] relies on.
@@ -50,7 +50,7 @@ class SafFolder(private val context: Context) : FolderFs {
     // A folder still granted but gone (moved, deleted, storage unmounted) or no longer writable
     // throws FOLDER_UNAVAILABLE instead. Read as "no folder" it loaded as empty, and the first
     // edit after it came back wrote a partial index over the real one; as a failure the load
-    // makes the session read-only (I6, SPEC §2).
+    // makes the session read-only (SPEC:R66, R70).
     private fun currentRoot(): DocumentFile? {
         val stored = prefs().getString(KEY_TREE_URI, null) ?: return null
         val uri = stored.toUri()

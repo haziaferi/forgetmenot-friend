@@ -15,7 +15,7 @@ titles and bodies, review comments, CI logs.
 - When it reports a hit, fix the text; never weaken or remove a pattern to get past it. A hit
   on commits not yet pushed is fixed by amending or rewording them before the push.
 - Signing material stays off GitHub: `android/keystores/` and `android/keystore.properties`
-  are git-ignored and copied onto each machine by hand (SPEC.md section 8, Signing).
+  are git-ignored and copied onto each machine by hand (SPEC:R298, R300).
 
 ## Branches and pull requests
 

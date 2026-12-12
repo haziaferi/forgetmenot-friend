@@ -120,7 +120,7 @@ fun SettingsDestination(onBack: () -> Unit, onGoHome: () -> Unit) {
 
 private enum class SettingsSheet { THEME, RECENT, ARCHIVED, TAGS, CONFLICTS }
 
-// What the two system screens are for, said before the app hands over to them (SPEC §4).
+// What the two system screens are for, said before the app hands over to them (SPEC:R160, R216).
 const val EXACT_TITLE = "Turn on exact reminders?"
 const val EXACT_BODY = "Without it, Android may deliver a nudge hours late. On the next screen, switch on " +
     "“Allow setting alarms and reminders” for forgetmenot, then come back."
@@ -330,7 +330,7 @@ private fun NavRow(
  * A row's label and value side by side, the value taking at most half the row and wrapping there
  * (uncapped, a long one, "May delay — tap to fix", squeezed the label). Once the label's longest
  * word would not fit beside the value, or the value's would not fit its half, the value goes under
- * the label instead: a word never breaks (SPEC §7), "Notification / s" did at large text.
+ * the label instead: a word never breaks (SPEC:R278, R279), "Notification / s" did at large text.
  */
 @Composable
 private fun LabelValue(label: @Composable () -> Unit, value: @Composable () -> Unit, modifier: Modifier = Modifier) {

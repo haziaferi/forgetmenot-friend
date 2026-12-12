@@ -10,8 +10,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * SPEC §2 "Loading, and what counts as absent": a folder that was picked and is still granted,
- * but is no longer there, is a failed load (read-only, I6), not an empty one. Read as empty, the
+ * What counts as absent (SPEC:R64, R70): a folder that was picked and is still granted,
+ * but is no longer there, is a failed load (read-only, SPEC:R66), not an empty one. Read as empty, the
  * first edit after the folder came back (storage remounted, a sync app recreating it) would
  * write a partial index over the real one.
  */

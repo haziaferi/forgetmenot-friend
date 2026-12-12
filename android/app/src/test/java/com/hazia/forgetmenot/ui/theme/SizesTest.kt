@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// SPEC §7 "Size tiers": three drawn sizes by function, chosen from the Pareto front of density,
+// SPEC:R272: three drawn sizes by function, chosen from the Pareto front of density,
 // legibility, glance and harmony (the knee, 50/40/32). The hit area is a separate decision.
 class SizesTest {
     private val s = Sizes()

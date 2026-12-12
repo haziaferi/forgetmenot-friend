@@ -2,7 +2,7 @@ package com.hazia.forgetmenot.domain
 
 // Port of www/js/config.js: the pure constants every layer shares.
 
-/** Storage keys (SPEC §2 "Keys, files and the cache"). The `fm_` prefix is what backup import filters on. */
+/** Storage keys (SPEC:R50). The `fm_` prefix is what backup import filters on. */
 object Keys {
     const val FRIEND_INDEX = "fm_friend_index"
     const val TAG_INDEX = "fm_tag_index"

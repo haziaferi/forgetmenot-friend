@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
-// SPEC §7 "Size tiers". A control's drawn size follows its function, in three tiers, not one
+// SPEC:R272. A control's drawn size follows its function, in three tiers, not one
 // minimum for everything. The values are the knee of the Pareto front over density,
 // legibility, glance and harmony (scored 2026-10-17): one 1.25 step between tiers, every
 // label fitting its tier at 130% font scale. The hit area is a separate decision.

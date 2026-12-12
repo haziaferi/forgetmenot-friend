@@ -17,13 +17,13 @@ import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
 /**
- * syncWidgetsNative() and WidgetDataPlugin.saveWidgetData in one (SPEC §5 "The data path"): the
+ * syncWidgetsNative() and WidgetDataPlugin.saveWidgetData in one (SPEC:R174, R176, R182): the
  * summary of every active friend and the active skin's four colours go into the widget prefs,
  * then all three widgets update. Called through [Records.pushWidgets] after every friend save,
  * load, refresh and folder adoption, and on the main thread like every Records read.
  *
- * A read-only session's cache may be partial, so then nothing is pushed (I6). With no folder an
- * empty summary is pushed: nothing of the user's is kept, even here (SPEC §9).
+ * A read-only session's cache may be partial, so then nothing is pushed (SPEC:R66). With no folder an
+ * empty summary is pushed: nothing of the user's is kept, even here (SPEC:R60).
  */
 class WidgetPusher(
     private val context: Context,

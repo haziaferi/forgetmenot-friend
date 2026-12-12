@@ -20,7 +20,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.random.Random
 
-/** SPEC §5 "The data path", "Selection rules" and "Colours and backgrounds", without Android. */
+/** The data path (SPEC:R172, R173), selection (SPEC:R185, R186, R187) and colours (SPEC:R176, R177), without Android. */
 class WidgetSummaryTest {
     private val now = ZonedDateTime.of(2026, 10, 20, 12, 0, 0, 0, ZoneId.of("Europe/Rome"))
 

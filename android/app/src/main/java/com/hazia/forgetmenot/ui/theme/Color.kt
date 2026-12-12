@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// The token roles M3's ColorScheme has no slot for, by their SPEC §7 names. Read through
+// The token roles M3's ColorScheme has no slot for, by their names (SPEC:R245). Read through
 // AppTheme.colors; anything that maps onto a ColorScheme role is read from MaterialTheme.
 @Immutable
 data class AppColors(

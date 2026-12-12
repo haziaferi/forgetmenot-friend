@@ -1,6 +1,6 @@
 package com.hazia.forgetmenot.domain
 
-// Port of www/js/lib/merge.js: merging two copies of a friend (SPEC §3 "Resolving a record conflict").
+// Port of www/js/lib/merge.js: merging two copies of a friend (SPEC:R102).
 //
 // contacts, notes, dates and gifts only grow by one entry at a time, each with its own id: a
 // reach-out logged on one phone and a note written on another are both worth keeping, whichever

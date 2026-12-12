@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * The surfaces derived from the records that the storage layer cannot recompute itself: the
  * widgets (P6) and the scheduled reminders (P3). They set [Records.effects]. Both stand down in
- * a read-only session (I6): the widgets keep the last good summary, and the schedule, which every
+ * a read-only session (SPEC:R66): the widgets keep the last good summary, and the schedule, which every
  * pass cancels and rebuilds, keeps the reminders of friends that did not load.
  */
 interface DataEffects {
@@ -407,7 +407,7 @@ class Records(
     /**
      * [mine] changed here while no folder was granted, and the picked folder holds [theirs]. When
      * theirs is the version this device last gave the folder ([base]), mine goes on top. When it
-     * changed elsewhere since, it is settled as the conflict scan settles a conflict (section 3):
+     * changed elsewhere since, it is settled as the conflict scan settles a conflict (SPEC:R89, R101):
      * the later updatedAt wins, the other is kept beside it as <id>.lost-<updatedAt>.json (its
      * photo as avatars/<id>.lost-<updatedAt>.b64), and a friend keeps both sides' logs.
      */

@@ -11,7 +11,7 @@ import androidx.core.app.ActivityCompat
 
 /**
  * True when Android refused POST_NOTIFICATIONS with no rationale due before the ask or after it
- * (SPEC §4 "The two Android permissions"): either blocked for good and answered without a dialog,
+ * (SPEC:R155): either blocked for good and answered without a dialog,
  * or a first dialog dismissed unanswered. A dialog turned down leaves a rationale on one side.
  */
 fun refusedWithoutDialog(granted: Boolean, rationaleBefore: Boolean, rationaleAfter: Boolean): Boolean =

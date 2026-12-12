@@ -14,7 +14,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** SPEC §5 "Sizes", "initialLayout", the receiver names (I2) and the friend tap (I3). */
+/** Sizes (SPEC:R189), initialLayout (SPEC:R201), the receiver names (SPEC:R168) and the friend tap (SPEC:R169). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class WidgetResourcesTest {
@@ -53,7 +53,7 @@ class WidgetResourcesTest {
         assertEquals(120f, TopThreeWidget.REGULAR.height.value)
     }
 
-    // I2: placed widgets are bound to these class names.
+    // SPEC:R168: placed widgets are bound to these class names.
     @Test fun receiverClassNamesAreKept() {
         val manifest = File("src/main/AndroidManifest.xml").readText()
         for (r in listOf("Spotlight", "TopThree", "Random")) {
@@ -62,7 +62,7 @@ class WidgetResourcesTest {
         }
     }
 
-    // I3: an explicit VIEW intent to MainActivity carrying forgetmenot://friend/<id>.
+    // SPEC:R169: an explicit VIEW intent to MainActivity carrying forgetmenot://friend/<id>.
     @Test fun aTapOpensTheFriend() {
         val i = friendIntent(RuntimeEnvironment.getApplication(), FriendSummary("abc123", "Ana", "9d", 0.3, false))
         assertEquals(Intent.ACTION_VIEW, i.action)

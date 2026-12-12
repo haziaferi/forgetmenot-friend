@@ -17,14 +17,14 @@ sealed interface ActionOutcome {
     data class Logged(val name: String) : ActionOutcome
     /** "Next nudge for Ana in a week" / "Next nudges in a week". */
     data class Snoozed(val names: List<String>) : ActionOutcome
-    /** The sync folder did not load: nothing may be written (I6). */
+    /** The sync folder did not load: nothing may be written (SPEC:R66). */
     data object ReadOnly : ActionOutcome
     /** The ids are no longer friends. */
     data object NothingToDo : ActionOutcome
 }
 
 /**
- * What the nudge's buttons do (SPEC §4 "The nudge's buttons"). The JS app was brought forward and
+ * What the nudge's buttons do (SPEC:R146, R148). The JS app was brought forward and
  * ran logContactQuick() / snoozeFriends(); here the receiver does it in the background, so it
  * first waits for the cold-start load ([started]) and must run on the main thread, as every
  * Records call does. Writes are flushed to the folder before returning, since the process may

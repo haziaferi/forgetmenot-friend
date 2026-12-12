@@ -22,7 +22,7 @@ import kotlinx.coroutines.CancellationException
 // queued behind home and asked together once, so using the app needs no extra step. Each
 // step checks its own status and skips itself if satisfied, and is marked seen on the device
 // however it is dismissed, so it is asked once per install. Settings keeps a tap-to-fix row
-// for each; exact alarms are asked for only there.
+// for each; exact alarms are asked for only there (SPEC:R160).
 
 enum class OnboardingStep(val key: String, val title: String, val body: String, val primaryLabel: String) {
     SYNC_FOLDER(

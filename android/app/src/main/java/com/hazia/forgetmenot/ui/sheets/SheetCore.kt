@@ -74,7 +74,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 // The parts every sheet shares: the sheet itself (www/js/ui/overlays.js and the .sheet markup),
-// its title row, and the controls at their SPEC §7 size tiers. Public, so the screens that
+// its title row, and the controls at their size tiers (SPEC:R272). Public, so the screens that
 // build their own sheets (groups) look the same.
 
 /**

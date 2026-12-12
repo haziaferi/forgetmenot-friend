@@ -34,11 +34,11 @@ android {
             "forgetmenot's build and tests need Java 21, but Gradle is running on " +
             "${JavaVersion.current()}. In Android Studio set Settings > Build, Execution, " +
             "Deployment > Build Tools > Gradle > Gradle JDK to 21; on the command line point " +
-            "JAVA_HOME at a JDK 21. See SPEC.md section 8."
+            "JAVA_HOME at a JDK 21. See SPEC.md, rule R285."
         )
     }
 
-    // Release signing reads android/keystore.properties (gitignored; SPEC.md section 8). A
+    // Release signing reads android/keystore.properties (gitignored; SPEC:R300). A
     // release signed with any other key installs as a different app, so a missing one is fatal.
     def keystorePropertiesFile = rootProject.file("keystore.properties")
     def keystoreProperties = new Properties()
@@ -54,7 +54,7 @@ android {
         if (!hasKeystore && graph.allTasks.any { it.project == project && it.name.endsWith('Release') && !(it.name in mergesOnly) }) {
             throw new GradleException(
                 "keystore.properties not found in android/ — can't build a signed release APK " +
-                "without it. See SPEC.md section 8 to generate your keystore once (this is a " +
+                "without it. See SPEC.md, rule R301, to generate your keystore once (this is a " +
                 "one-time step; the same keystore file signs every future rebuild). " +
                 "Run gradlew assembleDebug instead if you just want a debug-signed build to test on device."
             )
@@ -97,7 +97,7 @@ android {
     }
 
     // Bytecode 17, not the build JDK's 21: nothing in the app needs newer language or library
-    // features, and D8 reads 17 everywhere (SPEC.md section 8).
+    // features, and D8 reads 17 everywhere (SPEC:R285).
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

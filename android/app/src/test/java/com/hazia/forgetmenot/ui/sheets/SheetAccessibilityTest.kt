@@ -36,7 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** SPEC §7 "Dialogs and focus", "Keyboard operability" and font scale, as the TalkBack walk heard them. */
+/** Dialogs and focus, keyboard operability and font scale (SPEC:R259, R260, R264, R277, R278), as the TalkBack walk heard them. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class SheetAccessibilityTest {
@@ -115,7 +115,7 @@ class SheetAccessibilityTest {
             .assert(SemanticsMatcher("no second reading of the date") { SemanticsProperties.Text !in it.config })
     }
 
-    // SPEC §7: no text container has a fixed height. At 1.78 a fixed 40 dp date field cut its date in half.
+    // SPEC:R277: no text container has a fixed height. At 1.78 a fixed 40 dp date field cut its date in half.
     @Test fun aDateFieldGrowsWithLargeText() {
         var scale by mutableStateOf(1f)
         compose.setThemed {

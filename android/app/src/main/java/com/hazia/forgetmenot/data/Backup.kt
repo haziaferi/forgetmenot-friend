@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.ZonedDateTime
 
-// Port of www/js/features/backup.js (SPEC §2 "Backup export and import"). The toasts and the
+// Port of www/js/features/backup.js (SPEC:R74, R78, R80). The toasts and the
 // "Replace this device's data?" confirmation are the settings screen's (P5); these return
 // what happened.
 
@@ -24,7 +24,7 @@ sealed interface ExportResult {
     /** "Backup failed — could not write to the sync folder". */
     data object Failed : ExportResult
     /**
-     * Read-only session (I6): the cache may be half-loaded, and the file would replace a good
+     * Read-only session (SPEC:R77): the cache may be half-loaded, and the file would replace a good
      * backup saved earlier that day under the same name.
      */
     data object ReadOnly : ExportResult
@@ -103,7 +103,7 @@ class Backup(private val store: CachedStore, private val records: Records, priva
      * widgets and reminders are pushed again, since neither recomputes by itself.
      */
     fun apply(data: Map<String, JsonElement>) {
-        // Read-only, the writes below would only reach the cache and be lost on restart (I6).
+        // Read-only, the writes below would only reach the cache and be lost on restart (SPEC:R77).
         if (store.writesBlocked) throw ReadOnlySessionException("read-only session: not importing")
         for ((k, v) in data) store.write(k, v)
         for (k in store.keys()) if (k !in data) store.remove(k)

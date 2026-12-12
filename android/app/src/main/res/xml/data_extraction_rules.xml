@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12+: nothing of this app's private storage leaves the device, by cloud backup or by
-     a device-to-device transfer (SPEC §6 "Manifest surface"). allowBackup="false" covers older
+     a device-to-device transfer (SPEC:R239). allowBackup="false" covers older
      releases, but some manufacturers' Android 12+ builds still run a device transfer without
      these rules. A section with no rules would leave that mode fully enabled, so each excludes
      every domain; cache and no-backup directories are always excluded anyway. -->

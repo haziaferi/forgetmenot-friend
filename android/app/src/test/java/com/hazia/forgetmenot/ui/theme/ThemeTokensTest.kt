@@ -30,7 +30,7 @@ private fun Palette.roles(): Map<String, Int> = mapOf(
     "borderStrong" to borderStrong, "press" to press, "warnBg" to warnBg, "warnText" to warnText,
 )
 
-// SPEC §7 "Token roles", as retuned on 2026-10-17: AAA for text and primary actions (phones are
+// SPEC:R245, as retuned on 2026-10-17: AAA for text and primary actions (phones are
 // read outdoors), AA for secondary text, 3:1 for control boundaries.
 class ThemeTokensTest {
 
@@ -109,7 +109,7 @@ class ThemeTokensTest {
         assertTrue("$id pairwise harmony %.3f ($template)".format(pair), pair >= 0.79)
     }
 
-    // SPEC §5: widgets draw text, muted and accent on bg.
+    // SPEC:R176, R178: widgets draw text, muted and accent on bg.
     @Test fun widgetTokens() = eachPalette { id, _, p ->
         val w = ThemeTokens.widget(p)
         assertEquals(p.bg, w.background)
@@ -148,7 +148,7 @@ class ThemeTokensTest {
     }
 }
 
-// SPEC §7 "The unrecognised-theme fallback": any unknown key gives the whole default palette.
+// SPEC:R251: any unknown key gives the whole default palette.
 class ThemeFallbackTest {
     @Test fun knownKeysResolve() {
         assertSame(ThemeTokens.palette(Skin.PINK, Mode.DARK), ThemeTokens.resolve("pink", "dark"))
@@ -183,7 +183,7 @@ class ThemeFallbackTest {
     }
 }
 
-// SPEC §7 "System bars": both bars are transparent over bg, so their icons follow bg.
+// SPEC:R253: both bars are transparent over bg, so their icons follow bg.
 class SystemBarsTest {
     @Test fun lightModesGetDarkIcons() {
         for (s in Skin.entries) {

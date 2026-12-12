@@ -4,6 +4,11 @@ Not a source of current rules: `SPEC.md` is. One line per change, newest at the 
 
 Dates of migrated rules are the day the ruling was made, as far as the old spec's appendix shows, or else the first version of `SPEC.md` that contains it.
 
+- 2026-07-18 · R166 · added · a failed reminder pass toasts in front, retries on the next resume · unrecorded
+- 2026-08-26 · R107 · added · a resolution re-reads the canonical copy and re-scans instead of writing if it changed · unrecorded
+- 2026-09-01 · R190 · added · minHeights carry font-scale headroom: 68 dp for a layout that fits in 40 dp · unrecorded
+- 2026-09-01 · R301 · added · storeFile resolved with rootProject.file, relative to android/ · unrecorded
+- 2026-09-01 · R302 · added · the developer's machine signs releases with the shared debug key · owner
 - 2026-09-02 · R02 · added · cadence, default 90 days, six presets · unrecorded
 - 2026-09-02 · R03 · added · reach-out log changes only on a deliberate log or removal · unrecorded
 - 2026-09-02 · R04 · added · notes with month, year and all-time filters · unrecorded
@@ -15,11 +20,133 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-09-02 · R28 · added · no account, sign-in or server · unrecorded
 - 2026-09-02 · R29 · added · no analytics, telemetry, crash reporting or remote config · unrecorded
 - 2026-09-02 · R30 · added · no sync of its own · unrecorded
+- 2026-09-02 · R48 · added · ids are epoch ms in base 36 plus six random characters · unrecorded
+- 2026-09-02 · R50 · added · the fm_ key namespace, filtered on by backup import · unrecorded
+- 2026-09-02 · R72 · added · avatar payload in an avatars/<id>.b64 sidecar, a marker in the record · unrecorded
+- 2026-09-02 · R81 · added · Settings hint to point Syncthing-fork at the same folder · unrecorded
+- 2026-09-02 · R83 · added · folder pointer kept as tree_uri in sync_folder preferences; the names are fixed · unrecorded
+- 2026-09-02 · R86 · added · grant re-derived on every call; without it every file call is NO_FOLDER_SELECTED · unrecorded
+- 2026-09-02 · R100 · added · settings and avatar conflict copies discarded without asking · unrecorded
+- 2026-09-02 · R104 · added · every record dir and index needs a RecordKind constant · unrecorded
+- 2026-09-02 · R112 · added · no conflict scan on resume · unrecorded
+- 2026-09-02 · R116 · added · day codes today, Nd, Nm, Ny · unrecorded
+- 2026-09-02 · R132 · added · yearly birthday and anniversary reminders, month and day only, Feb 29 clamped · unrecorded
+- 2026-09-02 · R139 · added · an occurrence stays current for a minute of slack · unrecorded
+- 2026-09-02 · R151 · added · notification ids hashed from namespaced strings, one id per reminder · unrecorded
+- 2026-09-02 · R152 · added · only the soonest 400 reminders are armed · unrecorded
+- 2026-09-02 · R153 · added · quiet mode tears down every pending alarm · unrecorded
+- 2026-09-02 · R159 · added · Android 14+ denies exact alarms by default on fresh installs · unrecorded
+- 2026-09-02 · R162 · added · SCHEDULE_EXACT_ALARM declared, never USE_EXACT_ALARM; boot receiver permission · unrecorded
+- 2026-09-02 · R171 · added · widgets draw a summary the app stores, never the records · unrecorded
+- 2026-09-02 · R172 · added · friend summary of five fields, the shape syncWidgetsNative() built · unrecorded
+- 2026-09-02 · R173 · added · weight is days / cadence uncapped, not classify()'s pct · unrecorded
+- 2026-09-02 · R185 · added · Spotlight and Top 3 take the highest weights, paused dropped · unrecorded
+- 2026-09-02 · R186 · added · Thinking of is a weighted roll with a 0.15 floor · unrecorded
+- 2026-09-02 · R188 · added · discrete size buckets under SizeMode.Responsive; small buckets kept for launchers that honour them · unrecorded
+- 2026-09-02 · R189 · added · provider sizes, buckets and a three-hour update period · unrecorded
+- 2026-09-02 · R201 · added · providers set Glance's loading layout as initialLayout · unrecorded
+- 2026-09-02 · R207 · added · SafFolder behind FolderFs is the whole folder surface: six blocking methods, run one at a time; no storage permission · unrecorded
+- 2026-09-03 · R113 · added · latest reach-out by date; days counted as calendar days · unrecorded
+- 2026-09-05 · R161 · added · exact-alarm grant read from the app op, not dumpsys package · unrecorded
+- 2026-09-13 · R76 · added · backups carry version 1; a newer one is refused · unrecorded
+- 2026-09-13 · R98 · added · conflict copies sorted by content into four treatments · unrecorded
+- 2026-09-13 · R101 · added · differing stamps: the newest edit wins, the other is kept as a .lost- copy · unrecorded
+- 2026-09-13 · R103 · added · equal or missing stamps go to the user, after two escapes · unrecorded
+- 2026-09-13 · R105 · added · kinds a scan touched re-push widgets and reminders per kind · unrecorded
+- 2026-09-13 · R169 · added · widget friend link: explicit ACTION_VIEW to MainActivity with forgetmenot://friend/<id> · unrecorded
+- 2026-09-13 · R200 · added · the tick's friend id travels as a String · unrecorded
 - 2026-10-10 · R07 · added · tags are cadence presets · unrecorded
+- 2026-10-10 · R33 · added · three record types plus settings, cross-references by id · unrecorded
+- 2026-10-10 · R44 · added · tag record; a tag deleted mid-edit is dropped from the form · unrecorded
+- 2026-10-10 · R63 · added · records read in batches of 100, one listing per directory per call · unrecorded
+- 2026-10-10 · R64 · added · only NOT_FOUND or NO_FOLDER_SELECTED counts as absent · unrecorded
+- 2026-10-10 · R65 · added · an unreadable index is rebuilt from its listing; seeding never writes the friend index · unrecorded
+- 2026-10-10 · R69 · added · an index id with no record file leaves no key, not a null · unrecorded
+- 2026-10-10 · R73 · added · hydrateAvatar() is the only marker decoder, on all four read paths · unrecorded
+- 2026-10-10 · R88 · added · a picked folder with data is loaded, an empty one filled, not from a read-only session · unrecorded
+- 2026-10-10 · R97 · added · one conflict pattern for records and avatars; device suffix optional · unrecorded
+- 2026-10-10 · R99 · added · index conflicts merged by union; the records they bring in are loaded · unrecorded
+- 2026-10-10 · R108 · added · the conflict sheet awaits the resolution and closes when none are left · unrecorded
+- 2026-10-10 · R124 · added · every reminder at 09:00 local · unrecorded
+- 2026-10-10 · R126 · added · a bad date skips only its own reminder · unrecorded
+- 2026-10-10 · R136 · added · group event reminders by recurrence; a series not started returns its start · unrecorded
+- 2026-10-10 · R137 · added · a past one-off in the interface is keyed to the calendar day · unrecorded
+- 2026-10-10 · R167 · added · three Glance widgets: Spotlight, Top 3, Thinking of · unrecorded
+- 2026-10-10 · R170 · added · a tap opens the named friend, or just the app with no one to name · unrecorded
+- 2026-10-10 · R181 · added · Glance's state file is a dummy, never the widget prefs · unrecorded
+- 2026-10-10 · R196 · added · Top 3's 32 dp resize floor is a guess · unrecorded
+- 2026-10-10 · R208 · added · every lookup by name through one DocumentsContract listing, children() · unrecorded
+- 2026-10-12 · R114 · added · pct over max(1, cadence), clamped for the ring; widget weight unclamped · unrecorded
+- 2026-10-12 · R212 · added · writeFile() replaces through .tmp and .bak, never truncating in place · unrecorded
+- 2026-10-12 · R213 · added · a listing restores an orphaned .bak; deleteFile() removes .tmp and .bak too · unrecorded
+- 2026-10-12 · R306 · added · the test phone's launcher gives widgets two rows at least · unrecorded
+- 2026-10-12 · R312 · added · an overwrite is write-then-rename, ~350 ms against ~50 ms · unrecorded
+- 2026-10-12 · R313 · added · .tmp and .bak leftovers sync; the app writes no .stignore · unrecorded
 - 2026-10-14 · R06 · added · home titles "Been a while", "In between", "Recently in touch" · owner
 - 2026-10-14 · R15 · added · ask only before what cannot be undone; the rest goes on recent changes · owner
 - 2026-10-14 · R16 · added · onboarding asks folder then notifications; exact alarms in Settings only · owner
 - 2026-10-14 · R17 · added · home banner while no folder is chosen · owner
+- 2026-10-14 · R115 · added · paused outright or until a day still to come · unrecorded
+- 2026-10-14 · R117 · added · home sections sorted like the widgets, "In between" soonest due first · owner
+- 2026-10-14 · R128 · added · check-in on the last reach-out's day plus the cadence, from createdAt if never logged · unrecorded
+- 2026-10-14 · R129 · added · check-in spread, once-per-step and holds · unrecorded
+- 2026-10-14 · R130 · added · check-ins within five hours share one notification · owner
+- 2026-10-14 · R138 · added · an overdue check-in anchors on its due date, so rebuilds converge · unrecorded
+- 2026-10-14 · R165 · added · bulk callers skip sync and reschedule once · unrecorded
+- 2026-10-14 · R268 · added · home row is two sibling targets, open and Log · owner
+- 2026-10-14 · R275 · added · a screen change focuses the new screen's level-1 heading · unrecorded
+- 2026-10-14 · R281 · added · tap Log logs today, hold opens the date sheet; "Earlier…" for keyboard users · unrecorded
+- 2026-10-14 · R283 · added · log-date sheet leads with three one-tap picks · unrecorded
+- 2026-10-14 · R284 · added · add form draft kept in memory on Cancel and back · unrecorded
+- 2026-10-14 · R322 · added · recent changes: the last five, in memory, undoable in any order · owner
+- 2026-10-15 · R102 · added · a friend's logs merged by id from both copies; a removal can come back · unrecorded
+- 2026-10-15 · R121 · added · detail screen reads back the next nudge's day · unrecorded
+- 2026-10-15 · R122 · added · search folds case and accents, matches notes and tags · unrecorded
+- 2026-10-15 · R123 · added · "Talked to Ana?" offer within 12 hours of Message · unrecorded
+- 2026-10-15 · R131 · added · a check-in names what to ask about · unrecorded
+- 2026-10-15 · R134 · added · a reminder per friend's own date · unrecorded
+- 2026-10-15 · R135 · added · pause drops check-ins only; dated reminders still fire · unrecorded
+- 2026-10-15 · R146 · added · nudge buttons per kind: Logged it, Next week, Wished them · unrecorded
+- 2026-10-15 · R176 · added · widgets wear the app's skin and mode · unrecorded
+- 2026-10-15 · R179 · added · widget colours are the same for day and night · unrecorded
+- 2026-10-15 · R180 · added · summaries and theme are read as Glance state · unrecorded
+- 2026-10-15 · R187 · added · Thinking of's roll is seeded from the friends, not the theme · unrecorded
+- 2026-10-15 · R191 · added · one white shape drawable tinted to bg rounds the card · unrecorded
+- 2026-10-15 · R192 · added · labels "Maybe say hi to", "Thinking of", "Maybe say hi" at 12 sp · unrecorded
+- 2026-10-15 · R193 · added · empty widgets say why; never "All caught up" · unrecorded
+- 2026-10-15 · R194 · added · small card buckets: label on its own line in REGULAR, name alone in TINY · unrecorded
+- 2026-10-15 · R197 · added · a 48 dp log tick on REGULAR small cards only · unrecorded
+- 2026-10-16 · R43 · added · optional reach-out kind call, meet or text, never asked when logging · unrecorded
+- 2026-10-16 · R46 · added · settings object and its defaults · unrecorded
+- 2026-10-16 · R71 · added · group files of the older root layout are still read · unrecorded
+- 2026-10-16 · R79 · added · malformed cosmetic backup values repaired rather than rejected · unrecorded
+- 2026-10-16 · R66 · added · read-only session when the cold-start load throws; widgets and reminders stand down · unrecorded
+- 2026-10-16 · R119 · added · smaller home shows "Maybe today", three people · unrecorded
+- 2026-10-16 · R120 · added · "Show everyone (N)" until restart or toggle · unrecorded
+- 2026-10-16 · R125 · added · full teardown and rebuild, built before cancelling, gated on read-only and notifications · unrecorded
+- 2026-10-16 · R133 · added · the birthday nudge names gift ideas · unrecorded
+- 2026-10-16 · R202 · added · picker previews drawn by hand-run tools/widget-previews.py in Cyanotype light, whatever the skin · unrecorded
+- 2026-10-16 · R273 · added · weight, not size, marks the action worth taking among equals · unrecorded
+- 2026-10-16 · R274 · added · hit area decided apart from drawn size: 24 dp floor, 48 dp invisibly, 40 dp cap · unrecorded
+- 2026-10-17 · R142 · added · notification small icon and accent colour · unrecorded
+- 2026-10-17 · R178 · added · widget text, muted and accent clear 7:1 on bg in all ten palettes · unrecorded
+- 2026-10-17 · R240 · added · five skins times Light and OLED; stored mode keys light and dark · unrecorded
+- 2026-10-17 · R241 · added · every colour a plain ARGB row of palettes, shared with the widgets · unrecorded
+- 2026-10-17 · R242 · added · theme swatch is the skin's primary in the active mode · unrecorded
+- 2026-10-17 · R246 · added · no pure white in Light; OLED bg at 3-6% lightness, never pure black · unrecorded
+- 2026-10-17 · R248 · added · no red role; pink only on fills, never as ink · unrecorded
+- 2026-10-17 · R249 · added · every role on one Matsuda harmony template; pinned identity colours · unrecorded
+- 2026-10-21 · R58 · added · the cache reaches the folder only through FolderFs · unrecorded
+- 2026-10-21 · R70 · added · a granted folder that is gone throws FOLDER_UNAVAILABLE and makes the session read-only · unrecorded
+- 2026-10-21 · R174 · added · the push writes friends_json, theme_json and pushed_day in one commit() · unrecorded
+- 2026-10-21 · R175 · added · lenient summary reader beside its writer · unrecorded
+- 2026-10-21 · R177 · added · default widget theme is Cyanotype light, used whole on any unreadable colour · unrecorded
+- 2026-10-21 · R182 · added · when the widgets are pushed · unrecorded
+- 2026-10-21 · R183 · added · a summary from another local day is rebuilt when a widget session starts · unrecorded
+- 2026-10-21 · R184 · added · each widget updated in its own try on the app scope · unrecorded
+- 2026-10-21 · R195 · added · Top 3 compact drops codes; names on one line · unrecorded
+- 2026-10-21 · R198 · added · the tick writes the reach-out itself after stamping, repainting and awaiting the load · unrecorded
+- 2026-10-21 · R199 · added · tick outcomes: timeout, read-only, gone, duplicate within 60 s, logged · unrecorded
 - 2026-10-22 · R08 · added · starter tags seeded only when no tag index exists · unrecorded
 - 2026-10-22 · R13 · added · one Gradle build, nothing generated committed · unrecorded
 - 2026-10-22 · R18 · added · package layout by dependency · unrecorded
@@ -31,10 +158,149 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-10-22 · R25 · added · add form kept per back-stack entry · unrecorded
 - 2026-10-22 · R26 · added · overlay sheets are not routes · unrecorded
 - 2026-10-22 · R27 · added · JVM unit tests, Robolectric, Roborazzi, spec tests · unrecorded
+- 2026-10-22 · R34 · added · on-disk format of the web build; unchanged records re-encode byte-identical · unrecorded
+- 2026-10-22 · R35 · added · records decoded through DomainJson · unrecorded
+- 2026-10-22 · R36 · added · a save merges over the stored record, keeping unknown fields · unrecorded
+- 2026-10-22 · R37 · added · friend record fields · unrecorded
+- 2026-10-22 · R38 · added · cadenceDays written 90 by default, left out rather than null · unrecorded
+- 2026-10-22 · R39 · added · friend createdAt and updatedAt stamping; gift addedAt · unrecorded
+- 2026-10-22 · R40 · added · an undecodable record reads as absent and stays untouched · unrecorded
+- 2026-10-22 · R41 · added · reach-outs prepended; nothing depends on their order · unrecorded
+- 2026-10-22 · R42 · added · back-dated reach-outs at local noon, picker on the local date · unrecorded
+- 2026-10-22 · R45 · added · group record; deleting a friend leaves no dangling member · unrecorded
+- 2026-10-22 · R49 · added · ids from outside the app must pass isValidId() · unrecorded
+- 2026-10-22 · R51 · added · the in-memory cache is the only store · unrecorded
+- 2026-10-22 · R52 · added · read, write and remove; revision bumped on every change · unrecorded
+- 2026-10-22 · R53 · added · one ordered in-memory write queue across all keys · unrecorded
+- 2026-10-22 · R54 · added · flushWrites() before refresh, adoption, widget and notification actions · unrecorded
+- 2026-10-22 · R56 · added · every folder call on one I/O thread · unrecorded
+- 2026-10-22 · R57 · added · keyToPath(); a new record type goes into RECORD_DIRS and RecordKind · unrecorded
+- 2026-10-22 · R59 · added · SafFolder for the app, FakeFolder and FileFolder for the JVM tests · unrecorded
+- 2026-10-22 · R62 · added · the folder loads at cold start, on pull-to-refresh and on adopting a folder with data · unrecorded
+- 2026-10-22 · R67 · added · read-only notice once per process; read-only home banner · unrecorded
+- 2026-10-22 · R74 · added · backup is a pretty-printed JSON file of record strings · unrecorded
+- 2026-10-22 · R78 · added · backup failures that reject the whole file · unrecorded
+- 2026-10-22 · R80 · added · import replaces: write every key first, then prune · unrecorded
+- 2026-10-22 · R82 · added · picker is OpenDocumentTree, registered by Home and Settings · unrecorded
+- 2026-10-22 · R84 · added · a refused or cancelled pick changes nothing and toasts "No folder chosen" · unrecorded
+- 2026-10-22 · R85 · added · a grant is provisional: reverted if adoption fails, other grants released once it works · unrecorded
+- 2026-10-22 · R106 · added · banner, Settings row and sheet; cards summarise each side; the choice is asked twice · unrecorded
+- 2026-10-22 · R109 · added · a read-only session neither scans nor resolves · unrecorded
+- 2026-10-22 · R110 · added · the scan runs at cold start, after a refresh and after a stale resolution · unrecorded
+- 2026-10-22 · R111 · added · one auto-resolved toast per scan · unrecorded
+- 2026-10-22 · R118 · added · paused row shows a moon and reads "Paused" · unrecorded
+- 2026-10-22 · R127 · added · last plan kept in private preferences · unrecorded
+- 2026-10-22 · R140 · added · reminders already shown are not armed again · unrecorded
+- 2026-10-22 · R141 · added · unexported receiver posts on one reminders channel · unrecorded
+- 2026-10-22 · R143 · added · nightly 03:30 heartbeat rebuild · unrecorded
+- 2026-10-22 · R144 · added · boot, update and exact-alarm grant broadcasts · unrecorded
+- 2026-10-22 · R145 · added · receivers await their pass within 45 seconds · unrecorded
+- 2026-10-22 · R147 · added · a button press stays in the background · unrecorded
+- 2026-10-22 · R148 · added · Logged it and Wished them log with undo; Next week snoozes 7 days · unrecorded
+- 2026-10-22 · R149 · added · after a press: flushed, dismissed, or kept in a read-only session · unrecorded
+- 2026-10-22 · R150 · added · a tap opens the friend or home by kind · unrecorded
+- 2026-10-22 · R158 · added · one exact-alarm check for scheduler and Settings · unrecorded
+- 2026-10-22 · R163 · added · without the exact grant reminders arm inexactly · unrecorded
+- 2026-10-22 · R164 · added · the triggers that reschedule · unrecorded
+- 2026-10-22 · R168 · added · widget receiver class names kept from the web build · unrecorded
+- 2026-10-22 · R203 · added · each platform service behind a small interface whose default does nothing · unrecorded
+- 2026-10-22 · R204 · added · one DeviceIntegrations per activity over a field-initialised ActivityResultsBridge · unrecorded
+- 2026-10-22 · R205 · added · the platform API used for each need · unrecorded
+- 2026-10-22 · R206 · added · a code where the caller branches, a toast everywhere else · unrecorded
+- 2026-10-22 · R209 · added · readFiles() lists each directory once per batch · unrecorded
+- 2026-10-22 · R210 · added · the listing lives for one readFiles() call · unrecorded
+- 2026-10-22 · R211 · added · mime type from the extension: application/json for .json, octet-stream else · unrecorded
+- 2026-10-22 · R214 · added · writeFile() creates directories; delete of a gone file and readdir() of a missing one are quiet · unrecorded
+- 2026-10-22 · R215 · added · the alarm, notification, receiver and settings APIs reminders use · unrecorded
+- 2026-10-22 · R217 · added · the exact-alarm grant lands by broadcast or on resume; a missing screen is swallowed · unrecorded
+- 2026-10-22 · R218 · added · shares go through a chooser with no result · unrecorded
+- 2026-10-22 · R219 · added · friend card shared as vCard text/plain, no file · unrecorded
+- 2026-10-22 · R220 · added · .ics invite through the FileProvider, cache cleared first, name kept inside shared/ · unrecorded
+- 2026-10-22 · R221 · added · Plan something hands ACTION_INSERT to the calendar app; no calendar permission · unrecorded
+- 2026-10-22 · R222 · added · one link per message channel; preferred, else SMS, else email · unrecorded
+- 2026-10-22 · R223 · added · message hands the link to another app and returns whether one took it · unrecorded
+- 2026-10-22 · R224 · added · contacts read only, READ_CONTACTS asked at the moment of use · unrecorded
+- 2026-10-22 · R225 · added · single contact by picker, bulk by one ContactsContract.Data query · unrecorded
+- 2026-10-22 · R226 · added · one entry per contact: name, primary phone and email, first readable birthday · unrecorded
+- 2026-10-22 · R227 · added · four contact birthday forms; unknown year stored as 1900 · unrecorded
+- 2026-10-22 · R228 · added · avatars from the system Photo Picker, no storage permission · unrecorded
+- 2026-10-22 · R229 · added · avatars produced locally: picked or contact photo decoded subsampled, 128 px JPEG at quality 85 · unrecorded
+- 2026-10-22 · R230 · added · one system dialog at a time; a lost result is not waited on · unrecorded
+- 2026-10-22 · R233 · added · WorkManager arrives through Glance, chosen by no one · unrecorded
+- 2026-10-22 · R234 · added · merged WorkManager permissions kept; stripping them breaks widget refresh · unrecorded
+- 2026-10-22 · R235 · added · three <queries> entries for the calendar, vCard and .ics hand-offs · unrecorded
+- 2026-10-22 · R236 · added · one FileProvider, unexported, scoped to cache shared/ · unrecorded
+- 2026-10-22 · R238 · added · the one activity has only the launcher intent filter · unrecorded
+- 2026-10-22 · R243 · added · ForgetmenotTheme is the only thing that changes theme · unrecorded
+- 2026-10-22 · R244 · added · the app's own mode picks Light or OLED; first frame is Cyanotype light · unrecorded
+- 2026-10-22 · R250 · added · type and corner radii tokens · unrecorded
+- 2026-10-22 · R251 · added · unknown skin or mode gives the whole of blue/light, never a mix · unrecorded
+- 2026-10-22 · R252 · added · light-colour test: WCAG relative luminance at 0.4, as the web build did · unrecorded
+- 2026-10-22 · R253 · added · transparent system bars over bg, icons from bg · unrecorded
+- 2026-10-22 · R254 · added · app frame pads top and sides; each screen pads its bottom · unrecorded
+- 2026-10-22 · R256 · added · confirm and prompt resolve to no on any other close · unrecorded
+- 2026-10-22 · R258 · added · sixteen modal bottom sheets, each its own window · unrecorded
+- 2026-10-22 · R259 · added · AppSheet names its pane from the live title; title is a heading · unrecorded
+- 2026-10-22 · R261 · added · every way a sheet closes ends in onDismiss once · unrecorded
+- 2026-10-22 · R262 · added · no hand-kept focus around sheets; closed sheets not composed · unrecorded
+- 2026-10-22 · R263 · added · toast drawn by the topmost sheet; polite live region · unrecorded
+- 2026-10-22 · R264 · added · every control has a Role; no bare pointerInput tap detector · unrecorded
+- 2026-10-22 · R270 · added · only search clear is kept out of the focus order · unrecorded
+- 2026-10-22 · R271 · added · no focus ring of the app's own · unrecorded
+- 2026-10-22 · R276 · added · Remove animations collapses every animation, keeping end states · unrecorded
+- 2026-10-22 · R280 · added · pull to refresh on home only: waits for writes, reloads, re-pushes, scans; the app's own indicator · unrecorded
+- 2026-10-22 · R282 · added · a hold that turns into a drag is not a long press · unrecorded
+- 2026-10-22 · R286 · added · SDK found through ANDROID_HOME or a per-machine local.properties · unrecorded
+- 2026-10-22 · R287 · added · Gradle 8.14.3, Kotlin 2.2.21, AGP 8.13.0 and the plugin pins · unrecorded
+- 2026-10-22 · R288 · added · Compose compiler, serialization and Roborazzi plugins on the app module · unrecorded
+- 2026-10-22 · R291 · added · the Gradle tasks that matter · unrecorded
+- 2026-10-22 · R292 · added · palette screenshots: ten PNGs, 1% tolerance · unrecorded
+- 2026-10-22 · R295 · added · SpecCitationsTest checks every citation above the appendix · unrecorded
+- 2026-10-22 · R297 · added · BuildHygieneTest holds the build-level invariants · unrecorded
+- 2026-10-22 · R303 · added · R8 and resource shrinking on release; two keep-rule groups · unrecorded
+- 2026-10-22 · R304 · added · versionCode and versionName in app/build.gradle are the only version · unrecorded
+- 2026-10-22 · R305 · added · gradle.properties: no parallel, caching on, 2 GB daemon heap · unrecorded
+- 2026-10-22 · R300 · added · release tasks stop without keystore.properties, gradlew build included, except the manifest merge · unrecorded
+- 2026-10-22 · R307 · added · Android 12+ splash, branded and held for the load; none on 11 · unrecorded
+- 2026-10-22 · R308 · added · an OEM build that hides the exact-alarm screen fails quietly; reminders may run late · unrecorded
+- 2026-10-22 · R309 · added · widget text in Glance's default font, assumed Roboto · unrecorded
+- 2026-10-22 · R310 · added · no server-side feature of any kind · unrecorded
+- 2026-10-22 · R311 · added · uninstalling keeps the data · unrecorded
+- 2026-10-22 · R314 · added · only Syncthing's conflict naming is understood · unrecorded
+- 2026-10-22 · R315 · added · widgets compute no date; a skin change from another device waits for this one's next read · unrecorded
+- 2026-10-22 · R316 · added · a non-default theme flashes Cyanotype light at cold start on Android 11 · unrecorded
+- 2026-10-22 · R317 · added · edge-to-edge on Android 15+ seen only on an emulator · unrecorded
+- 2026-10-22 · R318 · added · no multi-user: two people cannot share a friend list · unrecorded
+- 2026-10-22 · R319 · added · reach-outs are logged by hand; no call-log or SMS permission · unrecorded
+- 2026-10-22 · R320 · added · calendar, contacts and messages are handed to Android, never written · unrecorded
+- 2026-10-22 · R321 · added · English only · unrecorded
+- 2026-10-22 · R323 · added · the tests stop at the platform · unrecorded
 - 2026-10-23 · R14 · added · API levels 30, 36, 36 set once in variables.gradle · unrecorded
+- 2026-11-01 · R260 · added · a sheet announces its title and focuses it as it opens · unrecorded
+- 2026-11-01 · R265 · added · where each control's role and state come from; clickable rows say Button · unrecorded
+- 2026-11-01 · R266 · added · a switch row is one target, read once · unrecorded
+- 2026-11-01 · R267 · added · pick-one chips are radio buttons, the rest checkboxes · unrecorded
+- 2026-11-01 · R269 · added · four rules for what TalkBack reads · unrecorded
 - 2026-11-21 · R23 · added · Add friend in the home top bar, not floating · unrecorded
+- 2026-11-21 · R272 · added · size tiers 50, 40 and 32 dp by function · unrecorded
+- 2026-11-21 · R277 · added · no fixed-height text container; tier is a minimum height · unrecorded
+- 2026-11-21 · R278 · added · a word never breaks; weighted rows stack when a word would not fit · unrecorded
+- 2026-11-21 · R279 · added · a Settings value takes at most half the row, or goes under its label · unrecorded
+- 2026-11-26 · R245 · added · thirteen token roles and their contrast floors · unrecorded
+- 2026-11-26 · R247 · added · textMuted at 7:1, step from text kept in Light · unrecorded
 - 2026-12-09 · R01 · added · open question: the jobs and how often each is done · builder
 - 2026-12-09 · spec · migrated · section 1 to rules R01-R30; sections 2-9 and the appendix not yet · builder · 02fb56d
+- 2026-12-09 · R61 · added · sync folder layout · unrecorded
+- 2026-12-09 · R75 · added · backup file named by local date and install tag · unrecorded
+- 2026-12-09 · R77 · added · a read-only session neither exports nor imports · unrecorded
+- 2026-12-09 · R154 · added · one notification ask for onboarding, banner and Settings row · unrecorded
+- 2026-12-09 · R160 · added · Exact reminders row explains first, then opens the system screen · unrecorded
+- 2026-12-09 · R216 · added · Battery limits opens Android's per-app dialog, else the optimisation list · unrecorded
+- 2026-12-09 · R231 · added · five declared permissions, no more · unrecorded
+- 2026-12-09 · R237 · added · five receivers; widget receivers guarded by BIND_APPWIDGET · unrecorded
+- 2026-12-09 · R239 · added · backup and device transfer exclude everything; a new phone picks the folder again · unrecorded
+- 2026-12-09 · R290 · added · build output, Gradle state, SDK path and signing material ignored · unrecorded
+- 2026-12-09 · R298 · added · shared debug keystore optional and never committed · unrecorded
 - 2026-12-10 · R01 · kind · Q → D: the owner named four jobs · owner
 - 2026-12-10 · R31 · added · open question: how often each job is done · builder
 - 2026-12-10 · R11 · kind · D → O · owner
@@ -51,6 +317,9 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-10 · R17 · changed · skill check: when home checks for a folder, stated as the code does it · owner
 - 2026-12-10 · R12 · changed · the device state kept outside the folder listed (folder pointer, install tag, seen first-run steps, widget and reminder state, share cache) · owner
 - 2026-12-10 · R17 · changed · home checks again on every resume and pick, so a lost grant brings the banner back · owner
+- 2026-12-10 · R47 · added · seen first-run steps kept in settings and device preferences · unrecorded
+- 2026-12-10 · R60 · added · before a folder is picked nothing is saved; widget summary and reminder plan written empty · unrecorded
+- 2026-12-10 · R294 · added · one CI job: debug build, tests with screenshot verify, R8 release · unrecorded
 - 2026-12-11 · R12 · changed · acceptance adds DeviceStateTest, which holds the preference names and local storage to the device table · owner
 - 2026-12-11 · R13 · changed · the Gradle wrapper files added to the tool-drawn inputs; the daemon JDK pinned to 21 · owner
 - 2026-12-11 · R15 · changed · deleting a group asks through AskState like the other questions; the stand-in dialog is gone · owner
@@ -64,3 +333,27 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-11 · R13 · kind · D → O: Why added · owner
 - 2026-12-11 · R14 · kind · D → O: Why added; target and compile levels reviewed each year before Play's August deadline · owner
 - 2026-12-11 · R17 · kind · D → O: Why added · owner
+- 2026-12-11 · R55 · added · failed writes logged, not surfaced; no-folder writes noted as unsaved · unrecorded
+- 2026-12-11 · R87 · added · a grant lost mid-session: writes noted as unsaved, reads absent, export refuses · unrecorded
+- 2026-12-11 · R89 · added · changes the folder did not get are noted and settled over its copies on a pick · unrecorded
+- 2026-12-11 · R155 · added · notification answer read from the rationale before and after · unrecorded
+- 2026-12-11 · R156 · added · on NO_ANSWER the banner and row open settings, the first-run ask does not · unrecorded
+- 2026-12-11 · R157 · added · notification toasts by outcome · unrecorded
+- 2026-12-11 · R232 · added · ReleaseManifestTest holds the merged manifest to nine permissions · unrecorded
+- 2026-12-11 · R255 · added · questions are the app's own sheet, never a system dialog · unrecorded
+- 2026-12-11 · R257 · added · confirm for R15's asks-first actions and group delete; prompt for one-line text · unrecorded
+- 2026-12-11 · R285 · added · JDK 21 to build, bytecode 17 · unrecorded
+- 2026-12-11 · R289 · added · android/ hand-written and committed in full; gradlew mode 100755 · unrecorded
+- 2026-12-11 · R293 · added · three extra test inputs: merged release manifest, goldens, repository · unrecorded
+- 2026-12-12 · R68 · added · a read-only session lifts on a clean load of a picked folder with data · unrecorded
+- 2026-12-12 · R90 · added · a same-address folder gets only records changed or created here · owner
+- 2026-12-12 · R91 · added · a pick whose folder cannot be read puts the session back; a later failure makes it read-only · unrecorded
+- 2026-12-12 · R92 · added · writes made while a folder is adopted are held · unrecorded
+- 2026-12-12 · R93 · added · held writes settled against the cache once the adoption is over, deletes last · unrecorded
+- 2026-12-12 · R94 · added · flushWrites waits for a hold to end · unrecorded
+- 2026-12-12 · R95 · added · widgets and reminders wait for an adoption and are pushed after it · unrecorded
+- 2026-12-12 · R96 · added · one pick at a time, not cancelled with its screen · unrecorded
+- 2026-12-12 · R296 · added · SpecCitationsSelfTest: fourteen checked, eight anchored, each fault named · unrecorded
+- 2026-12-12 · R299 · added · open question: may a debug key sign a release · builder
+- 2026-12-12 · spec · migrated · sections 2-9 to rules R33-R323; the appendix not yet · builder · b105e76
+- 2026-12-12 · R26 · changed · the three group sheets are framed by GroupSheet(), not AppSheet() · builder
