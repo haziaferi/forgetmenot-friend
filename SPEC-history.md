@@ -357,3 +357,18 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-12 · R299 · added · open question: may a debug key sign a release · builder
 - 2026-12-12 · spec · migrated · sections 2-9 to rules R33-R323; the appendix not yet · builder · b105e76
 - 2026-12-12 · R26 · changed · the three group sheets are framed by GroupSheet(), not AppSheet() · builder
+- 2026-12-12 · R299 · kind · Q → D · owner
+- 2026-12-12 · R299 · changed · answered: a shared release key, for all the owner's projects, will replace the debug key · owner
+- 2026-12-12 · R302 · changed · holds until the shared release key of R299 exists · owner
+- 2026-12-12 · R246 · kind · D → O · owner
+- 2026-12-12 · R248 · kind · D → O · owner
+- 2026-12-12 · R248 · changed · Why: the app's register avoids conveying alarm or urgency · owner
+- 2026-12-12 · R249 · kind · D → O · owner
+- 2026-12-12 · R268 · kind · D → O · owner
+- 2026-12-12 · R272 · kind · D → O · owner
+- 2026-12-12 · R274 · kind · D → O · owner
+- 2026-12-12 · R83 · changed · Why: a rename would lose the stored grant on an update · builder
+- 2026-12-12 · R129 · changed · the web build's values are kept, not needed · builder
+- 2026-12-12 · R151 · changed · the web build's values are kept, not needed · builder
+- 2026-12-12 · R304 · changed · each release is tagged v<versionName> on main · owner
+- 2026-12-12 · R90 · changed · Not gains its reason: an identity file travels with copies, and a false match drops records · builder

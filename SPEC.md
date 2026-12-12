@@ -246,10 +246,10 @@ Every section and the out-of-scope list are written as rules; `SPEC-history.md` 
 | D-R243 | One place that changes theme | 7. Theming, accessibility and interaction |
 | D-R244 | Mode and first frame | 7. Theming, accessibility and interaction |
 | D-R245 | Token roles | 7. Theming, accessibility and interaction |
-| D-R246 | Light and OLED grounds | 7. Theming, accessibility and interaction |
+| O-R246 | Light and OLED grounds | 7. Theming, accessibility and interaction |
 | D-R247 | Muted text and its step from body text | 7. Theming, accessibility and interaction |
-| D-R248 | No red, and pink only on fills | 7. Theming, accessibility and interaction |
-| D-R249 | One harmony template per palette | 7. Theming, accessibility and interaction |
+| O-R248 | No red, and pink only on fills | 7. Theming, accessibility and interaction |
+| O-R249 | One harmony template per palette | 7. Theming, accessibility and interaction |
 | D-R250 | Type and corner radii | 7. Theming, accessibility and interaction |
 | D-R251 | Unrecognised theme keys | 7. Theming, accessibility and interaction |
 | I-R252 | Light-colour test | 7. Theming, accessibility and interaction |
@@ -268,13 +268,13 @@ Every section and the out-of-scope list are written as rules; `SPEC-history.md` 
 | D-R265 | Where a control's role and state come from | 7. Theming, accessibility and interaction |
 | D-R266 | Switch rows | 7. Theming, accessibility and interaction |
 | D-R267 | Chip roles | 7. Theming, accessibility and interaction |
-| D-R268 | Home row targets | 7. Theming, accessibility and interaction |
+| O-R268 | Home row targets | 7. Theming, accessibility and interaction |
 | D-R269 | What TalkBack reads | 7. Theming, accessibility and interaction |
 | D-R270 | Focus order | 7. Theming, accessibility and interaction |
 | D-R271 | Focus indication | 7. Theming, accessibility and interaction |
-| D-R272 | Size tiers | 7. Theming, accessibility and interaction |
+| O-R272 | Size tiers | 7. Theming, accessibility and interaction |
 | D-R273 | Emphasis among equals | 7. Theming, accessibility and interaction |
-| D-R274 | Hit areas | 7. Theming, accessibility and interaction |
+| O-R274 | Hit areas | 7. Theming, accessibility and interaction |
 | D-R275 | Focus on a screen change | 7. Theming, accessibility and interaction |
 | D-R276 | Reduced motion | 7. Theming, accessibility and interaction |
 | D-R277 | Text grows, containers follow | 7. Theming, accessibility and interaction |
@@ -299,7 +299,7 @@ Every section and the out-of-scope list are written as rules; `SPEC-history.md` 
 | D-R296 | Citation checker self-test | 8. Building, signing and releasing |
 | D-R297 | Build hygiene test | 8. Building, signing and releasing |
 | D-R298 | Shared debug keystore | 8. Building, signing and releasing |
-| Q-R299 | Debug key and release builds | 8. Building, signing and releasing |
+| D-R299 | Shared release key | 8. Building, signing and releasing |
 | D-R300 | Release signing guard | 8. Building, signing and releasing |
 | D-R301 | Release keystore paths | 8. Building, signing and releasing |
 | O-R302 | Release key on the developer's machine | 8. Building, signing and releasing |
@@ -1721,11 +1721,15 @@ process trip while the picker is open.
 `takePersistableUriPermission` and stores the tree URI as `tree_uri` in the `sync_folder`
 SharedPreferences file. Those two names are fixed.
 
+**Why:** An update that renamed either would leave the stored grant unread: the app would show no
+folder until the user picked it again, and that pick would count as a new folder (R90). The names
+came from the web build; that origin no longer matters, since the native app is a fresh install.
+
 **Evidence:** `takeGrant()` (`SafFolder.kt:79`); the two names at `SafFolder.kt:30-31`.
 
 **Acceptance:** `SafFolderGrantTest` passes `aGrantTheWebBuildStoredIsFound()`.
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R84 · A pick refused or cancelled
 
@@ -1878,7 +1882,10 @@ adds every record in memory that the folder lacks.
 **Acceptance:** `SafFolderGrantTest` passes `aPickOfTheStoredAddressIsTheSameFolderAndAnyOtherIsNot()`; `StorageTest` passes `aFriendDeletedElsewhereStaysDeletedWhenTheSameFolderIsPickedAgain()`, `aFriendAnotherFolderLacksIsCopiedIntoIt()`, `aFriendWhoseIndexTheFolderRefusedStaysWhenTheSameFolderIsPickedAgain()` and `aTagDeletedHereDoesNotBringBackAFriendDeletedElsewhere()`.
 
 **Not:** A file in the folder carrying an identity of its own, which would tell a moved folder
-apart too: the owner chose not to add it.
+apart too: the owner chose not to add it. The identity would travel with every copy, so an older
+copy restored or a duplicate picked at a new address would count as the same folder, and the
+records it lacks would be dropped as deleted elsewhere. Treating a moved folder as new only
+brings deleted records back, which a second delete undoes; dropping records cannot be undone.
 
 **Since:** 2026-12-12 · owner · migrated
 
@@ -2556,14 +2563,14 @@ every morning.
 | Once per step | a due date already past moves on by whole steps of `max(7, round(cadence / 4))` days |
 | Holds | `snoozedUntil` and `pausedUntil` move the nudge to 09:00 on that date when it is later |
 
-**Evidence:** The spread at `Reminders.kt:33-35`; the step at `Reminders.kt:39-40`; the holds at `Reminders.kt:42-44`. `JsParityTest` pins the spread the web build computed.
+**Evidence:** The spread at `Reminders.kt:33-35`; the step at `Reminders.kt:39-40`; the holds at `Reminders.kt:42-44`. `JsParityTest` pins the spread the web build computed. That match is kept from the web build, not needed: a different spread would move each check-in date once, and the old alarms would still be cancelled through the saved plan (R151).
 
 **Acceptance:** `RemindersTest` passes `friendsImportedTogetherAreSpreadOverUpToAWeek()`,
 `anUnansweredCheckInComesBackAStepLaterNotEveryMorning()`, `theStepGrowsWithTheCadence()` and
 `aSnoozeOrAPauseDateHoldsTheNudgeUntilThatMorning()`; `JsParityTest` passes
 `spreadMatchesJsAcrossTheMarchDstChange()`.
 
-**Since:** 2026-10-14 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R130 · Check-ins grouped into one notification
 
@@ -2949,12 +2956,12 @@ crash.
 | A friend's date | `date:<friendId>:<dateId>` |
 | Group event | `gevent:<groupId>:<eventId>` |
 
-**Evidence:** `hashToId()` (`Classify.kt:70-74`), hashed where each reminder is built; `Reminder`, `ReminderPlan.kt:34-39`. `JsParityTest` pins the ids the web build computed.
+**Evidence:** `hashToId()` (`Classify.kt:70-74`), hashed where each reminder is built; `Reminder`, `ReminderPlan.kt:34-39`. `JsParityTest` pins the ids the web build computed. That match is kept from the web build, not needed: a different hash would orphan no alarm (see Why), and would only let a notification still on screen appear twice, once.
 
 **Acceptance:** `LibTest` passes `hashToIdIsStableAndInThePluginIdRange()`, `JsParityTest` passes
 `hashToIdMatchesJs()`, and `ReminderPlanTest` passes `idsAreStableAcrossRebuilds()`.
 
-**Since:** 2026-09-02 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R152 · Pending-alarm cap
 
@@ -4732,7 +4739,7 @@ as a fill, and as the 2 dp border that marks the chosen theme and mode button.
 
 **Since:** 2026-11-26 · unrecorded · migrated
 
-### D-R246 · Light and OLED grounds
+### O-R246 · Light and OLED grounds
 
 **Rule:** In Light, `bg` and `surface` are never `#FFFFFF`. In OLED, `bg` sits at 3–6% lightness
 with a hue tint, never `#000000`.
@@ -4741,7 +4748,7 @@ with a hue tint, never `#000000`.
 
 **Acceptance:** `ThemeTokensTest` passes `noPureBlackOrWhite()` and `oledGroundIsNearBlack()`.
 
-**Since:** 2026-10-17 · unrecorded · migrated
+**Since:** 2026-12-12 · owner · agreed rewording
 
 ### D-R247 · Muted text and its step from body text
 
@@ -4761,19 +4768,21 @@ stays. In OLED, `text` can rise only to the 15:1 band, so there the step is narr
 
 **Since:** 2026-11-26 · unrecorded · migrated
 
-### D-R248 · No red, and pink only on fills
+### O-R248 · No red, and pink only on fills
 
 **Rule:** No role is red, and no ink role (`text`, `textMuted`, `primary`, the warn pair) is pink.
 Pink appears only in the `decorative`/`onDecorative` pair and in `press`: never as text, never on a
 warning. The warn pair runs straw to citron in every palette, never red.
 
+**Why:** The app's register: it avoids conveying alarm or urgency.
+
 **Evidence:** The test checks both by OKLCH hue.
 
 **Acceptance:** `ThemeTokensTest` passes `noRedOrPinkInk()`.
 
-**Since:** 2026-10-17 · unrecorded · migrated
+**Since:** 2026-12-12 · owner · agreed rewording
 
-### D-R249 · One harmony template per palette
+### O-R249 · One harmony template per palette
 
 **Rule:** Every role's hue in a palette is placed on one Matsuda harmony template, measured over all
 thirteen roles, the warn pair included, which is tuned per palette to sit on it. The pinned identity
@@ -4795,7 +4804,7 @@ others (1.00).
 **Acceptance:** `ThemeTokensTest` passes `everyTokenSitsOnOneHarmonyTemplate()` and
 `valuesMatchTheSolvedPalettes()`.
 
-**Since:** 2026-10-17 · unrecorded · migrated
+**Since:** 2026-12-12 · owner · agreed rewording
 
 ### D-R250 · Type and corner radii
 
@@ -5130,7 +5139,7 @@ hears; the pick-one sets are below.
 
 **Since:** 2026-11-01 · unrecorded · migrated
 
-### D-R268 · Home row targets
+### O-R268 · Home row targets
 
 **Rule:** A home row is two sibling targets, open and Log, never one nested in the other.
 
@@ -5142,7 +5151,7 @@ outer.
 **Acceptance:** `HomeScreenTest` passes `headingSectionsAndRows()`, which finds a row's open
 target and Log target as separate nodes.
 
-**Since:** 2026-10-14 · owner · migrated
+**Since:** 2026-12-12 · owner · agreed rewording
 
 ### D-R269 · What TalkBack reads
 
@@ -5200,7 +5209,7 @@ shows no focus highlight.
 
 **Since:** 2026-10-22 · unrecorded · migrated
 
-### D-R272 · Size tiers
+### O-R272 · Size tiers
 
 **Rule:** A control's drawn size follows its function, in the three tiers below, not one minimum
 for everything. The tiers step by one ratio, 1.25, both ways, the ratio of the type scale (R250).
@@ -5229,7 +5238,7 @@ Material's default 8 dp padding and 16 sp clip in 32 dp.
 **Not:** The earlier 56/48/36/32/20 dp inventory: dominated on all four objectives, and its 56/48
 step read as nearly one size.
 
-**Since:** 2026-11-21 · unrecorded · migrated
+**Since:** 2026-12-12 · owner · agreed rewording
 
 ### D-R273 · Emphasis among equals
 
@@ -5241,7 +5250,7 @@ size as the controls beside them.
 
 **Since:** 2026-10-16 · unrecorded · migrated
 
-### D-R274 · Hit areas
+### O-R274 · Hit areas
 
 **Rule:** The hit area is a separate decision from the drawn size, and each target's is as below.
 The theme turns off Material's own 48 dp layout padding.
@@ -5266,7 +5275,7 @@ neighbouring hit areas from overlapping.
 
 **Not:** Material's own 48 dp layout padding: it would grow what is drawn.
 
-**Since:** 2026-10-16 · unrecorded · migrated
+**Since:** 2026-12-12 · owner · agreed rewording
 
 ### D-R275 · Focus on a screen change
 
@@ -5679,8 +5688,8 @@ runs the tests rather than reporting them up to date; `ReleaseManifestTest` pass
 
 The JVM tests live in `app/src/test/`, package by package next to the code they test (R27):
 `domain/` (dates, classification, reminders timing, cadence encoding, and `JsParityTest`, which
-pins values the web build computed — notification ids and the per-friend spread — so the port
-cannot move a reminder installed phones already scheduled; R151),
+pins values the web build computed — notification ids and the per-friend spread — so they do
+not change by accident; R129, R151),
 `data/` (the storage layer and conflict scan against `FakeFolder`, an in-memory folder that keeps
 the folder's methods and error codes (R207), and
 `FileFolder`, a real directory for the round trip), `reminders/`, `integrations/`, `widget/` (the
@@ -5857,22 +5866,22 @@ machines, a debug APK from one installs with `adb install -r` over one from the 
 
 **Since:** 2026-12-09 · unrecorded · migrated
 
-### Q-R299 · Debug key and release builds
+### D-R299 · Shared release key
 
-**Rule:** Does the rule that a debug key must never sign a release forbid the developer's machine
-from naming the shared debug key in `keystore.properties` (R302), or only a release build that
-falls back to the debug signing config?
+**Rule:** A proper shared release key, not the debug key, will be created. It will be shared
+across all the owner's projects and fully replace the debug key that releases are signed with
+(R302).
 
-**Default:** Only the fallback: a release is signed with nothing but the key `keystore.properties`
-names, which is what the build does (R300), and the developer's machine goes on naming the shared
-debug key. The other answer would retire R302 and need a distinct release key, which forces a
-full uninstall on every device that has the app.
+**Evidence:** Not checked: the key does not exist yet, and `keystore.properties` stays on the
+developer's machine.
 
-**Why:** One side: a debug key must never sign a release. The other: the developer's own machine
-points `keystore.properties` at the shared debug key, so the releases built there are signed with
-it (R302, the owner's choice).
+**Acceptance:** none: `keystore.properties` is git-ignored and stays on the developer's machine,
+so nothing in the repository can check which key it names.
 
-**Since:** 2026-12-12 · builder · own words
+**Not:** The debug key signing releases for good: its password is public, so the signature
+attests to nothing.
+
+**Since:** 2026-12-12 · owner · agreed rewording
 
 ### D-R300 · Release signing guard
 
@@ -5941,8 +5950,9 @@ Use `gradlew assembleDebug` when you just want something on a device.
 
 ### O-R302 · Release key on the developer's machine
 
-**Rule:** The developer's own machine points `keystore.properties` at the shared debug key, so
-release and debug APKs install over each other. That is wrong for anything distributed: the
+**Rule:** Until the shared release key of R299 exists, the developer's own machine points
+`keystore.properties` at the shared debug key, so release and debug APKs install over each other.
+That is wrong for anything distributed: the
 password is public, so the signature attests to nothing. Switching to a distinct key later forces
 a full uninstall on every device that has the app.
 
@@ -5950,12 +5960,12 @@ a full uninstall on every device that has the app.
 interchangeable on the device. The owner chose it knowing the cost and reaffirmed it on 2026-09-01
 (appendix A.1).
 
-**Evidence:** Not checked: which key a machine's `keystore.properties` names, since that file stays on the machine. R299 holds the open question this rule raises.
+**Evidence:** Not checked: which key a machine's `keystore.properties` names, since that file stays on the machine. R299 plans the key that replaces it.
 
 **Acceptance:** none: `keystore.properties` is git-ignored and stays on the developer's machine,
 so nothing in the repository can check which key it names.
 
-**Since:** 2026-09-01 · owner · migrated
+**Since:** 2026-12-12 · owner · agreed rewording
 
 ### D-R303 · R8 and the keep rules
 
@@ -5986,19 +5996,22 @@ holds exactly the rules in the table.
 
 ### D-R304 · App version
 
-**Rule:** `versionCode` and `versionName` in `app/build.gradle` are the app's only version; there is
-no second copy to keep in step. The Settings screen's Version row reads it back at runtime from
-`PackageInfo`: the installed package's `versionName`, or "?" if the package manager cannot answer.
-A release bumps both values in `app/build.gradle`, and `versionCode` never goes down.
+**Rule:** `versionCode` and `versionName` in `app/build.gradle` are the app's only version, with no
+second copy to keep in step; the Settings screen's Version row reads it back at runtime from
+`PackageInfo` (the installed package's `versionName`, or "?" if the package manager cannot answer).
+A release bumps both values in `app/build.gradle`, and `versionCode` never goes down. Each release
+is tagged `v<versionName>`, an annotated tag on the `main` commit the release build came from; if
+that tag already exists, the release needs a `versionName` and `versionCode` bump first.
 
 **Why:** Android refuses to install a lower `versionCode` over a higher one as an update.
 
 **Evidence:** `app/build.gradle` (`app/build.gradle:17-18`); `appVersion` (`SettingsPlatform.kt:74-76`) returns the installed package's `versionName`, and the row shows it (`SettingsScreen.kt:247`).
 
 **Acceptance:** `SettingsScreenTest` passes `everyRowShowsItsValue()`, whose Version row shows the
-version the platform reports; each release's `versionCode` is higher than the one before.
+version the platform reports; each release's `versionCode` is higher than the one before, and
+`git tag -n` shows an annotated `v<versionName>` tag on the `main` commit of each release.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · owner · agreed rewording
 
 ### D-R305 · Gradle daemon settings
 
@@ -6662,7 +6675,7 @@ same layout, with the bottom edge left to the inset as the rows below say.
 - R300 · Release signing guard: In a checkout with no `keystore.properties`, `./gradlew assembleRelease`, `./gradlew build` and `./gradlew packageRelease` each stop with the `GradleException`, while `./gradlew testDebugUnitTest` passes, as CI's test step shows.
 - R301 · Release keystore paths: With `storeFile=forgetmenot-release.keystore` and the keystore and `keystore.properties` both in `android/`, `./gradlew assembleRelease` signs `app-release.apk`; CI's release step does the same with its throwaway key.
 - R303 · R8 and the keep rules: CI's R8 release step passes on every pull request, and `app/proguard-rules.pro` holds exactly the rules in the table.
-- R304 · App version: `SettingsScreenTest` passes `everyRowShowsItsValue()`, whose Version row shows the version the platform reports; each release's `versionCode` is higher than the one before.
+- R304 · App version: `SettingsScreenTest` passes `everyRowShowsItsValue()`, whose Version row shows the version the platform reports; each release's `versionCode` is higher than the one before, and `git tag -n` shows an annotated `v<versionName>` tag on the `main` commit of each release.
 - R305 · Gradle daemon settings: `android/gradle.properties` does not turn on `org.gradle.parallel`, sets `org.gradle.caching=true`, and has `-Xmx2048m` in `org.gradle.jvmargs`.
 - R311 · Uninstalling: After an uninstall, every file the app wrote to the sync folder is still there.
 - R313 · The swap's leftovers: No code in the app writes a `.stignore`, and no listing in the app returns a `.tmp` or `.bak` name.
