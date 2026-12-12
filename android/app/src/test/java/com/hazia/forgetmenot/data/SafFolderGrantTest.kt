@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -69,6 +70,15 @@ class SafFolderGrantTest {
         folder.takeGrant(new).revert()
         assertEquals(old.toString(), prefs().getString("tree_uri", null))
         assertEquals(setOf(old), granted())
+    }
+
+    // Only the address stored before the pick counts as the folder the cache came from.
+    @Test fun aPickOfTheStoredAddressIsTheSameFolderAndAnyOtherIsNot() {
+        context.contentResolver.takePersistableUriPermission(old, rw)
+        prefs().edit().putString("tree_uri", old.toString()).commit()
+        assertTrue(folder.takeGrant(old).sameFolder)
+        assertFalse(folder.takeGrant(new).sameFolder)
+        assertFalse("with nothing stored before", SafFolder(context).also { prefs().edit().clear().commit() }.takeGrant(old).sameFolder)
     }
 
     @Test fun revertWithNoEarlierFolderForgetsThePick() {

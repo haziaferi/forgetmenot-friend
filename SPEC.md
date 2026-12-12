@@ -210,7 +210,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Rule:** A tag carries its own `cadenceDays`. Picking a tag on the add screen copies its cadence onto the form, and dropping it again leaves the cadence as it is. Deleting a tag removes it from every friend and leaves their cadence as it was; undoing the deletion puts the tag back on each of them.
 
-**Evidence:** `toggleTag()` (`AddForm.kt:127-130`); `deleteTag()` (`Records.kt:165-179`); `deleteTagUndoably()` (`ListSheets.kt:51-68`).
+**Evidence:** `toggleTag()` (`AddForm.kt:127-130`); `deleteTag()` (`Records.kt:167-181`); `deleteTagUndoably()` (`ListSheets.kt:51-68`).
 
 **Acceptance:** On a form with cadence 90, picking "Family" sets it to 30 and dropping "Family" leaves 30; deleting a tag two friends wear leaves both cadences unchanged, and its Undo puts the tag back on both.
 
@@ -228,7 +228,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 | "Close friends" | 14 days |
 | "Friends" | 60 days |
 
-**Evidence:** `DEFAULT_TAGS` (`Config.kt:78-82`); `seedIfEmpty()` (`Records.kt:209-221`).
+**Evidence:** `DEFAULT_TAGS` (`Config.kt:78-82`); `seedIfEmpty()` (`Records.kt:211-223`).
 
 **Acceptance:** A new, empty folder gets exactly these three tags; a folder whose tag index exists but lists no tags gets none.
 
@@ -238,7 +238,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Rule:** A group is its own record type, with `memberIds` and `events`. An event is a title, a date and a recurrence of `once`, `monthly` or `yearly`. Deleting a group leaves its members untouched.
 
-**Evidence:** `Group`, `Models.kt:115-121`; `EVENT_RECURRENCE`, `Config.kt:27-31`; `deleteGroup()` (`Records.kt:196-201`).
+**Evidence:** `Group`, `Models.kt:115-121`; `EVENT_RECURRENCE`, `Config.kt:27-31`; `deleteGroup()` (`Records.kt:198-203`).
 
 **Acceptance:** Deleting a group with two members leaves both members' records unchanged on disk.
 
@@ -248,7 +248,7 @@ forgetmenot was a Capacitor WebView app (JavaScript UI, Kotlin plugins) until ph
 
 **Rule:** Archiving hides a friend without deleting them: an archived friend stays in storage and is left out of every list, reminder and widget. Settings, "Archived friends", restores them or deletes them for good.
 
-**Evidence:** `activeFriends()` (`Records.kt:123-124`), which every list, reminder and widget reads; `ArchivedSheet()` (`ListSheets.kt:153-184`).
+**Evidence:** `activeFriends()` (`Records.kt:125-126`), which every list, reminder and widget reads; `ArchivedSheet()` (`ListSheets.kt:153-184`).
 
 **Acceptance:** An archived friend is in no home section, search result, widget or scheduled reminder, and is listed under "Archived friends" with restore and delete.
 
@@ -308,7 +308,7 @@ The files are overwritten in place, not added beside the old ones, and the app s
 | `reminders` preferences | the reminder plan and the reminders already shown; with no folder, the next reschedule while notifications are on clears the plan |
 | `cacheDir/shared/` | the last file handed to the share sheet, cleared at the next share |
 
-**Evidence:** `CachedStore.write()` (`CachedStore.kt:67-72`); `RECORD_DIRS` and `INDEX_FILES`, `StoragePaths.kt:21-32`; `avatarPath()` (`StoragePaths.kt:49`); the system folder picker, `pickContract()` (`SafFolder.kt:42`); the grant at `SafFolder.kt:83`; the backup name at `Backup.kt:71`; the lost copy at `Conflicts.kt:145`; the swap through `.tmp` and `.bak` at `SafFolder.kt:186-188`; the older group files at `CachedStore.kt:350`; the device state: the preference names, `DevicePrefs` (`DevicePrefs.kt:8-14`), opened at `SafFolder.kt:30-31`, `InstallTag.kt:14-15`, `PrefsOnboardingMemory` (`Onboarding.kt:123`), `widgetPrefs()` (`WidgetData.kt:149`), `ReminderScheduler.kt:162-169`, `prepareShareFile()` (`ShareIntents.kt:41-44`); the empty summary and plan, `WidgetPusher.kt:41` and `ReminderScheduler.kt:57`. `DeviceStateTest` holds the code to this table. Sections 2 and 3 hold the storage layer and conflict handling until they are migrated.
+**Evidence:** `CachedStore.write()` (`CachedStore.kt:70-78`); `RECORD_DIRS` and `INDEX_FILES`, `StoragePaths.kt:21-32`; `avatarPath()` (`StoragePaths.kt:49`); the system folder picker, `pickContract()` (`SafFolder.kt:42`); the grant at `SafFolder.kt:83`; the backup name at `Backup.kt:71`; the lost copy at `Conflicts.kt:145`; the swap through `.tmp` and `.bak` at `SafFolder.kt:186-188`; the older group files at `CachedStore.kt:401`; the device state: the preference names, `DevicePrefs` (`DevicePrefs.kt:8-14`), opened at `SafFolder.kt:30-31`, `InstallTag.kt:14-15`, `PrefsOnboardingMemory` (`Onboarding.kt:123`), `widgetPrefs()` (`WidgetData.kt:149`), `ReminderScheduler.kt:162-169`, `prepareShareFile()` (`ShareIntents.kt:41-44`); the empty summary and plan, `WidgetPusher.kt:41` and `ReminderScheduler.kt:57`. `DeviceStateTest` holds the code to this table. Sections 2 and 3 hold the storage layer and conflict handling until they are migrated.
 
 **Acceptance:** With a folder picked, saving a friend writes `friends/<id>.json` in it; with none picked, no record is written anywhere, including the app's private storage; `DeviceStateTest` passes, so every preferences file the code opens and every other local storage it uses is a row of the device table.
 
@@ -411,7 +411,7 @@ The JDK the Gradle daemon runs on is pinned to 21 by `gradle/gradle-daemon-jvm.p
 
 **Why:** Nothing is saved without a folder, so the user has to see that before entering anything they would lose.
 
-**Evidence:** The check, `HomeScreen.kt:200-209`; the banner, `HomeScreen.kt:302-304`; `folderSeen`, `HomeModel.kt:114-115`; the grant is read afresh by `refreshGrant()` (`CachedStore.kt:369`) through `folderGranted` (`HomeScreen.kt:122`).
+**Evidence:** The check, `HomeScreen.kt:200-209`; the banner, `HomeScreen.kt:302-304`; `folderSeen`, `HomeModel.kt:114-115`; the grant is read afresh by `refreshGrant()` (`CachedStore.kt:420`) through `folderGranted` (`HomeScreen.kt:122`).
 
 **Acceptance:** With no folder the banner shows and a tap on it opens the picker; once a folder is picked the banner goes; if the grant is then lost, the banner is back on the next resume.
 
@@ -440,8 +440,8 @@ older build.
 
 A **friend** is created by the add form's `save()` (`AddForm.kt:167`) or by
 `importContacts()` (`ContactsImportSheet.kt:54`), and every save goes through `saveFriend()`
-(`Records.kt:128`). A save never replaces the stored JSON outright: `mergeOver()`
-(`Records.kt:82`) lays the encoded model over the cached record, so a field this build does not
+(`Records.kt:130`). A save never replaces the stored JSON outright: `mergeOver()`
+(`Records.kt:84`) lays the encoded model over the cached record, so a field this build does not
 know (written by a newer one) keeps its value and its place in the file.
 
 | field | type | meaning |
@@ -456,7 +456,7 @@ know (written by a newer one) keeps its value and its place in the file.
 | `howWeMet` | string or `null` | free text from the add/edit form, shown on the detail screen |
 | `dates` | array of `{ id, label, dateISO, yearly }` | the friend's own dated entries (an interview, a move); each gets a reminder (section 4) |
 | `snoozedUntil` | `YYYY-MM-DD` or `null` | set by "Next week" on a nudge: holds the next check-in until that morning, leaves the cadence and the classification alone |
-| `archived` | boolean | drops the friend out of every list, widget and reminder (`activeFriends()`, `Records.kt:124`) |
+| `archived` | boolean | drops the friend out of every list, widget and reminder (`activeFriends()`, `Records.kt:126`) |
 | `phone` | string or `null` | free text, not normalised; `channelUrl()` (`MessageLinks.kt:11`) strips it to digits per channel |
 | `email` | string or `null` | |
 | `birthday` | `YYYY-MM-DD` or `null` | only month/day are used; a contact with no birth year is stored as `1900-MM-DD` (`birthdayToISO()`, `Text.kt:72`) |
@@ -466,11 +466,11 @@ know (written by a newer one) keeps its value and its place in the file.
 | `contacts` | array of `{ id, date, kind? }` | one entry per logged reach-out; `date` is a full ISO timestamp, `kind` an optional `call`, `meet` or `text`, left out of the file when unset |
 | `notes` | array of `{ id, date, text }` | free text; never affects classification |
 | `gifts` | array of `{ id, text, addedAt }` | gift ideas, added and removed on the detail screen (`addGift()`, `DetailActions.kt:37`) and named in the birthday reminder; `addedAt` is an ISO timestamp, and an epoch-ms number from an earlier native build is read as that instant (`JsIsoTimestampSerializer`, `Models.kt:163`) |
-| `createdAt` | epoch ms | stamped by `saveJson()` (`Records.kt:99-104`) on the first friend save that lacks it; the anchor for a never-logged friend's first nudge (section 4) |
-| `updatedAt` | epoch ms | stamped on every save (`Records.kt:103`); decides record conflicts (section 3) and labels their two sides |
+| `createdAt` | epoch ms | stamped by `saveJson()` (`Records.kt:101-106`) on the first friend save that lacks it; the anchor for a never-logged friend's first nudge (section 4) |
+| `updatedAt` | epoch ms | stamped on every save (`Records.kt:105`); decides record conflicts (section 3) and labels their two sides |
 
 A record that cannot be decoded at all (a non-numeric `updatedAt` from a foreign writer, say) is
-logged and read as absent by `decode()` (`Records.kt:67-76`), so it drops out of the lists rather
+logged and read as absent by `decode()` (`Records.kt:69-78`), so it drops out of the lists rather
 than failing them; its JSON stays in the cache and on disk untouched. Decoding is memoised per
 cached value, so an unchanged record is not decoded again on every recomposition.
 
@@ -498,23 +498,23 @@ on two devices at once follows the winning copy: `mergeFriendLogsJson()` (`Confl
 matches entries by id and does not compare their fields.
 
 A **tag** is `{ id, name, cadenceDays, updatedAt }` (`Tag`, `Models.kt:97`; saved by `saveTag()`,
-`Records.kt:158`). Picking one copies its `cadenceDays` onto the form once (`toggleTag()`,
+`Records.kt:160`). Picking one copies its `cadenceDays` onto the form once (`toggleTag()`,
 `AddForm.kt:126`); it does not bind them afterwards. Deleting a tag strips its id from every
-friend (`deleteTag()`, `Records.kt:166`), and a tag deleted while the add form is open is dropped
+friend (`deleteTag()`, `Records.kt:168`), and a tag deleted while the add form is open is dropped
 from the form's selection on save (`AddForm.kt:185`).
 
 A **group** is `{ id, name, memberIds, events, createdAt, updatedAt }` (`Group`, `Models.kt:116`);
 `createdAt` is set when the group is created (`GroupsScreen.kt:108`), not stamped by the save.
-`deleteFriend()` (`Records.kt:138`) removes the id from every group, so there are no dangling
+`deleteFriend()` (`Records.kt:140`) removes the id from every group, so there are no dangling
 members. `events` is an array of `{ id, title, dateISO, recurring }` with `recurring` one of
 `once | monthly | yearly` (`Recurring`, `Config.kt:20`), kept as a string so a value from a newer
 build round-trips.
 
-**Settings** is one object read through `getSettings()` (`Records.kt:114`), which decodes it over
+**Settings** is one object read through `getSettings()` (`Records.kt:116`), which decodes it over
 the defaults `{ skin: 'blue', mode: 'light', quietMode: false, smallHome: false }` (`Settings`,
 `Models.kt:127`). It also holds `onboarded`, a map of step key to `true` written when an
 onboarding card is dismissed (`finish()`, `Onboarding.kt:94-98`). `saveSettings()`
-(`Records.kt:116`) merges over the stored object like every other save. The device keeps its own
+(`Records.kt:118`) merges over the stored object like every other save. The device keeps its own
 copy of the seen steps in the app's preferences (`PrefsOnboardingMemory`, `Onboarding.kt:123`),
 since with no folder picked the settings write is lost at restart; a step counts as seen when
 either says so (`seen()`, `Onboarding.kt:102`).
@@ -530,7 +530,7 @@ matches before a trailing newline (`Text.kt:11-13`). The length and character-cl
 the point: an id is used verbatim both as a storage key and, through `keyToPath()`, as a path
 segment, so any id arriving from outside the app (backup import, conflict filenames, a directory
 listing, a deep link) must clear `isValidId()` before it is trusted. An index entry that fails it
-is dropped when the index is loaded (`CachedStore.kt:311`).
+is dropped when the index is loaded (`CachedStore.kt:361`).
 
 ### Keys, files and the cache
 
@@ -547,16 +547,16 @@ Everything else reads and writes through three synchronous calls:
 
 - `read(key)` (`CachedStore.kt:63`) — the cached value, or `null` when the key is absent;
   `key in store` (`CachedStore.kt:62`) is the presence test, distinct from a stored value.
-- `write(key, value)` (`CachedStore.kt:68`) — sets the key at once and queues the file write.
-- `remove(key)` (`CachedStore.kt:75`) — drops the key at once and queues the file delete.
+- `write(key, value)` (`CachedStore.kt:71`) — sets the key at once and queues the file write.
+- `remove(key)` (`CachedStore.kt:81`) — drops the key at once and queues the file delete.
 
 Every change bumps `revision` (`CachedStore.kt:46`), a `StateFlow` the screens observe to re-read
 what they show.
 
-The UI never waits on I/O, but writes are not unordered: the queue (`CachedStore.kt:109-119`) is
+The UI never waits on I/O, but writes are not unordered: the queue (`CachedStore.kt:117-127`) is
 one unlimited channel drained by a single coroutine, so every write and delete runs after the one
 before it, across all keys, and two quick saves of the same record cannot land on disk swapped.
-`flushWrites()` (`CachedStore.kt:121`) waits for everything queued so far; pull-to-refresh,
+`flushWrites()` (`CachedStore.kt:134`) waits for everything queued so far; pull-to-refresh,
 adopting a newly picked folder and the widget and notification actions call it, so they do not
 read back, or leave the process before, a write that has not landed. A failed write is logged,
 not surfaced; one that finds no folder is noted as unsaved instead (section 3). The queue
@@ -578,7 +578,7 @@ added to `RECORD_DIRS` rather than given its own branch, and to `RecordKind`
 The cache talks to the folder only through `FolderFs` (`FolderFs.kt:44-65`): `status`,
 `writeFile`, `readFile`, `readFiles`, `deleteFile` and `readdir`, on `/`-separated paths relative
 to the folder, failing with the codes in `FolderError` (`FolderFs.kt:11`). Every method blocks;
-`CachedStore` wraps each in `withContext(io)` (`CachedStore.kt:190-203`).
+`CachedStore` wraps each in `withContext(io)` (`CachedStore.kt:233-246`).
 
 - **The SAF folder (the app).** `AppContainer` builds one `SafFolder` per process and hands it to
   the store (`AppContainer.kt:35-36`). Files go into the Storage Access Framework tree the user
@@ -587,7 +587,7 @@ to the folder, failing with the codes in `FolderError` (`FolderFs.kt:11`). Every
   chosen — the first onboarding step — every folder call fails with `NO_FOLDER_SELECTED`: the
   cache is the whole store, a queued write fails unlogged and is noted as unsaved, and the starter tags are seeded
   into memory afresh on each launch. Picking a folder then copies the whole cache into it, or
-  loads the data it already holds (`adoptPickedFolder()`, `Records.kt:236`; section 3).
+  loads the data it already holds (`adoptPickedFolder()`, `Records.kt:239`; section 3).
 - **The test folders (JVM).** `FakeFolder` (`FakeFolder.kt:10`) keeps files in a map, follows the
   same contract and error codes, and can inject read faults or a vanished root; `FileFolder`
   (`FileFolder.kt:14`) is a real directory, written through a `.tmp` and a rename. The unit tests
@@ -599,43 +599,43 @@ to the folder, failing with the codes in `FolderError` (`FolderFs.kt:11`). Every
 
 ### Loading, and what counts as absent
 
-`load()` (`CachedStore.kt:299`) runs once per process in `start()` (`SyncSession.kt:61`), which
+`load()` (`CachedStore.kt:347`) runs once per process in `start()` (`SyncSession.kt:63`), which
 `AppContainer.started` launches (`AppContainer.kt:53-60`) and the first render awaits, behind the
 splash on API 31+ (`MainActivity.kt:53-55`). It runs again on pull-to-refresh, after
-`flushWrites()` (`refreshFromDisk()`, `SyncSession.kt:75-78`), and when a picked folder already
+`flushWrites()` (`refreshFromDisk()`, `SyncSession.kt:77-80`), and when a picked folder already
 holds data. It reads the three index files and settings, then reads every record by exact name
-from its index in one batch: `fsReadMany()` (`CachedStore.kt:199`) sends up to `READ_BATCH = 100`
-paths (`CachedStore.kt:373`) per `readFiles()` call, which lists each directory once per call
+from its index in one batch: `fsReadMany()` (`CachedStore.kt:242`) sends up to `READ_BATCH = 100`
+paths (`CachedStore.kt:424`) per `readFiles()` call, which lists each directory once per call
 rather than once per record (`SafFolder.kt:258-262`; section 6 has the measurements). Avatars are
 a second batch, because they are sibling files rather than records.
 
 The rule that keeps a failed read from becoming data loss is in `readFileStrict()`
-(`CachedStore.kt:266-272`): only `NOT_FOUND` (or `NO_FOLDER_SELECTED`) is absent. A read that
+(`CachedStore.kt:314-320`): only `NOT_FOUND` (or `NO_FOLDER_SELECTED`) is absent. A read that
 fails any other way, or a file that does not parse, throws. That distinction matters because
 absence is acted on: an absent tag index means "never set up", and `seedIfEmpty()`
-(`Records.kt:214-221`) seeds the starter tags only then — not for `[]`, which means the user
+(`Records.kt:216-223`) seeds the starter tags only then — not for `[]`, which means the user
 deleted every tag. Mistaking an unreadable index for an absent one is how an empty index gets
 written over a real one. So an index that exists but cannot be read is rebuilt from its directory
-listing (`listRecordIds()`, `CachedStore.kt:275`) and written back (`hydrateIndex()`,
-`CachedStore.kt:303-309`); if the listing fails too, the load throws. `seedIfEmpty()` never
+listing (`listRecordIds()`, `CachedStore.kt:323`) and written back (`hydrateIndex()`,
+`CachedStore.kt:352-358`); if the listing fails too, the load throws. `seedIfEmpty()` never
 touches the friend index at all — writing `[]` there would replace a real index whose read had
 failed.
 
-When the cold-start load throws, `start()` calls `blockWrites()` (`SyncSession.kt:62-66`) and
+When the cold-start load throws, `start()` calls `blockWrites()` (`SyncSession.kt:64-68`) and
 the session becomes read-only (invariant I6): `readOnly` (`CachedStore.kt:55`) makes
-`persistKey()` and `deleteKey()` return before touching the folder (`CachedStore.kt:217`,
-`CachedStore.kt:243`). Edits still reach the cache, so the screen reflects them, but none is
+`persistKey()` and `deleteKey()` return before touching the folder (`CachedStore.kt:260`,
+`CachedStore.kt:286`). Edits still reach the cache, so the screen reflects them, but none is
 saved; each is noted as unsaved instead, so a folder with data picked in the same session brings
 it over (section 3). Writing from a half-loaded cache would overwrite good files with partial
 ones. Everything
 else that writes or rebuilds from the cache stands down with it:
 
-- seeding (`Records.kt:215`), and `start()` returns before the widget push and the reminder pass
-  (`SyncSession.kt:68`);
+- seeding (`Records.kt:217`), and `start()` returns before the widget push and the reminder pass
+  (`SyncSession.kt:70`);
 - the conflict scan: it is not launched (`AppContainer.kt:57`), finds nothing if called
   (`check()`, `Conflicts.kt:100-101`), and a resolution writes nothing (`Conflicts.kt:206`);
-- pull-to-refresh, which returns `Skipped` without reading (`SyncSession.kt:76`);
-- the widget push and the reminder scheduler, gated both in `Records` (`Records.kt:53-54`) and on
+- pull-to-refresh, which returns `Skipped` without reading (`SyncSession.kt:78`);
+- the widget push and the reminder scheduler, gated both in `Records` (`Records.kt:55-56`) and on
   their own (`WidgetPusher.kt:39`; `rescheduleReminders()`, `ReminderScheduler.kt:49-53`), since a
   theme change or a stale-widget refresh calls them too: the widgets keep the last good summary,
   and the schedule, which every pass cancels and rebuilds, keeps the reminders of friends that
@@ -652,16 +652,16 @@ saved until the app restarts. Tap to choose it again." in place of the choose-a-
 (`HomeScreen.kt:300-301`). The session stays read-only until the process ends or a folder that
 already holds data is picked and loads cleanly: `adoptPickedFolder()` clears the cache, lifts the
 block and loads, and if that load fails puts the cache and the block back as they were
-(`Records.kt:249-257`). Picking an
+(`Records.kt:253-261`); a failure after the load makes it read-only again (section 3). Picking an
 empty folder from a read-only session is refused, since copying a partial cache would seed it with
-gaps (`Records.kt:240-241`); the grant goes back to the previous folder and the toast reads
+gaps (`Records.kt:243-244`); the grant goes back to the previous folder and the toast reads
 "Couldn’t read your data — changes won’t be saved until the app restarts" (`SettingsActions.kt:83`).
 A pull-to-refresh whose load fails is different: it toasts "Couldn’t read the sync folder — try
 again in a moment" (`HomeScreen.kt:283-284`) and does not make the session read-only.
 
 An index id whose record file is missing (deleted elsewhere, not synced yet) leaves no key in
-the cache rather than a `null` (`putRecord()`, `CachedStore.kt:342`): a stored `null` was
-exported into every later backup and made it unimportable. `listFriends()` (`Records.kt:120`),
+the cache rather than a `null` (`putRecord()`, `CachedStore.kt:393`): a stored `null` was
+exported into every later backup and made it unimportable. `listFriends()` (`Records.kt:122`),
 `listTags()` and `listGroups()` already map ids to records and drop the gaps.
 
 **A picked folder that is gone is a failure, not an absence.** A folder that was picked and is
@@ -681,8 +681,8 @@ the way back. Tested with `rootGone` (`FakeFolder.kt:32`) in `MissingFolderTest`
 (`MissingFolderTest.kt:44-77`).
 
 Groups predate the `groups/` directory and used to sit loose in the root, so the group index also
-tries `fm_group_index.json` (`CachedStore.kt:320`), and records not found in `groups/` are looked
-for at their old root names, `fm_group_<id>.json` (`CachedStore.kt:348-352`); the next save
+tries `fm_group_index.json` (`CachedStore.kt:374`), and records not found in `groups/` are looked
+for at their old root names, `fm_group_<id>.json` (`CachedStore.kt:399-403`); the next save
 writes them under `groups/`, and the old root file is left where it was.
 
 ### Avatar indirection
@@ -694,20 +694,20 @@ photo never sits in memory at full size. A picked photo and a contact's photo bo
 (`pickContact()`, `DeviceIntegrations.kt:57-65`), since contact photos can be full-size. In memory
 the field is always a data URI. On disk it is not.
 
-`persistKey()` (`CachedStore.kt:216-239`) intercepts any friend write whose `avatar` starts with
+`persistKey()` (`CachedStore.kt:259-282`) intercepts any friend write whose `avatar` starts with
 `data:image`, writes the base64 payload to `avatars/<id>.b64` (`avatarPath()`,
 `StoragePaths.kt:49`), and stores the marker `file:avatars/<id>.b64` in the JSON instead. The
 reason is sync behaviour: a ~10 KB base64 blob inside a record means every note edit rewrites the
 image too, and every conflict copy duplicates it; a sibling file changes only when the photo does.
 An `avatar` written as `null` deletes the `.b64` so a cleared photo stops syncing, and
-`deleteKey()` (`CachedStore.kt:242-251`) does the same when the friend goes.
+`deleteKey()` (`CachedStore.kt:285-299`) does the same when the friend goes.
 
-`hydrateAvatar(f, preread)` (`CachedStore.kt:284-291`) turns the marker back into
+`hydrateAvatar(f, preread)` (`CachedStore.kt:332-339`) turns the marker back into
 `data:image/jpeg;base64,…`, or `null` if the sidecar is unreadable; `preread` is an optional
 path-to-contents map so the cold-start load can hydrate a whole index from one batch. It is the
 only decoder of the marker, and **every path that pulls a friend record off disk into the cache
 must call it** — a path that does not renders a broken image in the avatar ring. There are four,
-and all four do: the load (`CachedStore.kt:343`), adopting a conflict copy
+and all four do: the load (`CachedStore.kt:394`), adopting a conflict copy
 (`Conflicts.kt:109-111`), records brought in by an index merge (`Conflicts.kt:195`), and
 `resolve()` (`Conflicts.kt:205-216`), the last three through `hydrate()` (`Conflicts.kt:91-92`). The
 conflict paths write the *unhydrated* record to disk and hydrate only the cached copy, so the
@@ -835,24 +835,24 @@ Four things about that grant matter for maintenance:
   persistable *write* on (read-only cloud and network providers, some OEM ones), and
   `takePersistableUriPermission` throws `SecurityException`. It is caught and turned into a
   `FolderException` with code `PERMISSION_NOT_PERSISTED` (`SafFolder.kt:82-86`); a cancelled pick
-  (a `null` URI) is `PICKER_CANCELLED` (`SafFolder.kt:80`). `adoptPick()` (`SyncSession.kt:118`)
+  (a `null` URI) is `PICKER_CANCELLED` (`SafFolder.kt:80`). `adoptPick()` (`SyncSession.kt:122`)
   turns either into `PickResult.NotChosen`, and nothing about the current folder changes.
 - **A grant is provisional until the folder is adopted.** `takeGrant()` returns a `PendingGrant`
   (`FolderFs.kt:36-42`): the new URI is already stored, so adoption reads and writes the new folder,
   but the previous folder keeps its grant. If adoption fails, `revert` (`SafFolder.kt:93-98`)
-  stores the previous URI again and releases the new grant (`SyncSession.kt:138-142`). Left on the
+  stores the previous URI again and releases the new grant (`SyncSession.kt:145-149`). Left on the
   new folder with the old folder's cache, the next edit would write that cache's index over the new
   folder's.
 - **Old grants are released.** Only once adoption worked does `keep` run `releaseTreeGrants()`
-  (`SafFolder.kt:102`), which releases every other persisted tree grant (`SyncSession.kt:144`):
+  (`SafFolder.kt:102`), which releases every other persisted tree grant (`SyncSession.kt:151`):
   only one folder is ever used, and the number of persisted grants an app may hold is capped.
 - **The grant is re-derived on every call, never cached.** `currentRoot()` (`SafFolder.kt:54`)
   reads the stored URI and checks it is still in `persistedUriPermissions` as a write grant,
   returning null otherwise; every file method then throws `NO_FOLDER_SELECTED`
   (`SafFolder.kt:65-66`). A grant can die mid-session — a reinstall, the system reclaiming grants —
   and the store absorbs that: queued writes and deletes are noted as unsaved rather than logged
-  (`persistKey()`, `CachedStore.kt:216-239`; `deleteKey()`, `CachedStore.kt:242-251`) and are
-  brought over when a folder is picked again (below); `readFileJson()` (`CachedStore.kt:258`)
+  (`persistKey()`, `CachedStore.kt:259-282`; `deleteKey()`, `CachedStore.kt:285-299`) and are
+  brought over when a folder is picked again (below); `readFileJson()` (`CachedStore.kt:306`)
   reads as null; the conflict scan's `scanDir()` (`Conflicts.kt:88`) returns an empty list; and
   the Settings row reads "Not set — tap to choose" the next time it is shown
   (`SettingsScreen.kt:220-221`). The app keeps working from the in-memory cache for the session
@@ -866,55 +866,76 @@ Four things about that grant matter for maintenance:
 The picker's result is reported in one place, `SettingsActions.adoptPick()`
 (`SettingsActions.kt:78`), which toasts "No folder chosen" for a refused or cancelled pick
 (`SettingsActions.kt:81`). On success the app does not simply start writing: `adoptPickedFolder()`
-(`Records.kt:236`) first waits for in-flight writes, then asks whether the folder already holds
+(`Records.kt:239`) first waits for in-flight writes, then asks whether the folder already holds
 forgetmenot data (either index file present). A folder with data — a reinstall, a second device,
 the same folder picked again after its grant was lost — is loaded: the cache is cleared and
 reloaded from it, read-only is lifted, and anything created in memory before the pick that the
 folder lacks is added on top, except the starter tags, since the folder has its own
-(`seededTagIds`, `Records.kt:207`). When the folder picked is the one the cache came from, at
+(`seededTagIds`, `Records.kt:209`). When the folder picked is the one the cache came from, at
 the same address (`sameFolder`, set by `takeGrant()` at `SafFolder.kt:91`), a record it lacks
 that was not changed here was deleted on another device, and stays deleted: only records
-changed or created here are added (`Records.kt:279-284`). A folder moved or renamed has another
-address, and gets everything, as any other folder does.
+changed or created here are added (`Records.kt:300-306`). A record added to an index the
+folder did not get counts as created here even when its own file landed (`Records.kt:288-293`);
+one whose only change here is a delete taking a tag or a member out of it does not, since that
+change was not made to it (`onlyTrimmed()`, `Records.kt:376-383`). A folder moved or renamed
+has another address, and gets everything, as any other folder does.
 
 **Changes the folder did not get are brought over its copies.** A write or delete the folder does
 not get, because no folder is granted, the folder refuses it or the session is read-only, is
-noted in memory (`noteUnsaved()`, `CachedStore.kt:148-150`; called at `CachedStore.kt:217`,
-`CachedStore.kt:236-237` and `CachedStore.kt:243`), with the `updatedAt` of the version the
-folder last got from this device. After the load, a record changed here goes on top of the
-folder's copy when that copy still carries that stamp; when it changed elsewhere since, it is
+noted in memory (`noteUnsaved()`, `CachedStore.kt:170-173`; called at `CachedStore.kt:260`,
+`CachedStore.kt:279-280`, `CachedStore.kt:286-288` and `CachedStore.kt:296-297`), with the
+`updatedAt` of the version the folder last got from this device, and that version itself. After
+the load, a record changed here goes on top of the folder's copy when that copy still carries
+that stamp; when it changed elsewhere since, it is
 settled as the conflict scan settles a conflict (section 3): the later `updatedAt` wins, the
 other is kept beside it as `<id>.lost-<updatedAt>.json` (its photo as
 `avatars/<id>.lost-<updatedAt>.b64`), and a friend keeps both sides' logs (`catchUp()`,
-`Records.kt:357-368`). A record deleted here is deleted from the folder too, unless the folder's
+`Records.kt:414-425`). A record deleted here is deleted from the folder too, unless the folder's
 copy changed since; then it stays, and so does its place in groups (a friend) or on friends (a
-tag), which the delete had taken out here (`Records.kt:266-298`). Settings changed here win over
+tag), which the delete had taken out here (`Records.kt:281-320`). Settings changed here win over
 the folder's; settings first written before any folder was read, such as a first run's onboarding
 steps, are carried over only if the folder has none, so a reinstall keeps its own
-(`Records.kt:260-264`). The notes live as long as the cache, so a change the folder did not get
+(`Records.kt:275-279`). The notes live as long as the cache, so a change the folder did not get
 is still lost if the process ends before a pick. An empty folder receives everything currently
 in memory, unless the session is read-only: its cache is partial, and copying it would seed the
-new folder with gaps (`Records.kt:240-241`). If the folder cannot be read, the grant is reverted,
+new folder with gaps (`Records.kt:243-244`). If the folder cannot be read, the grant is reverted,
 and a load that fails puts back the cache, the changes waiting in it and the read-only state as
-they were (`Records.kt:253-257`): the cache belongs to the folder the grant went back to. The
+they were (`Records.kt:257-261`): the cache belongs to the folder the grant went back to. The
 toast says "Couldn't read that folder — nothing was written to it", or, when the session was
 read-only already, "Couldn't read your data — changes won't be saved until the app restarts"
-(`SettingsActions.kt:82-84`). Widgets and reminders are re-pushed only after a successful
-adoption, so a failed one leaves them with what they had (`SyncSession.kt:127-130`).
+(`SettingsActions.kt:82-84`). A failure after the load (a malformed record, say) cannot put the
+cache back the same way, since the adoption has started settling it with the new folder's data,
+and the grant goes back to the old folder: the session becomes read-only instead, so neither
+folder gets that cache (`Records.kt:262-264`).
 
 **Writes made while a folder is adopted are held.** From before the grant changes until the
 adoption is over, the cache is the old folder's, then empty, then the new folder's: a write
 queued then would reach the new folder with an index built from the wrong cache, and a value set
 in the cache could be loaded over. So `adoptPick()` first holds writes and lets the queue drain,
-so what was queued lands in the folder it was made for (`SyncSession.kt:118-132`). Every write
+so what was queued lands in the folder it was made for (`SyncSession.kt:122-137`). Every write
 and delete made meanwhile, from the screen, a notification action or the adoption itself,
-changes the cache only and is held with the `updatedAt` of the version it was made against
-(`holdWrites()`, `CachedStore.kt:170`; `hold()`, `CachedStore.kt:181-186`). Once it is over,
-adopted, failed or no folder chosen, `replayHeld()` (`Records.kt:309-326`) settles each against
-what the cache then holds: a record goes on top when the copy there still carries that stamp, or
-is settled as above when it does not; a delete goes through unless that copy changed; an index
-is written as it now stands; and settings are written as held. The adoption's own writes are
-what the cache holds by then, so they are simply written.
+changes the cache only and is held with the version it was made against and its `updatedAt`
+(`holdWrites()`, `CachedStore.kt:200-204`; `hold()`, `CachedStore.kt:220-229`); whether a
+write is held or queued is decided under the cache's lock, so one from another thread cannot
+slip into the folder after the grant changed (`CachedStore.kt:67-87`). The load reads the
+records the folder's indexes list, not the cache's, which a held delete may have changed
+meanwhile (`CachedStore.kt:369-374`). Once it is over, adopted, failed or no folder chosen,
+`replayHeld()` (`Records.kt:333-369`) settles each against what the cache then holds: a
+record goes on top when the copy there still carries that stamp, or is settled as above when it
+does not; one the cache lacks is added, unless a delete's trim is all that changed it; an index
+is written as it now stands; and settings are written as held. Deletes go last, so their edits
+to other records are settled first: a delete goes through unless that copy changed since, and
+then the record stays, with its places in groups and on friends put back. The adoption's own
+writes are what the cache holds by then, so they are simply written.
+
+`flushWrites()` waits for a hold to end and its writes to be settled
+(`CachedStore.kt:134-137`), so a notification action that saves and flushes before its process
+may end has its change on disk, not held. Widgets and reminders are not pushed while a folder is
+adopted (`Records.kt:53-56`), since the cache is half loaded; once the adoption is over,
+whatever its outcome, they are pushed from what the cache holds (`SyncSession.kt:132-134`).
+One pick runs at a time, and once started it is not cancelled when the screen that started it
+goes: stopped halfway, it would leave the new folder's cache on the old folder's grant
+(`SyncSession.kt:122-123`, `SyncSession.kt:139`).
 
 ### What a conflict looks like on disk
 
@@ -997,12 +1018,12 @@ up unread — the exact failure this code exists to prevent.
 
 A record changed without the user changes the same derived surfaces a user-resolved one does, so
 the scan returns the set of kinds it touched (`ScanResult`, `Conflicts.kt:46-52`) and `runScan()`
-(`SyncSession.kt:88`) hands it to one per-kind rule, `applyTouched()` (`Records.kt:57-60`): a friend
+(`SyncSession.kt:90`) hands it to one per-kind rule, `applyTouched()` (`Records.kt:59-62`): a friend
 re-pushes the widgets and the reminders, a group only the reminders, a tag neither.
 
 ### Resolving a record conflict
 
-`SyncSession.pendingConflicts` (`SyncSession.kt:49`) drives three surfaces: the home banner ("N
+`SyncSession.pendingConflicts` (`SyncSession.kt:51`) drives three surfaces: the home banner ("N
 sync conflicts found — tap to resolve", `HomeScreen.kt:305-307`), the Settings row
 (`SettingsScreen.kt:224-229`) and the resolution sheet, `SyncConflictsSheet()`
 (`ConflictsSheet.kt:71`). Each card offers "Keep this version" and "Keep the synced-in version",
@@ -1015,7 +1036,7 @@ before anything is discarded (`ConflictsSheet.kt:101`).
 Before keeping the canonical side it re-reads the file and compares (`Conflicts.kt:208-209`); if it
 changed, the user edited that record after the banner appeared, and honouring the snapshot would
 discard that edit. It returns `false` without writing; `SyncSession.resolve()`
-(`SyncSession.kt:103-107`) then re-runs the scan, and the sheet toasts "This entry changed since the
+(`SyncSession.kt:105-109`) then re-runs the scan, and the sheet toasts "This entry changed since the
 conflict was found — resolve it again to be safe". Otherwise the winner is written and hydrated,
 the conflict file deleted, and the per-kind rule applied (`Conflicts.kt:215-218`); the session
 drops the item from the pending list. A read-only session resolves nothing (`Conflicts.kt:206`),
@@ -1035,7 +1056,7 @@ outcome (`lastScan`, which home turns into the auto-resolved toast once per scan
 `HomeScreen.kt:212-217`) and applies the touched kinds. It runs at cold start, in the background
 after the load so the first frame does not wait for its directory listings, and not at all when the
 load left the session read-only (`started`, `AppContainer.kt:53-59`); from `refreshFromDisk()`
-(`SyncSession.kt:75`); and after a stale resolution. It deliberately does **not** run on resume: a
+(`SyncSession.kt:77`); and after a stale resolution. It deliberately does **not** run on resume: a
 folder scan plus re-reading every record is real I/O, paid for a scenario — another device having
 synced changes in while this one was backgrounded — that is often not even true.
 `MainActivity.onResume()` (`MainActivity.kt:114-123`) does only the cheap work (reminders and
@@ -1374,14 +1395,14 @@ restricts that permission, but this app is sideloaded (section 8, "Signing").
 ### When rescheduling runs
 
 The rebuild is cheap and idempotent, so it is called liberally: from the cold start
-(`SyncSession.start()`, `SyncSession.kt:61`); from every `saveFriend`/`saveGroup` that does not pass
+(`SyncSession.start()`, `SyncSession.kt:63`); from every `saveFriend`/`saveGroup` that does not pass
 `skipSync`; on friend, group and (when it touched a friend) tag deletion; after adopting a picked
 sync folder, a contacts import, a backup import, or a conflict resolution or scan that changed a
-friend or group (`applyTouched()`, `Records.kt:57-60`); on the quiet-mode toggle; on a notification
-grant; on pull-to-refresh (`refreshFromDisk()`, `SyncSession.kt:75`); after a nudge's button or a
+friend or group (`applyTouched()`, `Records.kt:59-62`); on the quiet-mode toggle; on a notification
+grant; on pull-to-refresh (`refreshFromDisk()`, `SyncSession.kt:77`); after a nudge's button or a
 widget tick; from the nightly heartbeat and `BootReceiver`; and on every resume
 (`MainActivity.onResume()`, `MainActivity.kt:114-122`). Every path goes through
-`Records.rescheduleReminders()` (`Records.kt:54`), which stands down in a read-only session (I6).
+`Records.rescheduleReminders()` (`Records.kt:56`), which stands down in a read-only session (I6).
 The resume case is load-bearing: the Notifications and Exact reminders rows open Settings screens
 and return long before the user has toggled anything, so a grant only lands when they come back.
 The exact-alarm grant is also announced by broadcast (above); the notification grant is not.
@@ -1389,7 +1410,7 @@ Bulk callers pass `skipSync = true` and pay once at the end rather than running 
 as ten full passes: the group member picker (paid when the sheet closes,
 `GroupDetailScreen.kt:175-180`), `deleteFriend` and `deleteTag`, contacts import
 (`importContacts()`, `ContactsImportSheet.kt:54-63`), "Next week" on a grouped nudge, and adopting a
-picked folder (`adoptPickedFolder()`, `Records.kt:236`).
+picked folder (`adoptPickedFolder()`, `Records.kt:239`).
 
 If planning or arming throws, the failure is logged and emitted on `failures`
 (`ReminderScheduler.kt:42`), and the activity toasts "Reminders couldn't be scheduled — check
@@ -1653,7 +1674,7 @@ is being created.
 
 **Failures carry a code where the caller branches on them, and a toast everywhere else.** The
 sync folder throws `FolderException` with one of the `FolderError` codes (`FolderFs.kt:11-27`);
-`readFileStrict()` (`CachedStore.kt:266`) treats only `NOT_FOUND` and `NO_FOLDER_SELECTED` as
+`readFileStrict()` (`CachedStore.kt:314`) treats only `NOT_FOUND` and `NO_FOLDER_SELECTED` as
 absent and rethrows everything else, and that test is what separates "absent" from "failed" in
 section 2. The device integrations have no caller that branches: each one toasts its own failure
 and returns null or false, so the screen has nothing to apply (`DeviceIntegrations.kt:22-27`).
@@ -1668,12 +1689,12 @@ access. Section 3 covers the picker (`pickContract()`, `SafFolder.kt:42`), the l
 
 | Method | Arguments | Returns | Throws | Called from |
 | --- | --- | --- | --- | --- |
-| `status()` | none | `FolderStatus(granted, name)` | nothing — always answers | `fsStatus()` (`CachedStore.kt:196`) |
+| `status()` | none | `FolderStatus(granted, name)` | nothing — always answers | `fsStatus()` (`CachedStore.kt:239`) |
 | `writeFile()` | `path` (`/`-separated, relative to the root), `data` (written UTF-8) | nothing | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE`, `MISSING_PATH`, `WRITE_FAILED` | `CachedStore` |
-| `readFile()` | `path` | the text | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE`, `MISSING_PATH`, `NOT_FOUND`, `READ_FAILED` | `readFileStrict()` (`CachedStore.kt:266`), `readFileJson()` (`CachedStore.kt:258`) |
-| `readFiles()` | `paths` | `Map<path, text>` — absent and unreadable paths are omitted, not reported | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE` | `fsReadMany()` (`CachedStore.kt:199`) |
+| `readFile()` | `path` | the text | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE`, `MISSING_PATH`, `NOT_FOUND`, `READ_FAILED` | `readFileStrict()` (`CachedStore.kt:314`), `readFileJson()` (`CachedStore.kt:306`) |
+| `readFiles()` | `paths` | `Map<path, text>` — absent and unreadable paths are omitted, not reported | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE` | `fsReadMany()` (`CachedStore.kt:242`) |
 | `deleteFile()` | `path` | nothing | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE` | `CachedStore` |
-| `readdir()` | `path` (default `""`, the root) | bare names | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE` | `fsReaddir()` (`CachedStore.kt:195`), `listRecordIds()` (`CachedStore.kt:275`) |
+| `readdir()` | `path` (default `""`, the root) | bare names | `NO_FOLDER_SELECTED`, `FOLDER_UNAVAILABLE` | `fsReaddir()` (`CachedStore.kt:238`), `listRecordIds()` (`CachedStore.kt:323`) |
 
 Every method blocks; `CachedStore` runs them one at a time on a one-thread view of
 `Dispatchers.IO` (`CachedStore.kt:33-40`).
@@ -1696,7 +1717,7 @@ per-record layout exists to avoid. At a few dozen friends the load is a fraction
 The listing is deliberately **call-scoped**, built and dropped within one `readFiles()` call: the
 folder is written by another app while forgetmenot runs, and a longer-lived listing would be a
 window for reading a directory that has since changed — the risk `currentRoot()` refuses by
-re-deriving the grant on every call. `fsReadMany()` chunks at `READ_BATCH` (`CachedStore.kt:373`),
+re-deriving the grant on every call. `fsReadMany()` chunks at `READ_BATCH` (`CachedStore.kt:424`),
 100 paths, so one call's memory stays bounded; 500 avatar sidecars at ~10 KB would be 5 MB of text
 held at once.
 
@@ -2634,11 +2655,11 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 - **No network, so no server-side anything** — no cloud backup, account sync, crash reporting,
   analytics, remote fonts or update checks, ever. Backup is a file in the user's own folder.
 - **Nothing is saved until a folder is picked.** Until then every write fails harmlessly and
-  quietly (no error is logged for it, `CachedStore.kt:236`), the
-  starter tags are seeded afresh on each launch (`seedIfEmpty()`, `Records.kt:214-221`), backup
+  quietly (no error is logged for it, `CachedStore.kt:279`), the
+  starter tags are seeded afresh on each launch (`seedIfEmpty()`, `Records.kt:216-223`), backup
   export refuses (`Backup.kt:68`), and the widgets' summary and the reminder plan are written
   empty (`WidgetPusher.kt:41`, `ReminderScheduler.kt:57`), which also clears what a folder whose
-  grant was revoked left behind. Both read `hasGrant` (`CachedStore.kt:366`), checked off the
+  grant was revoked left behind. Both read `hasGrant` (`CachedStore.kt:417`), checked off the
   main thread at each load and set by every write, not the folder's provider. Only which
   onboarding steps were seen is kept in the app's own preferences, which is not the user's data. The upside:
   uninstalling the app does not delete the data, because it was never in app-private storage.
@@ -2648,11 +2669,11 @@ are static images, drawn once, and a placed widget switches to the app's skin at
 - **A record deleted on another device while this one had no folder comes back** when the
   folder is picked again under another address: moved, renamed, or reached through another
   provider. Picked at the same address, it stays deleted (section 3); at another, adoption adds
-  every record in memory that the folder lacks (`Records.kt:279-284`), since only the address
+  every record in memory that the folder lacks (`Records.kt:300-306`), since only the address
   tells the folder the cache came from apart from a new one. Telling a moved folder apart too
   would need the folder to carry an identity of its own, a file the owner chose not to add.
 - **An unreadable or vanished sync folder makes the session read-only** until restart
-  (`start()`, `SyncSession.kt:61-72`; `writesBlocked`, `CachedStore.kt:56`; section 2): the user
+  (`start()`, `SyncSession.kt:63-74`; `writesBlocked`, `CachedStore.kt:56`; section 2): the user
   can look but not save. That is the price of never writing a half-loaded cache over good files.
 - **The installed app lists a network permission anyway** (`ACCESS_NETWORK_STATE`, via
   WorkManager under Glance), and it cannot be stripped without breaking widget refresh
@@ -2667,7 +2688,7 @@ are static images, drawn once, and a placed widget switches to the app's skin at
   leaves a few milliseconds in which `<name>` is absent; a Syncthing scan that lands there sees a
   delete followed by a re-create, which the next scan undoes.
 - **The swap's leftovers sync too.** `<name>.tmp` and `<name>.bak` exist only during a write or
-  after a crash, and no listing in the app matches them (`.json` only, `CachedStore.kt:276`, and
+  after a crash, and no listing in the app matches them (`.json` only, `CachedStore.kt:324`, and
   `.json`/`.b64` for conflict copies), but Syncthing carries them like any other file. A
   `.stignore` with `*.tmp` and `*.bak` in the sync folder keeps them local; the app does not write
   one.

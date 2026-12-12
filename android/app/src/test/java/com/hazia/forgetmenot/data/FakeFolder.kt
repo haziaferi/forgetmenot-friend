@@ -63,9 +63,13 @@ class FakeFolder : FolderFs {
         return out
     }
 
+    /** Runs before each delete; throw from it to make the folder refuse one. */
+    @Volatile var beforeDelete: (String) -> Unit = {}
+
     override fun deleteFile(path: String) {
         calls += "delete" to path
         requirePicked()
+        beforeDelete(path)
         disk.remove(path)
     }
 
