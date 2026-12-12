@@ -7,8 +7,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-// Port of www/js/storage/conflicts.js (SPEC §3 "What a conflict looks like on disk", "Four
-// treatment classes", "Resolving a record conflict").
+// Port of www/js/storage/conflicts.js (SPEC:R97, R98, R101,
+// R102, R103).
 //
 // Every read goes by known name, so a Syncthing conflict copy
 // ("<name>.sync-conflict-<date>-<time>-<device>.<ext>") is invisible unless scanned for. This
@@ -96,7 +96,7 @@ class Conflicts(private val store: CachedStore, private val records: Records) {
         if (ids.none { it.str() == id }) store.write(kind.indexKey, JsonArray(ids + JsonPrimitive(id)))
     }
 
-    /** Runs the whole scan. A read-only session (I6) writes nothing, so it scans nothing. */
+    /** Runs the whole scan. A read-only session (SPEC:R109) writes nothing, so it scans nothing. */
     suspend fun check(): ScanResult {
         if (store.writesBlocked) return ScanResult(emptyList(), 0, 0, emptySet())
         val pending = ArrayList<PendingConflict>()

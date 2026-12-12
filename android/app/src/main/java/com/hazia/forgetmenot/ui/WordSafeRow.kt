@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.Dp
 
 /**
  * Buttons side by side, sharing the width by [weights], or stacked full width once any one's
- * longest word would not fit its share (SPEC §7 "font scale"). A narrow button in a row breaks a
+ * longest word would not fit its share (SPEC:R278). A narrow button in a row breaks a
  * long label mid-word at large font sizes ("Plan somethin / g"); stacking keeps every word
  * whole. Side by side, all take the tallest one's height, as a Row of weighted buttons did.
  */

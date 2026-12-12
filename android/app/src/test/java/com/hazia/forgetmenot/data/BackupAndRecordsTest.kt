@@ -17,7 +17,7 @@ import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** Backup export/import (SPEC §2) and the record helpers (www/js/storage/records.js). */
+/** Backup export/import (SPEC:R74, R80) and the record helpers (www/js/storage/records.js). */
 class BackupAndRecordsTest {
     private lateinit var fs: FakeFolder
     private lateinit var store: CachedStore

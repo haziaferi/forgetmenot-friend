@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** SPEC §7: a screen change moves focus to the new screen's level-1 heading. */
+/** SPEC:R275: a screen change moves focus to the new screen's level-1 heading. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ScreenHeadingTest {

@@ -7,13 +7,13 @@ import java.io.IOException
 // Every method blocks; CachedStore runs them one at a time on its own serial dispatcher.
 // Every method except status() also throws FOLDER_UNAVAILABLE when the picked folder is gone.
 
-/** The plugin's reject codes, kept so the absent/failed distinction (SPEC §2) reads the same. */
+/** The plugin's reject codes, kept so the absent/failed distinction (SPEC:R64) reads the same. */
 object FolderError {
     const val NO_FOLDER_SELECTED = "NO_FOLDER_SELECTED"
     /**
      * A folder was picked and its grant is still held, but it is not there (moved, deleted,
      * storage unmounted) or can no longer be written. Not absent: a load that meets it fails,
-     * and the session goes read-only (SPEC §2).
+     * and the session goes read-only (SPEC:R70).
      */
     const val FOLDER_UNAVAILABLE = "FOLDER_UNAVAILABLE"
     const val NOT_FOUND = "NOT_FOUND"

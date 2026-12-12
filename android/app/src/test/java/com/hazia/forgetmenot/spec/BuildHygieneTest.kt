@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * What the manifest must keep (I2, I7), and that nothing of the web build is left behind.
+ * What the manifest must keep (SPEC:R168, R11), and that nothing of the web build is left behind.
  * The app shipped as a WebView build until P7; it is native now.
  */
 class BuildHygieneTest {
@@ -19,7 +19,7 @@ class BuildHygieneTest {
 
     @Test fun backupIsOff() = assertTrue(manifest.contains("""android:allowBackup="false""""))
 
-    // Launchers persist widgets by receiver class name, so a renamed receiver drops them (I2).
+    // Launchers persist widgets by receiver class name, so a renamed receiver drops them (SPEC:R168).
     @Test fun widgetReceiversKeepTheirNames() {
         for (name in listOf("Spotlight", "TopThree", "Random")) {
             assertTrue(name, manifest.contains("""android:name=".widget.${name}WidgetReceiver""""))

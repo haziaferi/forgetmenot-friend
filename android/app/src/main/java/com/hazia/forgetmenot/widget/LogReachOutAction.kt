@@ -30,7 +30,7 @@ sealed interface TickOutcome {
     data class Logged(val name: String) : TickOutcome
     /** A reach-out within [WidgetTick.DUPLICATE_WINDOW] of this tap is already on the record. */
     data class AlreadyLogged(val name: String) : TickOutcome
-    /** The sync folder did not load: nothing may be written (I6). */
+    /** The sync folder did not load: nothing may be written (SPEC:R66). */
     data object ReadOnly : TickOutcome
     /** The id is no longer an active friend. */
     data object Gone : TickOutcome
@@ -39,7 +39,7 @@ sealed interface TickOutcome {
 }
 
 /**
- * The widget tick (SPEC §5 "The reverse path"): logs a reach-out without opening the app. The app
+ * The widget tick (SPEC:R197, R198): logs a reach-out without opening the app. The app
  * ships as a fresh install, so there is no queue for the app to drain: the reach-out is written
  * straight to the friend's record, as the app's own Log button would, once the cold-start load
  * ([started]) is done. Runs on the main thread, as every Records call does; the save pushes the

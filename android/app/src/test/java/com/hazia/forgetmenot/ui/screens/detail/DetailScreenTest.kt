@@ -57,7 +57,7 @@ import java.time.ZonedDateTime
 
 // SPEC:R22, `detail` (renderDetail(), www/js/screens/detail.js): one friend, every row,
 // and what each tap writes. Saves go through Records, so TestEnv sees the reschedule (P3) and
-// the folder sees the file (P2); in a read-only session it sees neither (I6).
+// the folder sees the file (P2); in a read-only session it sees neither (SPEC:R66).
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h4000dp-xhdpi")
 class DetailScreenTest {
@@ -484,7 +484,7 @@ class DetailScreenTest {
         assertEquals(listOf("message:ana", "plan:ana", "share:ana"), calls)
     }
 
-    // ── After Message (SPEC §4): back from the messaging app, "Talked to Ana?" ──
+    // ── After Message (SPEC:R123): back from the messaging app, "Talked to Ana?" ──
 
     /** The screen's lifecycle, standing in for the back stack entry's, so a test can leave and come back. */
     private class Entry : LifecycleOwner {
@@ -589,7 +589,7 @@ class DetailScreenTest {
         assertEquals("Undone: Removed a gift idea for Ana María", toastText())
     }
 
-    // ── read-only session (I6) ───────────────────────────────────────────────
+    // ── read-only session (SPEC:R66) ─────────────────────────────────────────
 
     // Guards seed(): with a slow folder (as on CI), a seed write left queued would land after a
     // test's disk snapshot and fail the read-only test below at random.

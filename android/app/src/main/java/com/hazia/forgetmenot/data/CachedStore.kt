@@ -22,8 +22,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Port of www/js/storage/store.js (SPEC §2 "Keys, files and the cache", "Loading, and what
- * counts as absent", "Avatar indirection").
+ * Port of www/js/storage/store.js (SPEC:R50, R51, R62,
+ * R64, R72, R73).
  *
  * The app reads and writes the cache synchronously. It is filled from the sync folder once at
  * startup ([load]), and every write is persisted to its file in the background, in order.
@@ -47,7 +47,7 @@ class CachedStore(
 
     private val _readOnly = MutableStateFlow(false)
     /**
-     * Invariant I6. Set when the sync folder could not be read: writing from a half-loaded cache
+     * SPEC:R66. Set when the sync folder could not be read: writing from a half-loaded cache
      * would overwrite good files with partial ones, so persisting, deleting, seeding, the widget
      * drain, pull-to-refresh, rescheduling and widget pushes all stand down until a folder with
      * data is adopted.
@@ -253,8 +253,8 @@ class CachedStore(
      * badly); a null avatar deletes the sidecar, which would otherwise keep syncing forever.
      * A write the folder does not get, refused or blocked, is noted as unsaved with [previous],
      * the value it replaced, so that adopting a folder brings it over. Failures are logged, not
-     * surfaced; with no folder picked yet a write is expected to fail (SPEC section 9, "Nothing is
-     * saved until a folder is picked"), so that one is not logged.
+     * surfaced; with no folder picked yet a write is expected to fail (SPEC:R60),
+     * so that one is not logged.
      */
     suspend fun persistKey(key: String, value: JsonElement, previous: JsonElement? = null) {
         if (writesBlocked) { noteUnsaved(key, previous, deleted = false); return }
@@ -412,7 +412,7 @@ class CachedStore(
      * at the end of each [load], by [refreshGrant] (which every delete runs), and by every write
      * (a NO_FOLDER_SELECTED failure clears it, a success sets it). The widget push and the reminder pass read this
      * instead of querying the folder's provider on the main thread; with no grant they publish
-     * nothing of the user's (SPEC §9). A granted folder that is gone still counts as granted.
+     * nothing of the user's (SPEC:R60). A granted folder that is gone still counts as granted.
      */
     @Volatile var hasGrant: Boolean = true
         private set

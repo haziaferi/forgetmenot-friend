@@ -3,7 +3,7 @@ package com.hazia.forgetmenot.domain
 import java.time.ZonedDateTime
 import kotlin.math.abs
 
-// Port of www/js/lib/classify.js (SPEC §4 "Classifying a friend").
+// Port of www/js/lib/classify.js (SPEC:R05).
 
 /** The home screen's three sections; [key] is the JS string. */
 enum class Section(val key: String) { RECENT("recent"), COMING("coming"), THINKING("thinking") }

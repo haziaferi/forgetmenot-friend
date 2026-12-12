@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.core.view.WindowCompat
 
 // True when the user turned animations off (Settings > Accessibility > Remove animations, which
-// sets the animator duration scale to 0): the native prefers-reduced-motion. SPEC §7: collapse
+// sets the animator duration scale to 0): the native prefers-reduced-motion. SPEC:R276: collapse
 // every animation, keep end states (the pull-to-refresh spinner still shows, unrotated).
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
@@ -45,7 +45,7 @@ object AppTheme {
 /**
  * The app's theme. [skin] and [mode] are the settings values as stored; the app's own mode,
  * not the system's, picks light or dark, and anything unrecognised is the whole of blue/light
- * (SPEC §7). Defaults are the first-paint pair.
+ * (SPEC:R244, R251). Defaults are the first-paint pair.
  */
 @Composable
 fun ForgetmenotTheme(
@@ -75,7 +75,7 @@ fun ForgetmenotTheme(
     }
 }
 
-// SPEC §7 "System bars": both bars are transparent over bg (enableEdgeToEdge in MainActivity),
+// SPEC:R253: both bars are transparent over bg (enableEdgeToEdge in MainActivity),
 // so their icons follow bg, and the system's contrast scrims are off so nothing tints them.
 // This is the only place native chrome follows the in-app theme; re-applied on every change.
 @Composable

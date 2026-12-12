@@ -15,9 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # app/build.gradle refuses anything below JDK 21 (SPEC.md section 8). The runner image
-      # ships the Android SDK (ANDROID_HOME); the shared debug key is used when the repository
-      # has one (SPEC.md section 8).
+      # app/build.gradle refuses anything below JDK 21 (SPEC:R285). The runner image
+      # ships the Android SDK (ANDROID_HOME); the shared debug key is never committed, so debug
+      # builds here sign with AGP's own per-machine key (SPEC:R298).
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -32,7 +32,7 @@ jobs:
       # Only a release build runs R8 (minify, shrinkResources), so a broken keep rule or a
       # serializer R8 strips shows up here and nowhere else. app/build.gradle refuses a release
       # without keystore.properties, so the runner makes a throwaway key; the real one never
-      # leaves the owner's machine (SPEC.md section 8), and this APK is not kept.
+      # leaves the owner's machine (SPEC:R300, R302), and this APK is not kept.
       - name: Release build (R8), signed with a throwaway key
         working-directory: android
         run: |

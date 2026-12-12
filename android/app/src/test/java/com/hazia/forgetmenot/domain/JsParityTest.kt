@@ -8,9 +8,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-// Not ported cases: values printed by the shipped JS (node, TZ=Europe/Rome), pinned so the
-// Kotlin port cannot drift from what installed phones already scheduled. Notification ids and
-// the per-friend spread come from hashToId, so a different hash would move every reminder.
+// Not ported cases: values printed by the shipped JS (node, TZ=Europe/Rome), pinned so they do
+// not change by accident (SPEC:R129, R151). Notification ids and the per-friend spread come from
+// hashToId, so a different hash would move every check-in date once; no alarm is orphaned.
 class JsParityTest {
     private val zone: ZoneId = ZoneId.of("Europe/Rome")
 

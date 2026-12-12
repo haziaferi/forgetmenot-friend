@@ -17,13 +17,13 @@ import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
 /**
- * syncWidgetsNative() and WidgetDataPlugin.saveWidgetData in one (SPEC §5 "The data path"): the
+ * syncWidgetsNative() and WidgetDataPlugin.saveWidgetData in one (SPEC:R174, R176, R182): the
  * summary of every active friend and the active skin's four colours go into the widget prefs,
  * then all three widgets update. Called through [Records.pushWidgets] after every friend save,
  * load, refresh and folder adoption, and on the main thread like every Records read.
  *
- * A read-only session's cache may be partial, so then nothing is pushed (I6). With no folder an
- * empty summary is pushed: nothing of the user's is kept, even here (SPEC §9).
+ * A read-only session's cache may be partial, so then nothing is pushed (SPEC:R66). With no folder an
+ * empty summary is pushed: nothing of the user's is kept, even here (SPEC:R60).
  */
 class WidgetPusher(
     private val context: Context,
@@ -62,7 +62,7 @@ fun summaryIsStale(pushedDay: String?, now: ZonedDateTime): Boolean = pushedDay 
 /**
  * Called from each widget's provideGlance(), which runs when a widget session starts: a
  * placement, a launcher reload, the three-hourly APPWIDGET_UPDATE. A stale summary is rebuilt
- * from the records once the cold-start load is done, gated on I6 by [Records.pushWidgets].
+ * from the records once the cold-start load is done, gated on SPEC:R66 by [Records.pushWidgets].
  * Not awaited: the widget draws what it has, and the push updates it a moment later.
  */
 fun refreshIfStale(context: Context, now: ZonedDateTime = ZonedDateTime.now()) {

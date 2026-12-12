@@ -166,7 +166,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
     val rev = observeRecords(records)
     val pending by deps.session.pendingConflicts.collectAsStateWithLifecycle()
     val lastScan by deps.session.lastScan.collectAsStateWithLifecycle()
-    // I6: a folder that could not be read is not "no folder"; picking one with data lifts it.
+    // SPEC:R66, R68: a folder that could not be read is not "no folder"; picking one with data lifts it.
     val readOnly by records.store.readOnly.collectAsStateWithLifecycle()
 
     // Day counts go stale in a backgrounded app, so every resume re-reads the clock.
@@ -279,7 +279,7 @@ fun HomeScreen(deps: HomeDeps, nav: HomeNav) {
         if (!refreshing) scope.launch {
             refreshing = true
             try {
-                // Skipped in a read-only session (I6): nothing is read, written or pushed.
+                // Skipped in a read-only session (SPEC:R66): nothing is read, written or pushed.
                 if (deps.session.refreshFromDisk() == RefreshResult.Failed) {
                     Toaster.show("Couldn’t read the sync folder — try again in a moment")
                 }
@@ -515,7 +515,7 @@ private fun EmptyState(title: String?, sub: String, action: Pair<String, () -> U
 
 /**
  * The pull indicator: a spinner and "Pull to refresh" / "Release to refresh" / "Refreshing…".
- * With reduced motion the spinner still shows, unrotated (SPEC §7).
+ * With reduced motion the spinner still shows, unrotated (SPEC:R276).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

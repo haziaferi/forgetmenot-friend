@@ -22,7 +22,7 @@ import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** The nudge's buttons (SPEC §4): Logged it / Wished them log a reach-out, Next week snoozes 7 days. */
+/** The nudge's buttons (SPEC:R146, R148): Logged it / Wished them log a reach-out, Next week snoozes 7 days. */
 class ReminderActionsTest {
     private val now = ZonedDateTime.of(2026, 10, 18, 21, 30, 0, 0, ZoneId.of("Europe/Rome"))
     private val ready = CompletableDeferred(StartResult(readOnly = false))
@@ -57,7 +57,7 @@ class ReminderActionsTest {
         assertTrue("flushed before the receiver finishes", fs.disk.values.any { it.contains(f.contacts.single().id) })
     }
 
-    // SPEC §4: the same undo the on-screen Log gets, from Settings → Recent changes.
+    // SPEC:R148, R322: the same undo the on-screen Log gets, from Settings → Recent changes.
     @Test fun loggedItCanBeUndoneFromRecentChanges() = runBlocking {
         RecentChanges.reset()
         run(ReminderAction.LOGGED, "f1")

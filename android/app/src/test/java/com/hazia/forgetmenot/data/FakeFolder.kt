@@ -3,7 +3,7 @@ package com.hazia.forgetmenot.data
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * In-memory stand-in for the SAF folder, following the SyncFolder contract (SPEC §6) the way
+ * In-memory stand-in for the SAF folder, following the SyncFolder contract (SPEC:R207) the way
  * tools/storage.test.mjs's fake does: same methods, same error codes, absent paths omitted from
  * readFiles, directories implicit.
  */

@@ -9,8 +9,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
-// Port of keyToPath() and its tables (www/js/storage/store.js; SPEC §2 "Keys, files and the
-// cache", "Sync folder layout").
+// Port of keyToPath() and its tables (www/js/storage/store.js;
+// SPEC:R50, R57, R61).
 
 object StoragePaths {
     /**

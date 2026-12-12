@@ -85,7 +85,7 @@ class SettingsScreenTest {
         return bounds("Notifications") to bounds("Not enabled — tap to fix")
     }
 
-    // SPEC §7: a word never breaks. At the critique phone's 1.78 the label beside a half-row value
+    // SPEC:R278, R279: a word never breaks. At the critique phone's 1.78 the label beside a half-row value
     // broke "Notification / s"; it now goes above its value instead. At 1.0 the two share the row.
     @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text widths; the legacy mode measures glyphs as nearly nothing
     @Config(qualifiers = "w360dp-h800dp")
@@ -281,7 +281,7 @@ class SettingsScreenTest {
         assertEquals(1, wentBack)
     }
 
-    // SPEC §7: the screen's title takes focus when the screen comes up.
+    // SPEC:R275: the screen's title takes focus when the screen comes up.
     @Test fun theHeadingTakesFocus() {
         show()
         compose.onNodeWithText("Settings").assertIsFocused()

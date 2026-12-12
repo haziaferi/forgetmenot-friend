@@ -288,7 +288,7 @@ class SheetsUiTest {
         assertEquals("Annie", r.getFriend("f1")!!.name)
     }
 
-    // A session that turned read-only after the scan (a failed folder pick, I6) cannot save the
+    // A session that turned read-only after the scan (a failed folder pick, SPEC:R66, R109) cannot save the
     // choice. It says so before asking, instead of "This entry changed since the conflict was found".
     @Test fun aReadOnlySessionSaysWhyAConflictCannotBeResolved() {
         env.plantFriendConflict("f1", "Ann", "Annie", contacts = 2)

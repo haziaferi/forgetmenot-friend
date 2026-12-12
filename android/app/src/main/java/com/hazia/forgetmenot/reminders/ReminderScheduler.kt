@@ -20,7 +20,7 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
 /**
- * scheduleNativeReminders() on AlarmManager (SPEC §4): a full teardown and rebuild on every call,
+ * scheduleNativeReminders() on AlarmManager (SPEC:R125): a full teardown and rebuild on every call,
  * never a diff. The plan is built from [records] on the caller's thread (the main thread, like
  * every Records read); the AlarmManager calls run in order on [executor].
  *
@@ -49,7 +49,7 @@ class ReminderScheduler(
     override fun rescheduleReminders() {
         val r = records()
         // Every pass cancels everything first; from a partial cache that would drop the reminders of
-        // every friend that did not load (I6). With no folder the plan below is empty (SPEC §9).
+        // every friend that did not load (SPEC:R66). With no folder the plan below is empty (SPEC:R60).
         if (r.store.writesBlocked) return
         // As the JS: without the notification grant the pass returns before cancelling anything.
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return

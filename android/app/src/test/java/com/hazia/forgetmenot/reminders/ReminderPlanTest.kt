@@ -21,7 +21,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** buildReminders() of www/js/features/notifications.js: the five kinds, 09:00, ids, cap (SPEC §4). */
+/** buildReminders() of www/js/features/notifications.js: the five kinds, 09:00, ids, cap (SPEC:R124, R125, R151, R152). */
 class ReminderPlanTest {
     private val zone = ZoneId.of("Europe/Rome")
     private val now = ZonedDateTime.of(2026, 10, 18, 12, 0, 0, 0, zone)

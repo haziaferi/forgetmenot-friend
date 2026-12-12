@@ -34,7 +34,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** SPEC §5 "The data path" and "The reverse path" over a fake folder, as AppContainer wires them. */
+/** The data path (SPEC:R174, R182) and the reverse path (SPEC:R198) over a fake folder, as AppContainer wires them. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class WidgetDataPathTest {
@@ -94,7 +94,7 @@ class WidgetDataPathTest {
         assertFalse(readWidgetTheme(context) == DEFAULT_WIDGET_THEME)
     }
 
-    // SPEC §9 "Nothing is saved until a folder is picked": the widgets' prefs are the app's own storage too.
+    // Nothing is saved until a folder is picked (SPEC:R60): the widgets' prefs are the app's own storage too.
     @Test fun withNoFolderTheSummaryHoldsNoOne() {
         fs.picked = false
         runBlocking { store.refreshGrant() } // as the cold-start load does

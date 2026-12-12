@@ -20,7 +20,7 @@
     <!-- Lets the Settings "Battery limits" row show Android's own per-app "run in the
          background?" dialog (SettingsPlatform.openBatterySettings()) instead of the full
          optimisation list. Play restricts it to a few app kinds; this app is sideloaded
-         (SPEC §4 "The two Android permissions"). -->
+         (SPEC:R216, R231). -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Import from contacts, one or several (integrations/ContactsSource.kt), asked for at

@@ -10,7 +10,7 @@ import java.io.File
 import java.time.Instant
 
 // Intents for Message, Plan something and Share (what SharePlugin.kt and the calendar and
-// browser plugins did). Each hands the work to another app; this app opens no connection (I7).
+// browser plugins did). Each hands the work to another app; this app opens no connection (SPEC:R11).
 
 /** window.open(url, '_system'): the messaging app (or a browser, for wa.me etc.) claims the link. */
 fun viewIntent(url: String): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))

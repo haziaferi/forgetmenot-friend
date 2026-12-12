@@ -24,7 +24,7 @@ interface SettingsPlatform {
     fun notifications(): NotifStatus
     /** True when the POST_NOTIFICATIONS runtime dialog can still be asked for. */
     fun canAskNotifications(): Boolean
-    /** `SDK_INT < S || canScheduleExactAlarms()`: the appop, not the permission list (SPEC §4). */
+    /** `SDK_INT < S || canScheduleExactAlarms()`: the appop, not the permission list (SPEC:R158, R161). */
     fun exactAlarmsGranted(): Boolean
     fun batteryUnrestricted(): Boolean
     fun openNotificationSettings()
@@ -64,7 +64,7 @@ class AndroidSettingsPlatform(private val context: Context) : SettingsPlatform {
     }
 
     // Android's own "let it run in the background?" dialog, which REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-    // allows (Play restricts it; sideloaded, SPEC §6). For an app already exempt that dialog closes at
+    // allows (Play restricts it; sideloaded, SPEC:R216, R231). For an app already exempt that dialog closes at
     // once, so the system list opens instead, where it can be undone, as it does on OEM builds without one.
     override fun openBatterySettings() {
         val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.packageName))

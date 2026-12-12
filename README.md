@@ -22,8 +22,8 @@ cd android
 ```
 
 The debug APK lands in `android/app/build/outputs/apk/debug/`. A release build needs your own
-signing key in `android/keystore.properties`; section 8 of [SPEC.md](SPEC.md) explains how to
-make one.
+signing key in `android/keystore.properties`; [SPEC.md](SPEC.md) explains how to make one
+(SPEC:R301).
 
 Before your first push, turn on the repository's hooks:
 

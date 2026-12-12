@@ -152,7 +152,7 @@ class GroupDetailScreenTest {
     }
 
     // The app-wide toast and the recent-changes list, as groups.js:79 used: the Undo outlives this
-    // screen, and the deletion shows in Settings → Recent changes (SPEC §9).
+    // screen, and the deletion shows in Settings → Recent changes (SPEC:R322).
     @Test fun deletingAnEventActsAtOnceAndUndoPutsItBack() {
         RecentChanges.reset(); Toaster.reset()
         seed(events = listOf(GroupEvent("e1", "Picnic", "2026-12-01", Recurring.ONCE)))
@@ -321,7 +321,7 @@ class GroupDetailScreenTest {
         assertEquals(1, backs)
     }
 
-    // ── I6 ───────────────────────────────────────────────────────────────────
+    // ── SPEC:R66 ─────────────────────────────────────────────────────────────
 
     @Test fun aReadOnlySessionWritesNothingToTheFolder() = runBlocking {
         fx.records.saveFriend(Friend(id = "f1", name = "Zoe"))

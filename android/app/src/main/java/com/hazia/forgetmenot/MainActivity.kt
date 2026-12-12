@@ -36,7 +36,7 @@ import com.hazia.forgetmenot.ui.theme.ForgetmenotTheme
 import com.hazia.forgetmenot.ui.theme.bottomInsetPadding
 
 class MainActivity : ComponentActivity() {
-    // A widget's forgetmenot://friend/<id> not yet opened (invariant I3). The intent is
+    // A widget's forgetmenot://friend/<id> not yet opened (SPEC:R169). The intent is
     // explicit (friendIntent() in widget/WidgetData.kt), so no intent-filter is involved.
     private var pendingFriendId by mutableStateOf<String?>(null)
     private var loaded by mutableStateOf(false)
@@ -62,13 +62,13 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val result = started.await()
             loaded = true
-            // I6: said once per process, as init() did after the first render. Not keyed on a fresh
+            // SPEC:R67: said once per process, as init() did after the first render. Not keyed on a fresh
             // activity: a task restored after the process died is the usual way back, and it is a new load.
             if (ReadOnlyNotice.claim(result.readOnly)) {
                 Toaster.show("Couldn’t read your sync folder — changes won’t be saved until the app restarts")
             }
         }
-        // SPEC §4: a failed scheduling pass is never silent. Collected only while started, which
+        // SPEC:R166: a failed scheduling pass is never silent. Collected only while started, which
         // covers onResume's pass; a failure while stopped is redone by the next resume anyway.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // Every resume rebuilds the reminders (the first one is init()'s): an exact-alarm or
-    // notification grant made in Settings only lands when the user comes back. Gated on I6.
+    // notification grant made in Settings only lands when the user comes back. Gated on SPEC:R66.
     override fun onResume() {
         super.onResume()
         val container = AppContainer.from(this)
@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** The I6 start toast's once-per-process guard: [claim] is true for the first read-only start only. */
+/** The read-only start toast's (SPEC:R67) once-per-process guard: [claim] is true for the first read-only start only. */
 internal object ReadOnlyNotice {
     private val shown = java.util.concurrent.atomic.AtomicBoolean(false)
 

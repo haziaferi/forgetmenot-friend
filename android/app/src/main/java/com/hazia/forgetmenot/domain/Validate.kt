@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 
-// Port of www/js/lib/validate.js (SPEC §2 "Backup export and import").
+// Port of www/js/lib/validate.js (SPEC:R78, R79).
 //
 // It works on parsed JSON rather than the model classes on purpose: it has to see a record's
 // shape as the file carries it (a list that is a string, a field of the wrong type) to decide

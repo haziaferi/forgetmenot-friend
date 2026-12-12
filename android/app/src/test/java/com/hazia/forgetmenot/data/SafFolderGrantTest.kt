@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Where the picked folder is remembered (I1): prefs "sync_folder"/"tree_uri" plus a persisted
+ * Where the picked folder is remembered (SPEC:R83): prefs "sync_folder"/"tree_uri" plus a persisted
  * grant, as the web build's plugin left them. Robolectric has no documents provider, so a found
  * grant shows as FOLDER_UNAVAILABLE (the folder itself can't be reached) and a missing one as
  * NO_FOLDER_SELECTED; that difference is what these tests read.

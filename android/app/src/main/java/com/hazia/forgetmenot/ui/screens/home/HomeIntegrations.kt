@@ -9,7 +9,7 @@ import com.hazia.forgetmenot.ui.sheets.logToday
 // intent and reads no contacts; these are the seams those phases plug into.
 
 /**
- * "After Message" (SPEC §4, offerLogAfterMessage() in www/js/screens/home.js). The app cannot
+ * "After Message" (SPEC:R123, offerLogAfterMessage() in www/js/screens/home.js). The app cannot
  * see whether a message was sent, so it asks once: whoever hands off to a messaging app calls
  * [handedOff]; on the next return, [offer] shows "Talked to Ana?" with a Log it button, if that
  * friend has not been logged since and it is within 12 hours. An ignored offer lapses with the

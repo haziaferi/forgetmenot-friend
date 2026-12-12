@@ -120,7 +120,7 @@ fun DetailScreen(
     val scope = rememberCoroutineScope()
 
     // Day counts go stale in a backgrounded app, so every resume re-reads the clock, as home does.
-    // Back from the messaging app the Message button opened: "Talked to Ana?" (SPEC §4). The
+    // Back from the messaging app the Message button opened: "Talked to Ana?" (SPEC:R123). The
     // lifecycle is the back stack entry's, so only the screen on top asks, home or here.
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {

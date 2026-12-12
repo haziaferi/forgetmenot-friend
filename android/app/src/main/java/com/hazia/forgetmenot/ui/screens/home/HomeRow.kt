@@ -78,8 +78,8 @@ fun HomeGlyph(icon: HomeIcon, size: Dp, tint: Color = androidx.compose.material3
 /**
  * One home row: two sibling targets, open and Log, never one nested in the other. A tap on Log
  * logs today; holding it opens the date picker. Compose's long press already gives up once the
- * finger moves past touch slop, so a hold that turns into a pull is not a long press (SPEC §7
- * "Gestures").
+ * finger moves past touch slop, so a hold that turns into a pull is not a long press
+ * (SPEC:R282).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

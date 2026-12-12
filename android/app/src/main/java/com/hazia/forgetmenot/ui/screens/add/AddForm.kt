@@ -163,7 +163,7 @@ class AddFormModel(
         restored = false
     }
 
-    /** saveFriendFromAdd(). Saves go through Records, which reschedules (and does nothing on disk when read-only, I6). */
+    /** saveFriendFromAdd(). Saves go through Records, which reschedules (and does nothing on disk when read-only, SPEC:R66). */
     fun save(): SaveResult {
         // The screen still takes taps while it animates away, so a quick second Save must not add
         // the friend twice: once saved, the visit only repeats its result.

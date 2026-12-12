@@ -11,11 +11,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * A reboot drops every alarm (RECEIVE_BOOT_COMPLETED, SPEC §6): the saved plan is re-armed as it
+ * A reboot drops every alarm (RECEIVE_BOOT_COMPLETED, SPEC:R144, R162): the saved plan is re-armed as it
  * was, without reading the sync folder, and what fell due earlier today is shown now
  * ([ReminderScheduler.rearmFromSavedPlan]); the nightly heartbeat or the next resume rebuilds it.
  *
- * Two more broadcasts rebuild from the folder (skipped in a read-only session, I6):
+ * Two more broadcasts rebuild from the folder (skipped in a read-only session, SPEC:R66):
  * MY_PACKAGE_REPLACED, right after an update is installed (alarms survive an update, so the new
  * build's rules apply before anyone opens it), and the exact-alarm grant, which Android announces
  * so the inexact alarms can be upgraded at once instead of on the next resume.

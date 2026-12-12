@@ -37,7 +37,7 @@ class AppContainer private constructor(val appContext: Context) {
     val records: Records by lazy { Records(store).also { it.effects = CombinedEffects(reminders, widgets) } }
     /** Takes [records] as a function: the two lazies refer to each other. */
     val reminders: ReminderScheduler by lazy { ReminderScheduler(appContext, { records }) }
-    /** The widget summary and theme (SPEC §5); same shape as [reminders]. */
+    /** The widget summary and theme (SPEC:R172, R176); same shape as [reminders]. */
     val widgets: WidgetPusher by lazy { WidgetPusher(appContext, { records }, appScope) }
     val conflicts: Conflicts by lazy { Conflicts(store, records) }
     val backup: Backup by lazy { Backup(store, records) { InstallTag.of(appContext) } }
@@ -45,7 +45,7 @@ class AppContainer private constructor(val appContext: Context) {
 
     /**
      * The cold-start load, once per process (an activity recreated later finds it done). Await it
-     * before the first render; a failed load leaves the session read-only (I6). Widgets write
+     * before the first render; a failed load leaves the session read-only (SPEC:R66). Widgets write
      * their reach-outs through [records] after awaiting this, so there is no widget queue to
      * drain here. The conflict scan follows in the background, so the first frame does not wait
      * for its directory listings; a skin or mode change re-pushes the widgets from then on.

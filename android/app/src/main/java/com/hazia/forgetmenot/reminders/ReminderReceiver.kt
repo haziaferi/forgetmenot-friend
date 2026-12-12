@@ -31,7 +31,7 @@ class ReminderReceiver : BroadcastReceiver() {
             return
         }
         if (action == ACTION_HEARTBEAT) {
-            // The nightly rebuild, from the folder, gated on I6 like any other.
+            // The nightly rebuild, from the folder, gated on SPEC:R66 like any other.
             val container = AppContainer.from(context.applicationContext)
             val pending = goAsync()
             container.appScope.launch {

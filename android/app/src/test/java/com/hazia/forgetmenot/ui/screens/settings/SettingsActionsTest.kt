@@ -80,7 +80,7 @@ class SettingsActionsTest {
         assertEquals("Choose a sync folder first (in Settings), then try exporting again", toastText())
     }
 
-    // I6: the cache may be half-loaded. Export would replace that day's good backup with it;
+    // SPEC:R66, R77: the cache may be half-loaded. Export would replace that day's good backup with it;
     // import would replace only the cache, and say "Backup imported" for data lost on restart.
     @Test fun aReadOnlySessionNeitherExportsNorImports() = runBlocking {
         val text = backupText()
