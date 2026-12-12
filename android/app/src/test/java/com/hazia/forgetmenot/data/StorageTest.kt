@@ -330,15 +330,21 @@ class StorageTest {
             "rose", onDisk("settings.json")!!.jsonObject["skin"]!!.jsonPrimitive.content)
     }
 
-    @Test fun adoptALoadThatFailsPartwayLeavesTheSessionReadOnly() = runBlocking {
-        put("friend_index.json", listOf("f1"))
+    private fun failTheTagIndex() {
         fs.readFileFaults["tag_index.json"] = FolderError.READ_FAILED
         fs.readdirFaults["tags"] = FolderError.READ_FAILED
+    }
+
+    @Test fun adoptALoadThatFailsPartwayLeavesTheSessionAsItWasFromAReadOnlyOne() = runBlocking {
+        put("friend_index.json", listOf("f1"))
+        failTheTagIndex()
+        store.blockWrites() // as a failed start-up leaves it
         try { records.adoptPickedFolder(); fail() } catch (e: FolderException) { /* expected */ }
         assertTrue(store.writesBlocked)
         fs.calls.clear()
         store.persistKey(Keys.friend("f1"), friend("f1"))
         assertEquals("a read-only session writes nothing", 0, fs.calls.size)
+        assertTrue("but notes what it did not write", Keys.friend("f1") in store.unsavedChanges())
     }
 
     @Test fun adoptAReadOnlySessionRefusesToCopyItsPartialCacheIntoAnEmptyFolder() = runBlocking {
@@ -472,6 +478,142 @@ class StorageTest {
         first.adoptPickedFolder()
         fresh.flushWrites()
         assertEquals("the folder keeps its own", "rose", onDisk("settings.json")!!.jsonObject["skin"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun aLoadThatFailsDuringAnAdoptionKeepsTheChangesWaitingInMemory() = runBlocking {
+        val r = loseTheGrant()
+        edit(r, "f1", "n1", "n2")
+        fs.picked = true
+        failTheTagIndex()
+        try { r.adoptPickedFolder(); fail() } catch (e: FolderException) { /* expected */ }
+        assertEquals("the cache is back", listOf("n1", "n2"), notes(store.read(Keys.friend("f1"))))
+        assertTrue("and so is the note of what the folder lacks", Keys.friend("f1") in store.unsavedChanges())
+        assertFalse("the previous folder's cache is whole, so nothing blocks writing", store.writesBlocked)
+
+        fs.readFileFaults.clear()
+        fs.readdirFaults.clear()
+        r.adoptPickedFolder()
+        store.flushWrites()
+        assertEquals(listOf("n1", "n2"), notes(onDisk("friends/f1.json")))
+    }
+
+    @Test fun aWriteTheFolderRefusesIsNotedAsUnsaved() = runBlocking {
+        val r = loseTheGrant()
+        fs.picked = true
+        fs.beforeWrite = { throw FolderException(FolderError.WRITE_FAILED) }
+        edit(r, "f1", "n1", "n2")
+        assertEquals(CachedStore.Unsaved(base = 100.0, deleted = false), store.unsavedChanges()[Keys.friend("f1")])
+    }
+
+    /** f2 deleted elsewhere and f1 too, while this device edited f1 and created f3 with no folder. */
+    private suspend fun deletedElsewhere(sameFolder: Boolean): Records {
+        val r = loseTheGrant()
+        edit(r, "f1", "n1", "n2")
+        r.saveFriendJson(friend("f3"), skipSync = true)
+        store.flushWrites()
+        fs.disk.remove("friends/f1.json")
+        fs.disk.remove("friends/f2.json")
+        put("friend_index.json", emptyList<String>())
+        fs.picked = true
+        r.adoptPickedFolder(sameFolder)
+        store.flushWrites()
+        return r
+    }
+
+    @Test fun aFriendDeletedElsewhereStaysDeletedWhenTheSameFolderIsPickedAgain() = runBlocking {
+        deletedElsewhere(sameFolder = true)
+        assertNull(store.read(Keys.friend("f2")))
+        assertNull(onDisk("friends/f2.json"))
+        assertEquals("one edited or created here stays", setOf("f1", "f3"), ids(onDisk("friend_index.json")).toSet())
+        assertEquals(listOf("n1", "n2"), notes(onDisk("friends/f1.json")))
+    }
+
+    @Test fun aFriendAnotherFolderLacksIsCopiedIntoIt() = runBlocking {
+        deletedElsewhere(sameFolder = false)
+        assertEquals(setOf("f1", "f2", "f3"), ids(onDisk("friend_index.json")).toSet())
+    }
+
+    // ── writes made while a folder is adopted ────────────────────────────────
+
+    @Test fun aWriteQueuedBeforeAPickLandsBeforeTheGrantChanges() = runBlocking {
+        put("friend_index.json", listOf("f1"))
+        put("friends/f1.json", friend("f1", "updatedAt" to 100))
+        store.load()
+        val r = Records(store) { now }
+        val session = SyncSession(store, r, Conflicts(store, r))
+        fs.beforeWrite = { Thread.sleep(200) }
+        r.saveFriendJson(JsonObject(store.read(Keys.friend("f1"))!!.jsonObject + ("name" to JsonPrimitive("late"))), skipSync = true)
+        val result = session.adoptPick {
+            assertEquals("the queue is empty when the grant changes", "late", name(onDisk("friends/f1.json")))
+            PendingGrant(FolderStatus(true, "test"), sameFolder = true)
+        }
+        assertTrue(result is PickResult.Adopted)
+    }
+
+    /**
+     * A session on f1 and f2 picks its folder again. While the load runs, the user adds a note to
+     * f1 and renames f2, both as the screen showed them, and creates f3; f2 had changed elsewhere.
+     * Writes land slowly, so a write let through would reach the folder after the load read it.
+     */
+    private suspend fun editDuringTheLoad(failIt: Boolean): Pair<CachedStore, PickResult> {
+        put("friend_index.json", listOf("f1", "f2"))
+        put("friends/f1.json", friend("f1", "updatedAt" to 100, "notes" to listOf(note("n1"))))
+        put("friends/f2.json", friend("f2", "updatedAt" to 100))
+        put("tag_index.json", emptyList<String>())
+        store.load()
+        val r = Records(store) { now }
+        val session = SyncSession(store, r, Conflicts(store, r))
+        val shown = store.read(Keys.friend("f1"))!!.jsonObject
+        val shown2 = store.read(Keys.friend("f2"))!!.jsonObject
+        put("friends/f2.json", friend("f2", "updatedAt" to 300))
+        if (failIt) failTheTagIndex()
+        fs.beforeWrite = { Thread.sleep(150) }
+        var once = true
+        fs.beforeRead = { path ->
+            if (path == "tag_index.json" && once) {
+                once = false
+                now = 2000
+                r.saveFriendJson(JsonObject(shown + ("notes" to json(listOf(note("n1"), note("n2"))))), skipSync = true)
+                r.saveFriendJson(JsonObject(shown2 + ("name" to JsonPrimitive("Mine"))), skipSync = true)
+                r.saveFriendJson(friend("f3"), skipSync = true)
+            }
+        }
+        val result = session.adoptPick { PendingGrant(FolderStatus(true, "test"), sameFolder = true) }
+        store.flushWrites()
+        return store to result
+    }
+
+    @Test fun aSaveMadeWhileAFolderIsAdoptedIsHeldThenSettledOnTheAdoptedData() = runBlocking {
+        val (s, result) = editDuringTheLoad(failIt = false)
+        assertTrue(result is PickResult.Adopted)
+        assertEquals("the edit is not loaded over", listOf("n1", "n2"), notes(s.read(Keys.friend("f1"))))
+        assertEquals(listOf("n1", "n2"), notes(onDisk("friends/f1.json")))
+        assertEquals("f2, changed both here and elsewhere, is settled as a conflict", "Mine", name(onDisk("friends/f2.json")))
+        assertEquals(listOf("f2.lost-300.json"), fs.listing("friends").filter { ".lost-" in it })
+        assertEquals(setOf("f1", "f2", "f3"), ids(onDisk("friend_index.json")).toSet())
+    }
+
+    @Test fun aSaveMadeWhileAnAdoptionFailsIsKeptAndWritten() = runBlocking {
+        val (s, result) = editDuringTheLoad(failIt = true)
+        assertEquals(PickResult.Failed(readOnly = false), result)
+        assertEquals(listOf("n1", "n2"), notes(s.read(Keys.friend("f1"))))
+        assertEquals(listOf("n1", "n2"), notes(onDisk("friends/f1.json")))
+        assertEquals(setOf("f1", "f2", "f3"), ids(onDisk("friend_index.json")).toSet())
+    }
+
+    // Made before the adoption reads the cache, the friend is left to the replay: copied by both,
+    // the copy and the save would differ in stamp and be settled as a conflict with itself.
+    @Test fun aFriendCreatedAsAnAdoptionStartsIsCopiedOnce() = runBlocking {
+        put("friend_index.json", listOf("f1"))
+        put("friends/f1.json", friend("f1", "updatedAt" to 100))
+        val r = Records(store) { ++now }
+        val session = SyncSession(store, r, Conflicts(store, r))
+        var once = true
+        fs.beforeRead = { path -> if (path == "friend_index.json" && once) { once = false; r.saveFriendJson(friend("f3"), skipSync = true) } }
+        assertTrue(session.adoptPick { PendingGrant(FolderStatus(true, "test")) } is PickResult.Adopted)
+        store.flushWrites()
+        assertEquals(setOf("f1", "f3"), ids(onDisk("friend_index.json")).toSet())
+        assertEquals(emptyList<String>(), fs.listing("friends").filter { ".lost-" in it })
     }
 
     @Test fun theLosingCopyKeepsItsPhotoInASidecarOfItsOwn() = runBlocking {

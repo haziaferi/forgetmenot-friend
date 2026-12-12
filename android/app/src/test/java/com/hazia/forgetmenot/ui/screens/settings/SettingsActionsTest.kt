@@ -128,11 +128,25 @@ class SettingsActionsTest {
         assertEquals(0 to 1, g.kept to g.reverted)
     }
 
-    @Test fun aFolderWhoseLoadFailsIsRevertedAndTheSessionGoesReadOnly() = runBlocking {
-        // The folder holds data, but its tag index is truncated and tags/ cannot be listed.
+    // The folder holds data, but its tag index is truncated and tags/ cannot be listed.
+    private fun halfReadable() {
         env.fs.disk["friend_index.json"] = """["ann"]"""
         env.fs.disk["tag_index.json"] = "[\"t"
         env.fs.readdirFaults["tags"] = FolderError.READ_FAILED
+    }
+
+    @Test fun aFolderWhoseLoadFailsIsRevertedAndTheSessionGoesOnAsItWas() = runBlocking {
+        halfReadable()
+        val g = Grant("Half")
+        actions.adoptPick { g.pending }
+        assertEquals("Couldn’t read that folder — nothing was written to it", toastText())
+        assertFalse("the cache is the previous folder's again, whole", env.store.writesBlocked)
+        assertEquals(0 to 1, g.kept to g.reverted)
+    }
+
+    @Test fun aReadOnlySessionWhosePickFailsStaysReadOnly() = runBlocking {
+        halfReadable()
+        env.store.blockWrites() // as a failed start-up leaves it
         val g = Grant("Half")
         actions.adoptPick { g.pending }
         assertEquals("Couldn’t read your data — changes won’t be saved until the app restarts", toastText())

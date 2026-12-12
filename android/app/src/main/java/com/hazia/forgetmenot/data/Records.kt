@@ -226,12 +226,14 @@ class Records(
      * A newly picked folder either already holds forgetmenot data (a reinstall, a second device,
      * the same folder picked again after its grant was lost) or does not. Existing data is
      * loaded. Records in memory that the folder lacks are added to it, except the starter tags,
-     * since the folder has its own. Records changed or deleted here while no folder was granted
-     * are brought over the folder's copies ([catchUp]). An empty folder receives everything
-     * currently in memory. Throws if the folder cannot be read; a load that fails partway leaves
-     * the session read-only.
+     * since the folder has its own; when the folder is the one the cache came from
+     * ([sameFolder]), only those changed here are, since it lacks the others because they were
+     * deleted elsewhere. Records changed or deleted here while the folder did not get them are
+     * brought over the folder's copies ([catchUp]). An empty folder receives everything currently
+     * in memory. Throws if the folder cannot be read; a load that fails puts the cache back as it
+     * was. Writes held while this runs, its own among them, are settled by [replayHeld].
      */
-    suspend fun adoptPickedFolder() {
+    suspend fun adoptPickedFolder(sameFolder: Boolean = false) {
         store.flushWrites()
         val hasData = store.readFileStrict("friend_index.json") != null || store.readFileStrict("tag_index.json") != null
         if (!hasData) {
@@ -243,9 +245,16 @@ class Records(
         }
         val before = store.snapshot()
         val unsaved = store.unsavedChanges()
+        val wasBlocked = store.writesBlocked
         store.clear()
         store.unblockWrites()
-        try { store.load() } catch (e: Exception) { store.blockWrites(); throw e }
+        // The grant goes back to the previous folder, which the cache belongs to, so the cache, the
+        // changes waiting in it and the block go back as they were.
+        try { store.load() } catch (e: Exception) {
+            store.restore(before)
+            if (wasBlocked) store.blockWrites()
+            throw e
+        }
         store.forgetUnsaved()
         seedIfEmpty()
         // Settings changed here win over the folder's; settings first written before any folder
@@ -267,7 +276,12 @@ class Records(
             if (v !is JsonObject) continue
             val theirs = store.read(k) as? JsonObject
             when {
-                theirs == null -> if (kind != RecordKind.TAG || v["id"].str() !in _seededTagIds) saveRecord(kind, v)
+                theirs == null -> {
+                    // From the folder the cache came from, a record that is gone and was not
+                    // changed here was deleted elsewhere.
+                    val starter = kind == RecordKind.TAG && v["id"].str() in _seededTagIds
+                    if (!starter && (k in unsaved || !sameFolder)) saveRecord(kind, v)
+                }
                 k in unsaved -> {
                     val mine = when (kind) {
                         RecordKind.GROUP -> putBack(v, theirs, "memberIds", keptFriends)
@@ -280,14 +294,41 @@ class Records(
         }
         for (k in deletes.keys - kept) {
             val kind = kindOf(k) ?: continue
-            if (k !in store) continue
-            val id = k.removePrefix(kind.prefix)
-            when (kind) {
-                RecordKind.FRIEND -> deleteFriend(id)
-                RecordKind.TAG -> deleteTag(id)
-                RecordKind.GROUP -> deleteGroup(id)
+            if (k in store) deleteRecord(kind, k.removePrefix(kind.prefix))
+        }
+    }
+
+    /**
+     * Settles the changes held while a picked folder was adopted ([CachedStore.holdWrites])
+     * against what the cache holds now: the adopted folder's data, or the cache as it was when
+     * the adoption failed or no folder was chosen. A record goes on top, or is settled with the
+     * copy there as [catchUp] settles it; a delete goes through unless that copy changed since;
+     * an index is written as it now stands, the records having kept it; anything else, such as
+     * settings, is written as held.
+     */
+    suspend fun replayHeld(held: Map<String, CachedStore.Held>) {
+        val indexes = LinkedHashSet<String>()
+        for ((k, h) in held) {
+            val kind = kindOf(k)
+            val mine = h.value
+            val theirs = store.read(k) as? JsonObject
+            when {
+                RecordKind.entries.any { it.indexKey == k } -> indexes += k
+                kind == null -> if (mine != null) store.write(k, mine) else store.remove(k)
+                mine == null -> if (theirs == null || theirs["updatedAt"].stamp() == h.base) deleteRecord(kind, k.removePrefix(kind.prefix))
+                mine !is JsonObject -> store.write(k, mine)
+                theirs == null -> saveRecord(kind, mine)
+                theirs == mine -> { store.write(k, mine); addToIndex(kind.indexKey, k.removePrefix(kind.prefix)) }
+                else -> catchUp(kind, k, mine, theirs, h.base)
             }
         }
+        for (k in indexes) store.read(k)?.let { store.write(k, it) }
+    }
+
+    private fun deleteRecord(kind: RecordKind, id: String) = when (kind) {
+        RecordKind.FRIEND -> deleteFriend(id)
+        RecordKind.TAG -> deleteTag(id)
+        RecordKind.GROUP -> deleteGroup(id)
     }
 
     /** [mine] with the ids among [ids] that [theirs] lists in [field] and a delete here took out. */
