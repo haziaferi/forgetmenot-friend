@@ -4886,28 +4886,30 @@ native chrome follows the in-app theme, and it runs again on every theme change.
 | Light, every palette | dark |
 | OLED, every palette | light |
 
-**Evidence:** `enableEdgeToEdge()` in `MainActivity.kt`, then `SystemBars()` (`Theme.kt:84-96`), which sets the icon colour from `statusBarDarkIcons()`, `ThemeTokens.kt:95`. Not checked: Android 15+ edge-to-edge has been seen only on an emulator (R317).
+**Evidence:** `enableEdgeToEdge()` in `MainActivity.kt`, then `SystemBars()` (`Theme.kt:84-96`), which sets the icon colour from `statusBarDarkIcons()`, `ThemeTokens.kt:95`. Android 15 and up was seen on an Android 16 phone (R317).
 
 **Acceptance:** `SystemBarsTest` passes `lightModesGetDarkIcons()` and `oledModesGetLightIcons()`;
 after a change of mode, the bar icons follow it.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-12 · builder · migrated
 
 ### D-R254 · Window insets
 
 **Rule:** The app frame paints `bg` behind both bars, pads its content below the status bar and
 any cutout and clear of the side insets (cutouts, the 3-button bar in landscape), and stands above
-the keyboard, consuming all of them so a `Scaffold` inside does not pad twice. The window resizes
-for the keyboard rather than panning, so the frame shrinks and a scrolling screen brings its
-focused field into view. The navigation bar is left to each screen, so lists scroll under the
-gesture bar: a screen pads its last element, or a lazy list's content, with `bottomInsets`, which
-is the navigation bar while the keyboard is down and nothing while it is up.
+the keyboard, consuming all of them so a `Scaffold` inside does not pad twice. The activity asks
+for `adjustResize`, so Android reports the keyboard as an inset instead of panning the window;
+the frame pads by it, shrinks, and a scrolling screen brings its focused field into view. The
+navigation bar is left to each screen, so lists scroll under the gesture bar: a screen pads its
+last element, or a lazy list's content, with `bottomInsets`, which is the navigation bar while
+the keyboard is down and nothing while it is up.
 
 **Evidence:** `AppFrame()` (`Theme.kt:114-122`); `bottomInsets` (`Theme.kt:127-128`);
-`adjustResize` at `AndroidManifest.xml:86`. Seen with the 1.0.0 release build on an Android 14
+`adjustResize` at `AndroidManifest.xml:83`. Seen with the 1.0.0 release build on an Android 14
 phone (3-button bar) and an Android 16 phone (gesture bar), 2026-12-12: the add form's top bar
-stays on screen with the keyboard up, its last field rises above the keyboard, Home's search
-results and the "Next time, ask about" sheet sit above it.
+stays on screen with the keyboard up, its last field rises above the keyboard, and Home's search
+results sit above it. Sheets are their own windows, which Material pads for the keyboard (R317).
+Not checked: the Android 11 phone with this build.
 
 **Acceptance:** On every screen the content starts below the status bar, list content scrolls under
 the gesture bar, and the last element clears the navigation bar. With the keyboard up, the top bar
@@ -6301,7 +6303,10 @@ insets as the rows below say.
 **Evidence:** `enableEdgeToEdge()` (`MainActivity.kt:58`); R253 and R254. Seen with the 1.0.0
 release build on an Android 16 phone (gesture bar) and an Android 14 phone (3-button bar),
 2026-12-12: home, friend detail, settings, groups, the add form, the theme sheet and the folder
-ask, each row above holding. The same pass found the keyboard panning the window, fixed under R254.
+ask, each row above holding; with the keyboard up, the "Next time, ask about" and "New group"
+sheets sit above it, as Material pads a sheet's own window for it. The same pass found the
+keyboard panning the window, fixed under R254.
+Not checked: the Android 11 phone with this build.
 
 **Acceptance:** On a phone running Android 15 or later, every row above holds on home scrolled to
 its end, friend detail, settings, groups, the add form and a sheet, with the keyboard down and up.

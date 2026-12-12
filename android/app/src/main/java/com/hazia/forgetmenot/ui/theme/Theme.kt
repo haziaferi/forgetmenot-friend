@@ -105,8 +105,8 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
  * The window under edge-to-edge: bg everywhere, behind both bars. Content starts below the
  * status bar and any cutout and clears the side insets (cutouts, the 3-button bar in
  * landscape); those insets are consumed here, so a Scaffold inside does not pad them twice.
- * The keyboard is taken here too, so the frame shrinks above it and a scrolling screen brings
- * its focused field into view (the window resizes, SPEC:R254). The navigation bar is left to
+ * The keyboard, an inset under adjustResize, is taken here too: the frame shrinks above it and
+ * a scrolling screen brings its focused field into view (SPEC:R254). The navigation bar is left to
  * each screen, so lists scroll under the gesture bar: pad the end with [bottomInsetPadding], or
  * a lazy list's contentPadding with [bottomInsets].
  */
@@ -121,9 +121,9 @@ fun AppFrame(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-// The navigation bar, and nothing while the keyboard is up (AppFrame already stands above it):
-// what a screen's last element must clear. Excluded rather than consumed, so asPaddingValues()
-// in a lazy list's contentPadding agrees with the modifier.
+// The navigation bar, and nothing while the keyboard is up (AppFrame, or a sheet's own window,
+// already stands above it): what a screen's last element must clear. Excluded, not consumed, so
+// asPaddingValues() in a lazy list's contentPadding agrees with the modifier.
 val bottomInsets: WindowInsets
     @Composable get() = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).exclude(WindowInsets.ime)
 

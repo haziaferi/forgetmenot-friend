@@ -437,3 +437,4 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-12 · R254 · changed · the frame stands above the keyboard and the window resizes; bottomInsets drops the keyboard · builder
 - 2026-12-12 · R317 · kind · A → D · builder
 - 2026-12-12 · R317 · changed · seen on two phones, Android 14 and 16; keyboard row added · builder
+- 2026-12-12 · R253 · changed · Android 15 and up seen on a phone (R317), the emulator-only note dropped · builder
