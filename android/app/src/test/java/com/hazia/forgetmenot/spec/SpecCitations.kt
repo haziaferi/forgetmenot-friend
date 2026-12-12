@@ -19,9 +19,11 @@ import java.io.File
  *   2. IN RANGE  - the cited line number is inside that file.
  *   3. ANCHORED  - when the prose names a symbol immediately before the citation, as in
  *                  `classify()` (`Classify.kt:40`), that symbol has to still own the cited
- *                  line: the line falls inside the symbol's top-level declaration (its
- *                  leading comment and annotations included), or the name appears within
- *                  three lines of it. This is the check that catches a slide.
+ *                  lines: they all fall inside one of the symbol's declarations, at any
+ *                  depth, its leading comment and annotations included, or the name is
+ *                  written on one of them. This is the check that catches a slide. It
+ *                  allows no nearby lines: a three-line slide once passed unnoticed because
+ *                  the name was written three lines from where the citation landed.
  *
  * Check 3 is deliberately conservative: it applies only when nothing but punctuation
  * separates the symbol from the citation. A citation it declines to check is not a failure;
@@ -55,13 +57,16 @@ object SpecCitations {
     private val ANCHORABLE = setOf("html", "js", "mjs", "kt", "kts")
     private const val MIN_ANCHOR = 6
 
-    // A top-level declaration starts at column 0. Kotlin modifiers and an extension receiver
-    // (`fun Friend.classify`) may come before the name.
+    // A declaration at any depth, so a class member owns its lines as a top-level function does.
+    // Annotations (`@get:Rule` too), Kotlin modifiers and an extension receiver, nullable or
+    // generic (`fun JsonElement?.stamp`, `fun List<T>.second`), may come before the name; group 1
+    // is the indent, which tells where the declaration ends.
     private val DECL = Regex(
-        "^(?:(?:export|async|private|internal|public|protected|const|data|enum|sealed|abstract|open|" +
-            "inline|suspend|value|annotation|lateinit)\\s+)*" +
-            "(?:function|const|let|var|val|class|fun|object|interface|typealias)\\s+" +
-            "(?:<[^>]*>\\s*)?(?:[A-Za-z_]\\w*\\.)*([A-Za-z_$][\\w$]*)")
+        "^(\\s*)(?:@[\\w:.]+(?:\\([^)]*\\))?\\s+)*" +
+            "(?:(?:export|async|private|internal|public|protected|const|data|enum|sealed|abstract|open|inner|" +
+            "override|operator|infix|tailrec|external|companion|inline|suspend|value|annotation|lateinit)\\s+)*" +
+            "(?:fun\\s+interface|function|const|let|var|val|class|fun|object|interface|typealias)\\s+" +
+            "(?:<[^>]*>\\s*)?(?:[A-Za-z_]\\w*(?:<[^>]*>)?\\??\\.)*([A-Za-z_$][\\w$]*)")
     // A declaration owns the comment block and annotations directly above it, because SPEC.md
     // routinely cites the comment rather than the code it explains.
     private val COMMENT = Regex("^\\s*(?://|/\\*|\\*|<!--|#|@)")
@@ -73,8 +78,8 @@ object SpecCitations {
         val byBasename = tree.groupBy { it.substringAfterLast('/') }
         val lineCache = HashMap<String, List<String>>()
         fun linesOf(rel: String) = lineCache.getOrPut(rel) { File(root, rel).readText().split(Regex("\r?\n")) }
-        val rangeCache = HashMap<String, Map<String, IntRange>>()
-        fun ranges(rel: String) = rangeCache.getOrPut(rel) { topLevelRanges(linesOf(rel)) }
+        val spanCache = HashMap<String, Map<String, List<IntRange>>>()
+        fun spans(rel: String) = spanCache.getOrPut(rel) { declarationSpans(linesOf(rel)) }
 
         // Exact-case match against the walked tree, not File.exists(): Windows and macOS would
         // accept ANDROID/app/build.gradle and the citation would then fail on Linux.
@@ -121,20 +126,20 @@ object SpecCitations {
                 if (path.substringAfterLast('.') !in ANCHORABLE) continue
                 val name = anchorFor(line, m.range.first) ?: continue
                 anchored++
-                // The citation holds if the symbol is written in the lines cited, or if those
-                // lines fall inside the symbol's own top-level declaration: a constant is often
-                // declared in one place and cited where it is read, and a function body is
-                // routinely cited at a line that does not repeat its name.
-                val owned = ranges(path)[name]
+                // The citation holds if the symbol is written on a cited line, or if every cited
+                // line falls inside one of the symbol's declarations: a constant is often cited
+                // where it is read, and a function body at a line that does not repeat its name.
+                val owned = spans(path)[name].orEmpty()
                 val word = Regex("(^|[^\\w$])" + Regex.escape(name) + "(?![\\w$])")
-                val nearby = word.containsMatchIn(lines.subList(maxOf(0, lo - 4), minOf(lines.size, hi + 3)).joinToString("\n"))
-                val ok = nearby || (owned != null && owned.first <= hi && owned.last >= lo)
+                val written = word.containsMatchIn(lines.subList(lo - 1, hi).joinToString("\n"))
+                val ok = written || owned.any { it.first <= lo && hi <= it.last }
                 if (!ok) {
                     val span = if (hi != lo) "$lo-$hi" else "$lo"
-                    val at = if (owned != null) {
-                        "$name now spans $path:${owned.first}-${owned.last}, and is written nowhere near the cited line"
+                    val at = if (owned.isNotEmpty()) {
+                        "$name now spans " + owned.joinToString { "$path:${it.first}-${it.last}" } +
+                            ", and is not written on the cited lines"
                     } else {
-                        "$name is written nowhere near $path:$lo"
+                        "$name is not written on $path:$span"
                     }
                     problems += "$where  MOVED              $cited:$span - $at"
                 }
@@ -152,20 +157,48 @@ object SpecCitations {
         }
     }
 
-    /** Every top-level declaration in a file, as name -> 1-based line range. */
-    private fun topLevelRanges(lines: List<String>): Map<String, IntRange> {
-        val starts = lines.indices.mapNotNull { i -> DECL.find(lines[i])?.let { it.groupValues[1] to i + 1 } }
-        val ranges = HashMap<String, IntRange>()
-        for ((k, start) in starts.withIndex()) {
-            var from = start.second
+    /**
+     * Every declaration in a file, as name -> its 1-based line spans (a name declared twice, say
+     * two `parse` functions, owns each span separately). A span runs from the comment block and
+     * annotations above the declaration to its last line, found by indentation: the lines after
+     * it that are indented deeper, plus a closing bracket at its own indent. A closer that opens
+     * again, like a constructor's `) {` or a signature's `): T = xs.map { x ->`, carries on.
+     */
+    private fun declarationSpans(lines: List<String>): Map<String, List<IntRange>> {
+        val spans = HashMap<String, MutableList<IntRange>>()
+        for (i in lines.indices) {
+            val m = DECL.find(lines[i]) ?: continue
+            val indent = m.groupValues[1].length
+            var from = i + 1
             while (from > 1 && COMMENT.containsMatchIn(lines[from - 2])) from--
-            val to = if (k + 1 < starts.size) starts[k + 1].second - 1 else lines.size
-            // A name declared twice owns the union, which is looser but never wrongly fails a
-            // citation that points at either one.
-            val prev = ranges[start.first]
-            ranges[start.first] = if (prev != null) minOf(prev.first, from)..maxOf(prev.last, to) else from..to
+            var to = i + 1
+            var j = i + 1
+            while (j < lines.size) {
+                val text = lines[j].trimStart()
+                if (text.isEmpty()) { j++; continue }
+                val depth = lines[j].length - text.length
+                if (depth > indent) { to = j + 1; j++; continue }
+                if (depth == indent && text[0] in "})]") {
+                    to = j + 1
+                    if (opensAgain(text)) { j++; continue }
+                }
+                break
+            }
+            spans.getOrPut(m.groupValues[2]) { mutableListOf() } += from..to
         }
-        return ranges
+        return spans
+    }
+
+    /**
+     * Whether a line that starts with a closer goes on into more of the same declaration: past
+     * its leading closers (and any trailing comment) it opens more than it closes, as `) {` and
+     * `}.also {` do, or it ends mid-expression, with `=`, `,` or a lambda's `->`.
+     */
+    private fun opensAgain(text: String): Boolean {
+        val code = text.substringBefore("//").trimEnd().trimStart('}', ')', ']')
+        val opens = code.count { it in "{([" }
+        val closes = code.count { it in "})]" }
+        return opens > closes || code.endsWith("=") || code.endsWith(",") || code.endsWith("->")
     }
 
     /** The symbol a citation is about, or null when the prose does not put one right before it. */
