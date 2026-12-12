@@ -58,14 +58,15 @@ object SpecCitations {
     private const val MIN_ANCHOR = 6
 
     // A declaration at any depth, so a class member owns its lines as a top-level function does.
-    // Annotations, Kotlin modifiers and an extension receiver (`fun Friend.classify`) may come
-    // before the name; group 1 is the indent, which tells where the declaration ends.
+    // Annotations (`@get:Rule` too), Kotlin modifiers and an extension receiver, nullable or
+    // generic (`fun JsonElement?.stamp`, `fun List<T>.second`), may come before the name; group 1
+    // is the indent, which tells where the declaration ends.
     private val DECL = Regex(
-        "^(\\s*)(?:@\\w+(?:\\([^)]*\\))?\\s+)*" +
-            "(?:(?:export|async|private|internal|public|protected|const|data|enum|sealed|abstract|open|" +
+        "^(\\s*)(?:@[\\w:.]+(?:\\([^)]*\\))?\\s+)*" +
+            "(?:(?:export|async|private|internal|public|protected|const|data|enum|sealed|abstract|open|inner|" +
             "override|operator|infix|tailrec|external|companion|inline|suspend|value|annotation|lateinit)\\s+)*" +
-            "(?:function|const|let|var|val|class|fun|object|interface|typealias)\\s+" +
-            "(?:<[^>]*>\\s*)?(?:[A-Za-z_]\\w*\\.)*([A-Za-z_$][\\w$]*)")
+            "(?:fun\\s+interface|function|const|let|var|val|class|fun|object|interface|typealias)\\s+" +
+            "(?:<[^>]*>\\s*)?(?:[A-Za-z_]\\w*(?:<[^>]*>)?\\??\\.)*([A-Za-z_$][\\w$]*)")
     // A declaration owns the comment block and annotations directly above it, because SPEC.md
     // routinely cites the comment rather than the code it explains.
     private val COMMENT = Regex("^\\s*(?://|/\\*|\\*|<!--|#|@)")
@@ -161,7 +162,7 @@ object SpecCitations {
      * two `parse` functions, owns each span separately). A span runs from the comment block and
      * annotations above the declaration to its last line, found by indentation: the lines after
      * it that are indented deeper, plus a closing bracket at its own indent. A closer that opens
-     * again, like a constructor's `) {`, carries on into the body.
+     * again, like a constructor's `) {` or a signature's `): T = xs.map { x ->`, carries on.
      */
     private fun declarationSpans(lines: List<String>): Map<String, List<IntRange>> {
         val spans = HashMap<String, MutableList<IntRange>>()
@@ -179,13 +180,25 @@ object SpecCitations {
                 if (depth > indent) { to = j + 1; j++; continue }
                 if (depth == indent && text[0] in "})]") {
                     to = j + 1
-                    if (text.trimEnd().last() in "{(=") { j++; continue }
+                    if (opensAgain(text)) { j++; continue }
                 }
                 break
             }
             spans.getOrPut(m.groupValues[2]) { mutableListOf() } += from..to
         }
         return spans
+    }
+
+    /**
+     * Whether a line that starts with a closer goes on into more of the same declaration: past
+     * its leading closers (and any trailing comment) it opens more than it closes, as `) {` and
+     * `}.also {` do, or it ends mid-expression, with `=`, `,` or a lambda's `->`.
+     */
+    private fun opensAgain(text: String): Boolean {
+        val code = text.substringBefore("//").trimEnd().trimStart('}', ')', ']')
+        val opens = code.count { it in "{([" }
+        val closes = code.count { it in "})]" }
+        return opens > closes || code.endsWith("=") || code.endsWith(",") || code.endsWith("->")
     }
 
     /** The symbol a citation is about, or null when the prose does not put one right before it. */

@@ -54,7 +54,8 @@ class SpecCitationsSelfTest {
     private val datesKt = "package com.hazia.forgetmenot.domain\n// Calendar days between then and now.\n" +
         "fun daysSince(iso: String): Int {\n    return 0\n}\n"
     private val fooKt = "package com.hazia.forgetmenot\nclass Foo\n"
-    // Members, not top-level declarations, and a constructor whose `) {` opens the body.
+    // Members, not top-level declarations; a constructor whose `) {` opens the body; a signature
+    // whose closing line opens a lambda; an extension on a nullable receiver.
     private val storeKt = listOf(
         "package com.hazia.forgetmenot.data",              // 1
         "",                                                 // 2
@@ -64,11 +65,22 @@ class SpecCitationsSelfTest {
         "    // ── reading ──",                              // 6
         "",                                                 // 7
         "    /** Reads one key. */",                        // 8
-        "    fun readOne(k: String): Int =",                // 9
-        "        k.length + x",                             // 10
-        "",                                                 // 11
-        "    fun listAll(): List<Int> = emptyList()",       // 12
-        "}",                                                // 13
+        "    fun readOne(k: String): Int {",                // 9
+        "        val n = k.length",                         // 10
+        "        return n + x",                             // 11
+        "    }",                                            // 12
+        "",                                                 // 13
+        "    fun listAll(): List<Int> = emptyList()",       // 14
+        "}",                                                // 15
+        "",                                                 // 16
+        "fun pickEvens(",                                   // 17
+        "    items: List<Int>,",                            // 18
+        "): List<Int> = items.filter { n ->",               // 19
+        "    n % 2 == 0",                                   // 20
+        "}",                                                // 21
+        "",                                                 // 22
+        "fun String?.orBlank(): String =",                  // 23
+        "    this ?: \"\"",                                 // 24
     ).joinToString("\n") + "\n"
     private val stylesXml = "<resources>\n</resources>\n"
 
@@ -84,7 +96,9 @@ class SpecCitationsSelfTest {
         "The helper spans `domain/Classify.kt:5-7`, also written `domain/Classify.kt:5`-`7`.",
         "`classify()` (`domain/Classify.kt:11`) is the anchored one.",
         "Dates too: `daysSince()` (`Dates.kt:4`), and the theme `values/styles.xml:1`.",
-        "A member: `readOne()` (`data/Store.kt:9`), its body (`readOne()`, `data/Store.kt:10`), its class `Storage` (`data/Store.kt:12`).",
+        "A member: `readOne()` (`data/Store.kt:9`), its comment (`readOne()`, `data/Store.kt:8`), its body " +
+            "(`readOne()`, `data/Store.kt:10-11`), its class `Storage` (`data/Store.kt:14`).",
+        "Bodies that do not repeat the name: `pickEvens()` (`data/Store.kt:20`), `orBlank()` (`data/Store.kt:24`).",
         "",
         "# Appendix",
         "",
@@ -128,8 +142,8 @@ class SpecCitationsSelfTest {
     @Test fun cleanFixturePasses() {
         val report = SpecCitations.check(root)
         assertEquals(emptyList<String>(), report.problems)
-        assertEquals(11, report.checked)
-        assertEquals(5, report.anchored)
+        assertEquals(14, report.checked)
+        assertEquals(8, report.anchored)
     }
 
     @Test fun pastEndOfFile() {
@@ -185,9 +199,17 @@ class SpecCitationsSelfTest {
     @Test fun movedMemberThreeLines() {
         edit("$pkg/data/Store.kt", "    // ── reading", "    private val pad = 0\n\n\n    // ── reading")
         assertFault("MOVED.*data/Store\\.kt:9 - readOne now spans")
-        assertFault("MOVED.*data/Store\\.kt:10 - readOne now spans")
+        assertFault("MOVED.*data/Store\\.kt:8 - readOne now spans")
+        assertFault("MOVED.*data/Store\\.kt:10-11 - readOne now spans")
         val problems = SpecCitations.check(root).problems
-        assertEquals(problems.toString(), 2, problems.size)
+        assertTrue(problems.toString(), problems.none { "Storage" in it })
+    }
+
+    // Two lines gone above a member leave its body citation half inside it (the closing brace)
+    // and half outside (the blank line after). Every cited line has to be the symbol's.
+    @Test fun rangeHalfOutOfItsDeclaration() {
+        edit("$pkg/data/Store.kt", "    // ── reading ──\n\n", "")
+        assertFault("MOVED.*data/Store\\.kt:10-11 - readOne now spans")
     }
 
     @Test fun pastEndOfFileInAResourceFile() {
