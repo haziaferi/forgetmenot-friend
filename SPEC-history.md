@@ -434,3 +434,6 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-12 · R296 · changed · the fault list moves into Values, with each fault's problem and test · builder
 - 2026-12-12 · R322 · changed · moved from Out of scope to section 7, after R284 · builder
 - 2026-12-12 · R323 · changed · moved from Out of scope to section 8, after R305 · builder
+- 2026-12-12 · R254 · changed · the frame stands above the keyboard and the window resizes; bottomInsets drops the keyboard · builder
+- 2026-12-12 · R317 · kind · A → D · builder
+- 2026-12-12 · R317 · changed · seen on two phones, Android 14 and 16; keyboard row added · builder

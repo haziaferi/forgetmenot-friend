@@ -8,7 +8,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -103,8 +105,10 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
  * The window under edge-to-edge: bg everywhere, behind both bars. Content starts below the
  * status bar and any cutout and clears the side insets (cutouts, the 3-button bar in
  * landscape); those insets are consumed here, so a Scaffold inside does not pad them twice.
- * The bottom is left to each screen, so lists scroll under the gesture bar: pad the end with
- * [bottomInsetPadding], or a lazy list's contentPadding with [bottomInsets].
+ * The keyboard is taken here too, so the frame shrinks above it and a scrolling screen brings
+ * its focused field into view (the window resizes, SPEC:R254). The navigation bar is left to
+ * each screen, so lists scroll under the gesture bar: pad the end with [bottomInsetPadding], or
+ * a lazy list's contentPadding with [bottomInsets].
  */
 @Composable
 fun AppFrame(content: @Composable () -> Unit) {
@@ -112,12 +116,15 @@ fun AppFrame(content: @Composable () -> Unit) {
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .windowInsetsPadding(WindowInsets.ime),
     ) { content() }
 }
 
-// The navigation bar and, when it is up, the keyboard: what a screen's last element must clear.
+// The navigation bar, and nothing while the keyboard is up (AppFrame already stands above it):
+// what a screen's last element must clear. Excluded rather than consumed, so asPaddingValues()
+// in a lazy list's contentPadding agrees with the modifier.
 val bottomInsets: WindowInsets
-    @Composable get() = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+    @Composable get() = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).exclude(WindowInsets.ime)
 
 fun Modifier.bottomInsetPadding(): Modifier = composed { windowInsetsPadding(bottomInsets) }
