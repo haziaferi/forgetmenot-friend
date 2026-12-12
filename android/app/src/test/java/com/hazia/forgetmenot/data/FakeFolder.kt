@@ -46,8 +46,12 @@ class FakeFolder : FolderFs {
         disk[path] = data
     }
 
+    /** Runs before each single-file read; a test can land a write in the middle of a load. */
+    @Volatile var beforeRead: (String) -> Unit = {}
+
     override fun readFile(path: String): String {
         requirePicked()
+        beforeRead(path)
         readFileFaults[path]?.let { throw FolderException(it) }
         return disk[path] ?: throw FolderException(FolderError.NOT_FOUND)
     }
@@ -59,9 +63,13 @@ class FakeFolder : FolderFs {
         return out
     }
 
+    /** Runs before each delete; throw from it to make the folder refuse one. */
+    @Volatile var beforeDelete: (String) -> Unit = {}
+
     override fun deleteFile(path: String) {
         calls += "delete" to path
         requirePicked()
+        beforeDelete(path)
         disk.remove(path)
     }
 

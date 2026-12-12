@@ -64,18 +64,26 @@ class CachedStore(
     fun keys(): List<String> = synchronized(lock) { cache.keys.toList() }
     fun snapshot(): Map<String, JsonElement> = synchronized(lock) { LinkedHashMap(cache) }
 
-    /** Sets the key now and queues its file write. */
+    // Both decide under the lock, so a write from another thread is either queued before a hold
+    // begins (and so before the drain that follows it) or held.
+
+    /** Sets the key now and queues its file write, or holds it while a folder is adopted. */
     fun write(key: String, value: JsonElement) {
-        val previous = read(key)
-        put(key, value)
-        enqueue { persistKey(key, value, previous) }
+        synchronized(lock) {
+            val previous = cache[key]
+            cache[key] = value
+            if (!hold(key, value, previous)) enqueue { persistKey(key, value, previous) }
+        }
+        _revision.update { it + 1 }
     }
 
-    /** Drops the key now and queues its file delete. */
+    /** Drops the key now and queues its file delete, or holds it while a folder is adopted. */
     fun remove(key: String) {
-        val previous = read(key)
-        drop(key)
-        enqueue { deleteKey(key, previous) }
+        synchronized(lock) {
+            val previous = cache.remove(key)
+            if (!hold(key, null, previous)) enqueue { deleteKey(key, previous) }
+        }
+        _revision.update { it + 1 }
     }
 
     /** Cache only, no file write: for values just read from disk. */
@@ -91,6 +99,12 @@ class CachedStore(
 
     internal fun clear() {
         synchronized(lock) { cache.clear() }
+        _revision.update { it + 1 }
+    }
+
+    /** The cache becomes [values] again, for an adoption whose load failed. */
+    internal fun restore(values: Map<String, JsonElement>) {
+        synchronized(lock) { cache.clear(); cache.putAll(values) }
         _revision.update { it + 1 }
     }
 
@@ -112,16 +126,28 @@ class CachedStore(
 
     private fun enqueue(task: suspend () -> Unit) { queue.trySend(task) }
 
+    /**
+     * Waits until every write made so far is on disk (or noted unsaved): one made while a folder
+     * is adopted is held, so this first waits for the adoption to end and settle it. A
+     * notification action relies on that, since the process may end once it returns.
+     */
     suspend fun flushWrites() {
+        synchronized(lock) { holdEnded }?.await()
+        flushQueue()
+    }
+
+    /** Waits for the writes queued so far, not for a hold; for the adoption itself. */
+    internal suspend fun flushQueue() {
         val done = CompletableDeferred<Unit>()
         queue.send { done.complete(Unit) }
         done.await()
     }
 
     // ── changes the folder did not get ───────────────────────────────────────
-    // A write or delete that finds no folder granted (none picked yet, or the grant was revoked)
-    // changes the cache only. Each such key is noted, so that adopting a picked folder brings the
-    // folder up to date instead of loading its older copy over the change
+    // A write or delete the folder does not get (none picked yet, the grant revoked, the folder
+    // refusing it, or the session read-only) changes the cache only. Each such key is noted, so
+    // that adopting a picked folder brings the folder up to date instead of loading its older copy
+    // over the change, or taking a record it lacks for one deleted elsewhere
     // (Records.adoptPickedFolder). Kept in memory only, like the cache the changes live in.
 
     /**
@@ -133,16 +159,74 @@ class CachedStore(
     data class Unsaved(val base: Double, val deleted: Boolean, val replaced: Boolean = true)
 
     private val unsaved = LinkedHashMap<String, Unsaved>()
+    // The version each unsaved change replaced: the one the folder last got from this device.
+    private val unsavedWas = HashMap<String, JsonElement>()
 
     fun unsavedChanges(): Map<String, Unsaved> = synchronized(lock) { LinkedHashMap(unsaved) }
-    internal fun forgetUnsaved() = synchronized(lock) { unsaved.clear() }
+    fun unsavedOriginals(): Map<String, JsonElement> = synchronized(lock) { HashMap(unsavedWas) }
+    internal fun forgetUnsaved() = synchronized(lock) { unsaved.clear(); unsavedWas.clear() }
 
     // The first failure keeps its base: later changes build on the same folder version.
     private fun noteUnsaved(key: String, previous: JsonElement?, deleted: Boolean) = synchronized(lock) {
+        if (key !in unsaved && previous != null) unsavedWas[key] = previous
         unsaved[key] = (unsaved[key] ?: Unsaved((previous as? JsonObject)?.get("updatedAt").stamp(), deleted, previous != null)).copy(deleted = deleted)
     }
 
-    private fun noteSaved(key: String) = synchronized(lock) { unsaved.remove(key) }
+    private fun noteSaved(key: String) = synchronized(lock) { unsaved.remove(key); unsavedWas.remove(key) }
+
+    // ── writes held while a picked folder is adopted ─────────────────────────
+    // Between the grant changing and the adoption ending, the cache is the old folder's, then
+    // empty, then the new folder's. A write queued then would reach the new folder with an index
+    // built from the wrong cache, and a value set in the cache could be loaded over. So every
+    // write or delete made meanwhile, the adoption's own included, changes the cache only and is
+    // held, with the stamp of the version it was made against; Records.replayHeld settles each
+    // once the adoption is over, against whatever the cache then holds. The adoption's own are
+    // what the cache holds by then, so they are simply written.
+
+    /**
+     * A change held during an adoption: [value] is null for a delete. [was] is the version it was
+     * made against, and [base] its updatedAt, as in [Unsaved].
+     */
+    data class Held(val value: JsonElement?, val base: Double, val was: JsonElement?)
+
+    private var holding = false
+    private var frozen: Map<String, JsonElement> = emptyMap()
+    private val held = LinkedHashMap<String, Held>()
+    private var holdEnded: CompletableDeferred<Unit>? = null
+
+    /** While a folder is adopted: widgets and reminders wait for it, as [flushWrites] does. */
+    val isHolding: Boolean get() = synchronized(lock) { holding }
+
+    fun holdWrites() = synchronized(lock) {
+        holding = true
+        frozen = LinkedHashMap(cache)
+        holdEnded = CompletableDeferred()
+    }
+
+    /** Ends the hold, hands what it held to [settle], and only then lets [flushWrites] return. */
+    suspend fun releaseWrites(settle: suspend (Map<String, Held>) -> Unit) {
+        val (taken, ended) = synchronized(lock) {
+            holding = false
+            frozen = emptyMap()
+            val e = holdEnded
+            holdEnded = null
+            LinkedHashMap(held).also { held.clear() } to e
+        }
+        try { settle(taken) } finally { ended?.complete(Unit) }
+    }
+
+    // The version a change was made against: the one the folder last got from this device if it
+    // was already unsaved, else the one cached when the hold began.
+    private fun hold(key: String, value: JsonElement?, previous: JsonElement?): Boolean = synchronized(lock) {
+        if (!holding) return false
+        val first = held[key]
+        held[key] = when {
+            first != null -> first.copy(value = value)
+            key in unsaved -> Held(value, unsaved.getValue(key).base, unsavedWas[key])
+            else -> (frozen[key] ?: previous).let { Held(value, (it as? JsonObject)?.get("updatedAt").stamp(), it) }
+        }
+        return true
+    }
 
     // ── the folder, one call at a time ───────────────────────────────────────
 
@@ -167,12 +251,13 @@ class CachedStore(
      * Writes one key's file. A friend's data: avatar goes to the sibling avatars/<id>.b64 and the
      * record keeps the marker "file:avatars/<id>.b64" (base64 inside a record syncs and diffs
      * badly); a null avatar deletes the sidecar, which would otherwise keep syncing forever.
-     * Failures are logged, not surfaced; with no folder picked yet a write is expected to fail
-     * (SPEC §9 "Nothing is saved until a folder is picked"), so that one is not logged but noted
-     * as unsaved, with [previous], the value the write replaced.
+     * A write the folder does not get, refused or blocked, is noted as unsaved with [previous],
+     * the value it replaced, so that adopting a folder brings it over. Failures are logged, not
+     * surfaced; with no folder picked yet a write is expected to fail (SPEC section 9, "Nothing is
+     * saved until a folder is picked"), so that one is not logged.
      */
     suspend fun persistKey(key: String, value: JsonElement, previous: JsonElement? = null) {
-        if (writesBlocked) return
+        if (writesBlocked) { noteUnsaved(key, previous, deleted = false); return }
         try {
             var toWrite = value
             val friendId = if (key.startsWith(Keys.FRIEND_PREFIX) && value is JsonObject) key.removePrefix(Keys.FRIEND_PREFIX) else null
@@ -191,20 +276,26 @@ class CachedStore(
             }
             fsWrite(StoragePaths.keyToPath(key), toWrite.toJsonText()).also { hasGrant = true; noteSaved(key) }
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
-            if (e.isNoFolder()) { hasGrant = false; noteUnsaved(key, previous, deleted = false) } else logError("persist failed for $key", e)
+            if (e.isNoFolder()) hasGrant = false else logError("persist failed for $key", e)
+            noteUnsaved(key, previous, deleted = false)
         }
     }
 
-    /** [previous]: the value removed, noted when no folder is granted. */
+    /** [previous]: the value removed, noted when the folder does not get the delete. */
     suspend fun deleteKey(key: String, previous: JsonElement? = null) {
-        if (writesBlocked) return
+        if (writesBlocked) { noteUnsaved(key, previous, deleted = true); return }
         // fsDelete passes over a missing folder, so the grant is checked first.
         if (!refreshGrant()) { noteUnsaved(key, previous, deleted = true); return }
         try {
-            fsDelete(StoragePaths.keyToPath(key))
+            // Not fsDelete, which passes over every failure: a delete the folder refused is noted.
+            // A file already gone is no failure (FolderFs.deleteFile).
+            withContext(io) { fs.deleteFile(StoragePaths.keyToPath(key)) }
             if (key.startsWith(Keys.FRIEND_PREFIX)) fsDelete(StoragePaths.avatarPath(key.removePrefix(Keys.FRIEND_PREFIX)))
             noteSaved(key)
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { if (!e.isNoFolder()) logError("delete failed for $key", e) }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            if (e.isNoFolder()) hasGrant = false else logError("delete failed for $key", e)
+            noteUnsaved(key, previous, deleted = true)
+        }
     }
 
     private fun Exception.isNoFolder() = this is FolderException && code == FolderError.NO_FOLDER_SELECTED
@@ -256,31 +347,34 @@ class CachedStore(
     suspend fun load() {
         // An absent index leaves its key out, so seeding can tell a new install from one whose
         // tags were all deleted. An index that exists but cannot be read is rebuilt from its
-        // directory listing and written back; if the listing fails too, this throws.
-        suspend fun hydrateIndex(key: String, dir: String, vararg files: String) {
+        // directory listing and written back; if the listing fails too, this throws. Returns the
+        // ids read, or null when the index is absent.
+        suspend fun hydrateIndex(key: String, dir: String, vararg files: String): List<String>? {
             for (f in files) {
                 val v = try { readFileStrict(f) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                     logError("unreadable $f, rebuilding from $dir/", e)
-                    write(key, JsonArray(listRecordIds(dir).map(::JsonPrimitive)))
-                    return
+                    val rebuilt = listRecordIds(dir)
+                    write(key, JsonArray(rebuilt.map(::JsonPrimitive)))
+                    return rebuilt
                 }
                 if (v != null) {
-                    put(key, JsonArray(v.asArray().filter { isValidId(it.str()) }))
-                    return
+                    val valid = v.asArray().filter { isValidId(it.str()) }
+                    put(key, JsonArray(valid))
+                    return valid.mapNotNull { it.str() }
                 }
             }
+            return null
         }
 
-        hydrateIndex(Keys.FRIEND_INDEX, "friends", "friend_index.json")
-        hydrateIndex(Keys.TAG_INDEX, "tags", "tag_index.json")
+        // The records read are those the folder's indexes list, not the cache's: a write held
+        // during an adoption can change the cache's index while this runs.
+        val friendIds = hydrateIndex(Keys.FRIEND_INDEX, "friends", "friend_index.json") ?: ids(Keys.FRIEND_INDEX)
+        val tagIds = hydrateIndex(Keys.TAG_INDEX, "tags", "tag_index.json") ?: ids(Keys.TAG_INDEX)
         // Second path: groups once lived loose in the sync root; the next group save moves them.
-        hydrateIndex(Keys.GROUP_INDEX, "groups", "group_index.json", "fm_group_index.json")
+        val groupIds = hydrateIndex(Keys.GROUP_INDEX, "groups", "group_index.json", "fm_group_index.json") ?: ids(Keys.GROUP_INDEX)
         (readFileJson("settings.json") as? JsonObject)?.let { put(Keys.SETTINGS, it) }
 
         // Records are read by exact name from the index, in one batch rather than a call each.
-        val friendIds = ids(Keys.FRIEND_INDEX)
-        val tagIds = ids(Keys.TAG_INDEX)
-        val groupIds = ids(Keys.GROUP_INDEX)
         val files = fsReadMany(
             friendIds.map { "friends/$it.json" } + tagIds.map { "tags/$it.json" } + groupIds.map { "groups/$it.json" },
         )

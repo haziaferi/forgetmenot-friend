@@ -33,7 +33,13 @@ data class FolderStatus(val granted: Boolean, val name: String?)
  * try it. [keep] once adoption worked (releases every other folder's grant); [revert] when it
  * failed (back to the folder used before, so later edits never land on the one that failed).
  */
-class PendingGrant(val status: FolderStatus, val keep: () -> Unit = {}, val revert: () -> Unit = {})
+class PendingGrant(
+    val status: FolderStatus,
+    val keep: () -> Unit = {},
+    val revert: () -> Unit = {},
+    /** The picked folder is the one stored before the pick: the cache came from it. */
+    val sameFolder: Boolean = false,
+)
 
 interface FolderFs {
     /** Always answers; `granted` is false with no folder, one whose grant has died, or one that is gone. */

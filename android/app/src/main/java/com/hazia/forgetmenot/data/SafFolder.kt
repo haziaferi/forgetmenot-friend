@@ -88,6 +88,7 @@ class SafFolder(private val context: Context) : FolderFs {
         prefs().edit { putString(KEY_TREE_URI, uri.toString()) }
         return PendingGrant(
             FolderStatus(true, DocumentFile.fromTreeUri(context, uri)?.name),
+            sameFolder = uri.toString() == previous,
             keep = { releaseTreeGrants(except = uri) },
             revert = {
                 prefs().edit { if (previous == null) remove(KEY_TREE_URI) else putString(KEY_TREE_URI, previous) }

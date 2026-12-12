@@ -1,10 +1,14 @@
 package com.hazia.forgetmenot.data
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 // The storage half of www/js/main.js init() and refreshFromDisk(), pickSyncFolder() and
 // runSyncConflictScan() (SPEC §2 "Loading", §3 "When a scan runs"). The toasts are the UI's;
@@ -109,12 +113,35 @@ class SyncSession(
      * the provider refuses one), then adopts the folder. When adoption fails the grant is
      * reverted, so the app goes back to the folder it used before: left on the new one with
      * the old folder's cache, the next edit would write that cache's index over the new
-     * folder's. Widgets and reminders keep what they had, rather than take a half-loaded cache.
+     * folder's. Writes made meanwhile are held, since the folder changes under them, and settled
+     * after ([Records.replayHeld]); widgets and reminders wait too, rather than take a half-loaded
+     * cache, and are pushed from what the cache holds once it is over. One pick runs at a time,
+     * and once started it is not cancelled, even if the screen that started it goes: stopped
+     * halfway, it would leave one folder's cache on the other's grant.
      */
-    suspend fun adoptPick(grant: () -> PendingGrant): PickResult {
+    suspend fun adoptPick(grant: () -> PendingGrant): PickResult = picking.withLock {
+        withContext(NonCancellable) {
+            store.holdWrites()
+            val result = try {
+                // A write still queued was made for the folder in use until now, and lands there.
+                store.flushQueue()
+                pickAndAdopt(grant)
+            } finally {
+                store.releaseWrites { records.replayHeld(it) }
+            }
+            // A save made meanwhile pushed nothing (Records.pushWidgets), whatever the outcome.
+            records.pushWidgets()
+            records.rescheduleReminders()
+            result
+        }
+    }
+
+    private val picking = Mutex()
+
+    private suspend fun pickAndAdopt(grant: () -> PendingGrant): PickResult {
         val pending = try { grant() } catch (e: FolderException) { return PickResult.NotChosen }
         try {
-            records.adoptPickedFolder()
+            records.adoptPickedFolder(pending.sameFolder)
         } catch (e: Exception) {
             pending.revert()
             if (e is CancellationException) throw e
@@ -122,8 +149,6 @@ class SyncSession(
             return PickResult.Failed(readOnly = store.writesBlocked)
         }
         pending.keep()
-        records.pushWidgets()
-        records.rescheduleReminders()
         return PickResult.Adopted(pending.status.name)
     }
 }
