@@ -4908,9 +4908,10 @@ the keyboard is down and nothing while it is up.
 `adjustResize` at `AndroidManifest.xml:83`. Seen with the 1.0.0 release build on an Android 14
 phone (3-button bar) and an Android 16 phone (gesture bar), 2026-12-12: the add form's top bar
 stays on screen with the keyboard up, its last field rises above the keyboard, and Home's search
-results sit above it. The same held on the Android 11 test phone (3-button bar), installed over
-the earlier build, 2026-12-13. Sheets are their own windows, which Material pads for the keyboard
-(R317).
+results sit above it. On the Android 11 test phone (3-button bar), installed over the earlier
+build, 2026-12-12: the add form held the same, and Home with the search field focused kept its
+list above the keyboard; no query was typed there. Sheets are their own windows, which Material
+pads for the keyboard (R317).
 
 **Acceptance:** On every screen the content starts below the status bar, list content scrolls under
 the gesture bar, and the last element clears the navigation bar. With the keyboard up, the top bar
@@ -6037,12 +6038,12 @@ widget package and all of Glance is blunt, but correct.
 | `-keepattributes *Annotation*, InnerClasses, Signature, EnclosingMethod` and `-keep class kotlin.Metadata { *; }` | Kotlin metadata and generic signatures | libraries that read Kotlin class information reflectively at runtime |
 | `-keep class com.hazia.forgetmenot.widget.** { *; }` and `-keep class androidx.glance.** { *; }` | the receiver classes and the Compose runtime, as the file's own comment gives it | the widget receivers, the widget's tap action and Glance's own resolution |
 
-**Evidence:** The release switches (`app/build.gradle:86-89`); the receiver names (`BuildHygieneTest.kt:22-27`), R168; the tap action: `actionRunCallback<LogReachOutAction>()` (`widget/SpotlightWidget.kt:103`) records the class, and Glance instantiates `LogReachOutAction` (`widget/LogReachOutAction.kt:101`) from that name when the tap arrives. `app/proguard-rules.pro` is cited by name only. Not checked: CI builds a minified release on every run but does not install or run that APK, so a class R8 renamed or stripped that is only reached reflectively would still build; the on-device check of a minified release recorded in appendix A.1 was of the web build, and the native release has not been checked that way.
+**Evidence:** The release switches (`app/build.gradle:86-89`); the receiver names (`BuildHygieneTest.kt:22-27`), R168; the tap action: `actionRunCallback<LogReachOutAction>()` (`widget/SpotlightWidget.kt:103`) records the class, and Glance instantiates `LogReachOutAction` (`widget/LogReachOutAction.kt:101`) from that name when the tap arrives. `app/proguard-rules.pro` is cited by name only. Not checked: CI builds a minified release on every run but does not install or run that APK, so a class R8 renamed or stripped that is only reached reflectively would still build; the on-device check of a minified release recorded in appendix A.1 was of the web build. The native 1.0.0 release, minified, ran on the Android 11, 14 and 16 test phones on 2026-12-12 and 13 through its screens, sheets and folder access, but that check placed and tapped no widget, so the reflective paths these rules keep were not reached.
 
 **Acceptance:** CI's R8 release step passes on every pull request, and `app/proguard-rules.pro`
 holds exactly the rules in the table.
 
-**Since:** 2026-10-22 · unrecorded · migrated
+**Since:** 2026-12-13 · unrecorded · migrated
 
 ### D-R304 · App version
 
@@ -6307,9 +6308,9 @@ release build on an Android 16 phone (gesture bar) and an Android 14 phone (3-bu
 ask, each row above holding; with the keyboard up, the "Next time, ask about" and "New group"
 sheets sit above it, as Material pads a sheet's own window for it. The same pass found the
 keyboard panning the window, fixed under R254. On the Android 11 test phone (3-button bar),
-2026-12-13: home with search and the keyboard up, the add form with the keyboard down and up,
-settings to its end, the theme sheet, and the "New group" sheet with the keyboard up, each row
-above holding.
+2026-12-12 and 13: home with the search field focused and the keyboard up, the add form with the
+keyboard down and up, groups with the "New group" sheet and the keyboard up, settings to its end
+and the theme sheet, each row above holding.
 
 **Acceptance:** On a phone running Android 15 or later, every row above holds on home scrolled to
 its end, friend detail, settings, groups, the add form and a sheet, with the keyboard down and up.
