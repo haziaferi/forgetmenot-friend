@@ -4908,8 +4908,9 @@ the keyboard is down and nothing while it is up.
 `adjustResize` at `AndroidManifest.xml:83`. Seen with the 1.0.0 release build on an Android 14
 phone (3-button bar) and an Android 16 phone (gesture bar), 2026-12-12: the add form's top bar
 stays on screen with the keyboard up, its last field rises above the keyboard, and Home's search
-results sit above it. Sheets are their own windows, which Material pads for the keyboard (R317).
-Not checked: the Android 11 phone with this build.
+results sit above it. The same held on the Android 11 test phone (3-button bar), installed over
+the earlier build, 2026-12-13. Sheets are their own windows, which Material pads for the keyboard
+(R317).
 
 **Acceptance:** On every screen the content starts below the status bar, list content scrolls under
 the gesture bar, and the last element clears the navigation bar. With the keyboard up, the top bar
@@ -4920,7 +4921,7 @@ palettes it was solved for. Panning for the keyboard (`adjustPan`, what Android 
 manifest names no mode): the whole window slides up, so the top bar and its "Save" leave the screen
 and content runs under the status bar.
 
-**Since:** 2026-12-12 · builder · migrated
+**Since:** 2026-12-13 · builder · migrated
 
 ### D-R255 · Questions are the app's own sheet
 
@@ -6305,13 +6306,15 @@ release build on an Android 16 phone (gesture bar) and an Android 14 phone (3-bu
 2026-12-12: home, friend detail, settings, groups, the add form, the theme sheet and the folder
 ask, each row above holding; with the keyboard up, the "Next time, ask about" and "New group"
 sheets sit above it, as Material pads a sheet's own window for it. The same pass found the
-keyboard panning the window, fixed under R254.
-Not checked: the Android 11 phone with this build.
+keyboard panning the window, fixed under R254. On the Android 11 test phone (3-button bar),
+2026-12-13: home with search and the keyboard up, the add form with the keyboard down and up,
+settings to its end, the theme sheet, and the "New group" sheet with the keyboard up, each row
+above holding.
 
 **Acceptance:** On a phone running Android 15 or later, every row above holds on home scrolled to
 its end, friend detail, settings, groups, the add form and a sheet, with the keyboard down and up.
 
-**Since:** 2026-12-12 · builder · migrated
+**Since:** 2026-12-13 · builder · migrated
 
 ## 10. Structure and navigation
 
