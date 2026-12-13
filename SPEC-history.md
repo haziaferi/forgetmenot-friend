@@ -438,3 +438,6 @@ Dates of migrated rules are the day the ruling was made, as far as the old spec'
 - 2026-12-12 · R317 · kind · A → D · builder
 - 2026-12-12 · R317 · changed · seen on two phones, Android 14 and 16; keyboard row added · builder
 - 2026-12-12 · R253 · changed · Android 15 and up seen on a phone (R317), the emulator-only note dropped · builder
+- 2026-12-13 · R254 · changed · seen on the Android 11 test phone with the 1.0.0 build · builder
+- 2026-12-13 · R317 · changed · seen on the Android 11 test phone with the 1.0.0 build · builder
+- 2026-12-13 · R303 · changed · the native 1.0.0 release ran on three test phones; widgets still not reached · builder
